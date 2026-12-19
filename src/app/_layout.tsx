@@ -10,11 +10,23 @@ import {
   Nunito_900Black,
 } from '@expo-google-fonts/nunito';
 import { colors } from '@/theme/theme';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthGate } from '@/components/AuthGate';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  return (
+    <AuthProvider>
+      <RootStack />
+    </AuthProvider>
+  );
+}
+
+function RootStack() {
+  const [fontsLoaded] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const { ready, session, authError, retry } = useAuth();
+  const loaded = fontsLoaded && ready;
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
@@ -22,11 +34,14 @@ export default function RootLayout() {
 
   if (!loaded) return null;
 
+  if (!session) return <AuthGate error={authError} onRetry={retry} />;
+
   return (
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="produit/[ean]" />
       </Stack>
     </>
   );
