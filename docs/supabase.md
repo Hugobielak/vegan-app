@@ -4,7 +4,7 @@
 
 1. Sur https://supabase.com, crée un projet (région **Europe (Paris ou Francfort)**).
 2. Dans **Project Settings > API**, copie l'URL du projet et la clé **publishable**.
-3. À la racine du dépôt : `cp .env.example .env.local`, puis colle les deux valeurs.
+3. Les valeurs publiques du projet sont dans `.env` (versionné). Pour un autre projet en local, créer `.env.local`.
 
 ## 2. Appliquer le schéma
 
