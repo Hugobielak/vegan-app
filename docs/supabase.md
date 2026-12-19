@@ -16,23 +16,23 @@ npx supabase link --project-ref <id-du-projet>
 npx supabase db push
 ```
 
-Ou, sans CLI : ouvre **SQL Editor** et exécute `supabase/migrations/20261219000000_init.sql`.
+Ou, sans CLI : ouvre **SQL Editor** et exécute, dans l'ordre, chaque fichier de `supabase/migrations/`.
 
-## 3. Connexion par code e-mail
+## 3. Entrée sans compte
 
-L'app se connecte avec un code à 6 chiffres envoyé par e-mail (pas de mot de passe, pas de lien à ouvrir).
+Pas d'écran de connexion : au premier lancement, l'app crée un compte invité (connexion anonyme Supabase). Le profil, les scans et le carnet sont liés à ce compte, sur ce téléphone.
 
-1. **Authentication > Email Templates > Magic Link** : remplace le contenu par un texte qui affiche `{{ .Token }}`, par exemple :
-   `<h2>Ton code Brocco</h2><p>Saisis ce code dans l'app : <strong>{{ .Token }}</strong></p>`
-2. **Authentication > Providers > Email** : activé, longueur du code 6.
-3. Le service e-mail intégré est limité (quelques e-mails par heure). Avant la bêta, brancher un SMTP (Resend, Brevo…) dans **Authentication > SMTP Settings**.
+1. **Authentication > Sign In / Providers** : activer **Allow anonymous sign-ins**.
+2. L'e-mail est facultatif : il sera proposé après le quiz d'accueil (« reçois ton plan par e-mail »), avec consentement newsletter (`profiles.newsletter_email`, `newsletter_consent`, `newsletter_consent_at`).
+3. Plus tard, « Continuer avec Apple / Google » rattachera le compte invité (`linkIdentity`) pour le retrouver sur un autre appareil.
 
 ## 4. Plus tard
 
-- Sign in with Apple (obligatoire sur l'App Store dès qu'on propose Google) et Google : `expo-apple-authentication` + `signInWithIdToken`.
+- Sign in with Apple (obligatoire sur l'App Store dès qu'on propose Google) et Google, pour sauvegarder le compte invité.
+- Les comptes invités inactifs s'accumulent : prévoir un nettoyage (Supabase le documente) avant le lancement.
 - Régénérer les types : `npx supabase gen types typescript --project-id <id> > src/lib/database.types.ts`.
 - `profiles.premium` n'est modifiable que par le rôle service (webhook RevenueCat, étape 6).
 
 ## Ce que contient le schéma
 
-Tables du dossier produit, RLS sur toutes : le catalogue (`owner_id` vide) est lisible par tous, le reste n'est visible que par son propriétaire. Un profil est créé automatiquement à l'inscription. La fonction `quota_status()` renvoie les scans du jour et les imports du mois (heure de Paris) pour appliquer les limites de l'offre gratuite.
+Tables du dossier produit, RLS sur toutes : le catalogue (`owner_id` vide) est lisible par tous, le reste n'est visible que par son propriétaire. Un profil est créé automatiquement à l'inscription. La limite de 10 scans par jour est aussi appliquée par la base (trigger `scans_quota`). La fonction `quota_status()` renvoie les scans du jour et les imports du mois (heure de Paris) pour appliquer les limites de l'offre gratuite.

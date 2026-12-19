@@ -14,6 +14,12 @@ export const colors = {
   lavInk: '#5A46A0',
   rose: '#FCE3DE',
   roseInk: '#9A3B2E',
+  // Écran caméra
+  camera: '#16131C',
+  scrim: 'rgba(22, 19, 28, 0.55)',
+  glass: 'rgba(255, 255, 255, 0.18)',
+  laser: '#B7E07A',
+  white: '#FFFFFF',
 } as const;
 
 export const fonts = {

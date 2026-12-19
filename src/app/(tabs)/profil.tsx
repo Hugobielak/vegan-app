@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { LogOut, Minus, Plus } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, IconButton, Screen, TextField } from '@/components/ui';
+import { CloudUpload, Minus, Plus } from 'lucide-react-native';
+import { AppText, Card, Chip, IconButton, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
@@ -14,7 +14,7 @@ const DIETS: { value: Diet; label: string }[] = [
 ];
 
 export default function Profil() {
-  const { session, profile, updateProfile, signOut } = useAuth();
+  const { profile, updateProfile } = useAuth();
   // null = pas modifié : on affiche la valeur enregistrée.
   const [draftName, setDraftName] = useState<string | null>(null);
   const firstName = draftName ?? profile?.first_name ?? '';
@@ -32,7 +32,7 @@ export default function Profil() {
         <Brocco mood="joy" size={64} label="" />
         <View style={{ flex: 1 }}>
           <AppText variant="title">{profile?.first_name ? `Salut ${profile.first_name}` : 'Profil'}</AppText>
-          <AppText variant="caption">{session?.user.email}</AppText>
+          <AppText variant="caption">Tes réglages restent sur ce téléphone</AppText>
         </View>
         {profile?.premium ? <Chip label="Premium" tone="butter" /> : null}
       </View>
@@ -80,7 +80,12 @@ export default function Profil() {
         </Card>
       ) : null}
 
-      <Button label="Se déconnecter" icon={LogOut} variant="secondary" onPress={signOut} />
+      <Card tone="lav" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <CloudUpload size={22} color={colors.lavInk} strokeWidth={2.3} />
+        <AppText variant="caption" style={{ flex: 1, color: colors.lavInk }}>
+          Bientôt : sauvegarde avec Apple ou Google, pour retrouver ton carnet sur un autre téléphone.
+        </AppText>
+      </Card>
     </Screen>
   );
 }

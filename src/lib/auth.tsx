@@ -5,11 +5,13 @@ import type { Profile } from './database.types';
 
 type AuthState = {
   ready: boolean;
+  /** Message si l'entrée sans compte a échoué (réseau, ou connexion anonyme non activée dans Supabase). */
+  authError: string | null;
+  retry: () => void;
   session: Session | null;
   profile: Profile | null;
   refreshProfile: () => Promise<void>;
-  updateProfile: (patch: Partial<Pick<Profile, 'first_name' | 'diet' | 'allergies' | 'budget_per_meal' | 'household_size'>>) => Promise<string | null>;
-  signOut: () => Promise<void>;
+  updateProfile: (patch: Partial<Pick<Profile, 'first_name' | 'diet' | 'allergies' | 'budget_per_meal' | 'household_size' | 'newsletter_email' | 'newsletter_consent' | 'newsletter_consent_at'>>) => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -18,16 +20,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!supabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  // Pas d'écran de connexion : sans session, on crée un compte invité (connexion anonyme Supabase).
   useEffect(() => {
     if (!supabaseConfigured) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    let alive = true;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      let current = data.session;
+      if (!current) {
+        const res = await supabase.auth.signInAnonymously();
+        current = res.data.session;
+        if (alive) setAuthError(res.error ? res.error.message : null);
+      }
+      if (!alive) return;
+      setSession(current);
       setReady(true);
-    });
+    })();
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setReady(false);
+    setAuthError(null);
+    setAttempt((a) => a + 1);
+  };
 
   const userId = session?.user.id;
   const fetchProfile = useCallback(async () => {
@@ -56,12 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
-  };
-
   return (
-    <AuthContext.Provider value={{ ready, session, profile, refreshProfile, updateProfile, signOut }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ ready, authError, retry, session, profile, refreshProfile, updateProfile }}>{children}</AuthContext.Provider>
   );
 }
 
@@ -69,15 +88,4 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth doit être utilisé dans <AuthProvider>');
   return ctx;
-}
-
-/** Envoie un code à 6 chiffres par e-mail (crée le compte s'il n'existe pas). */
-export async function sendEmailCode(email: string) {
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  return error?.message ?? null;
-}
-
-export async function verifyEmailCode(email: string, token: string) {
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-  return error?.message ?? null;
 }

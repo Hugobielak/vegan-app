@@ -17,6 +17,9 @@ export type Profile = {
   budget_per_meal: number | null;
   household_size: number;
   premium: boolean;
+  newsletter_email: string | null;
+  newsletter_consent: boolean;
+  newsletter_consent_at: string | null;
   created_at: string;
   updated_at: string;
 };
