@@ -10,11 +10,22 @@ import {
   Nunito_900Black,
 } from '@expo-google-fonts/nunito';
 import { colors } from '@/theme/theme';
+import { AuthProvider, useAuth } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  return (
+    <AuthProvider>
+      <RootStack />
+    </AuthProvider>
+  );
+}
+
+function RootStack() {
+  const [fontsLoaded] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const { ready, session } = useAuth();
+  const loaded = fontsLoaded && ready;
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
@@ -22,11 +33,17 @@ export default function RootLayout() {
 
   if (!loaded) return null;
 
+  const signedIn = !!session;
   return (
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="connexion" />
+        </Stack.Protected>
       </Stack>
     </>
   );

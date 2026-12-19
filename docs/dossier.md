@@ -49,7 +49,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 ## Feuille de route
 
 1. Socle et design system (fait).
-2. Supabase, comptes et migrations.
+2. Supabase, comptes et migrations (fait : `supabase/migrations`, connexion par code e-mail, profil. Mise en route : `docs/supabase.md`).
 3. Recettes, menu de la semaine, courses.
 4. Scan vegan.
 5. Carnet : ajout manuel et import par lien.
