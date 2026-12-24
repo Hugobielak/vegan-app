@@ -51,6 +51,7 @@ function whatToCheck(a: VeganAnalysis) {
   if (a.uncertain) return 'Lis la liste sur le paquet, ou cherche un logo vegan.';
   const names = [...new Set(a.doubts.map((d) => inSentence(d.name)))];
   if (!names.length) return 'La fiche signale du lait, de l’œuf ou du poisson parmi les allergènes, mais pas dans la liste. Regarde le paquet.';
+  if (names.length === 1 && /^vitamine d/i.test(names[0])) return 'Un seul doute\u00A0: la vitamine D. Elle vient souvent de la laine de mouton, et le paquet ne le dit pas toujours.';
   const list = names.length > 3 ? `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres` : names.join(', ').replace(/, ([^,]*)$/, ' et $1');
   return `Un seul doute\u00A0: ${list}. Cherche «\u00A0origine végétale\u00A0» ou un logo vegan sur le paquet.`.replace('Un seul doute', names.length > 1 ? 'À regarder' : 'Un seul doute');
 }

@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
@@ -100,6 +100,7 @@ function Dishes({ shots, carnet }: { shots: (Cooked & { photo: string })[]; carn
 }
 
 export default function Carnet() {
+  const { width } = useWindowDimensions();
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
@@ -125,7 +126,7 @@ export default function Carnet() {
           <AppText variant="display" accessibilityRole="header">{'Mon\ncarnet'}</AppText>
           <AppText style={{ color: colors.muted, marginTop: 4 }}>{saved ? `${saved} recette${saved > 1 ? 's' : ''} à toi` : 'Garde ce que tu aimes'}</AppText>
         </View>
-        <View style={{ marginRight: -22, marginTop: -14, marginLeft: -40 }}><Object3D name="cuisine" size={188} /></View>
+        <View style={{ marginRight: -22, marginTop: -14, marginLeft: -40 }}><Object3D name="cuisine" size={width < 360 ? 150 : 188} /></View>
       </Appear>
 
       <Appear index={1} style={{ flexDirection: 'row', gap: 10 }}>

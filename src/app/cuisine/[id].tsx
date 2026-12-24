@@ -275,7 +275,7 @@ function Reveal({ recipe, mix, centre, onSkip }: { recipe: Recipe; mix: SharedVa
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Passer l’animation" onPress={onSkip} style={[StyleSheet.absoluteFill, { zIndex: 2 }]}>
       <Animated.View style={[{ position: 'absolute', left: 22, right: 22, top: insets.top + 28 }, title]}>
-        <AppText variant="display" accessibilityLiveRegion="polite" style={{ fontSize: 46, lineHeight: 48, letterSpacing: -2 }}>{'On mélange\u00A0tout\u00A0!'}</AppText>
+        <AppText variant="display" accessibilityLiveRegion="polite" style={{ fontSize: 46, lineHeight: 48, letterSpacing: -2 }}>{'On mélange\ntout\u00A0!'}</AppText>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', backgroundColor: colors.white }, lift, plate]} />
       <Animated.View style={[{ position: 'absolute', overflow: 'hidden' }, disc]}>

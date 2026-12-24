@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowRight, ChevronRight, Clock, Flame, User } from 'lucide-react-native';
@@ -118,13 +118,14 @@ function SectionTitle({ title, action, onPress }: { title: string; action?: stri
 
 /** Le geste principal de l'app : l'objet dépasse de la barre, on a envie de l'attraper. */
 function ScanBar() {
+  const small = useWindowDimensions().width < 360;
   return (
     <PressableScale accessibilityLabel="Scanner un produit" onPress={() => router.navigate('/scan')} scaleTo={0.975}
-      style={[{ height: 84, borderRadius: 30, backgroundColor: colors.ink, paddingLeft: 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
+      style={[{ height: 84, borderRadius: 30, backgroundColor: colors.ink, paddingLeft: small ? 98 : 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
       <View style={{ position: 'absolute', left: -4, bottom: 0 }}><Object3D name="scan" size={124} /></View>
       <View style={{ flex: 1 }}>
-        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 19, lineHeight: 25, color: colors.white }}>Scanner un produit</AppText>
-        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.white, opacity: 0.66 }}>Vegan ou pas, tout de suite</AppText>
+        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: small ? 15.5 : 19, lineHeight: 25, color: colors.white }}>Scanner un produit</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.white, opacity: 0.66 }}>{small ? 'Vegan ou pas\u00A0?' : 'Vegan ou pas, tout de suite'}</AppText>
       </View>
       <ArrowRight size={22} color={colors.white} strokeWidth={2.4} />
     </PressableScale>
