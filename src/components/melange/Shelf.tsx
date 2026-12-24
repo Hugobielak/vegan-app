@@ -24,7 +24,7 @@ export function Shelf({ chosen, friends, full, bottom, onToggle }: Props) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 6 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 6 }}>
         <Tab label="Tout" on={family === null} onPress={() => open(null)} />
         {FAMILIES.map((f) => <Tab key={f.id} label={f.label} on={family === f.id} onPress={() => open(f.id)} />)}
       </ScrollView>
@@ -77,7 +77,7 @@ function Cell({ id, width, out, awake, faded, locked, onToggle }: CellProps) {
           <Animated.View style={seat}><Food3D id={id} size={size} awake={awake && !out} /></Animated.View>
         </Animated.View>
       </View>
-      <AppText variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 12.5, lineHeight: 17, fontFamily: out ? fonts.black : fonts.bold, color: out ? colors.green : faded ? colors.faint : colors.ink }}>{FOODS[id].label}</AppText>
+      <AppText variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ marginHorizontal: -6, fontSize: 12, lineHeight: 17, fontFamily: out ? fonts.black : fonts.bold, color: out ? colors.green : faded ? colors.faint : colors.ink }}>{FOODS[id].label}</AppText>
     </PressableScale>
   );
 }

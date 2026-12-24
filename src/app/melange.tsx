@@ -168,8 +168,8 @@ export default function Melange() {
     ? [mixes.length > 1 ? `${mixes.length} idées\npour toi` : 'Une idée\npour toi', '']
     : phase === 'melanger' ? ['Brocco\nmélange…', '']
       : !n ? ['Réveille\nton frigo', 'Touche ce que tu as.']
-        : count ? [`${count} recette${count > 1 ? 's' : ''}\navec ça`, full ? 'La marmite est pleine.' : count > 1 ? 'Les réveillés vont bien avec.' : 'Tu peux mélanger.']
-          : ['Mélange\ninédit', 'Brocco cherchera au plus proche.'];
+        : count ? [`${count} recette${count > 1 ? 's' : ''}\navec ça`, full ? 'La marmite est pleine.' : count > 1 ? 'Les réveillés\nvont bien avec.' : 'Tu peux mélanger.']
+          : ['Mélange\ninédit', 'Brocco cherchera\nau plus proche.'];
   const dock = Math.max(insets.bottom, 14) + 8;
   // Le centre du tourbillon à l'écran, caméra approchée : la recette en sort.
   const heart = stage.cy * zoom;

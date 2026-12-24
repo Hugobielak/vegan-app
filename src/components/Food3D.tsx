@@ -58,7 +58,7 @@ const LIST = {
     awake: require('../../assets/images/aliments/concombre.webp'), asleep: require('../../assets/images/aliments/concombre-dodo.webp') },
   pomme: { label: 'Pomme', tint: '#BBD66A', match: only('pommes?(?! de terre)'),
     awake: require('../../assets/images/aliments/pomme.webp'), asleep: require('../../assets/images/aliments/pomme-dodo.webp') },
-  herbes: { label: 'Herbes fraîches', tint: '#6DB552', match: only('(coriandre|persil|basilic|menthe|ciboulette|aneth|herbes? fraiches?)'),
+  herbes: { label: 'Herbes', tint: '#6DB552', match: only('(coriandre|persil|basilic|menthe|ciboulette|aneth|herbes? fraiches?)'),
     awake: require('../../assets/images/aliments/herbes.webp'), asleep: require('../../assets/images/aliments/herbes-dodo.webp') },
   salade: { label: 'Salade', tint: '#A5D56C', match: only('(salades?|laitues?|roquette|mache|mesclun|chou kale|kale)'),
     awake: require('../../assets/images/aliments/salade.webp'), asleep: require('../../assets/images/aliments/salade-dodo.webp') },
