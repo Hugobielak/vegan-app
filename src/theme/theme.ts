@@ -33,6 +33,8 @@ export const colors = {
 } as const;
 
 export const fonts = {
+  /** Gros titres seulement : une police de livre de cuisine, ronde et gourmande. */
+  title: 'Caprasimo_400Regular',
   regular: 'Nunito_600SemiBold',
   bold: 'Nunito_700Bold',
   heavy: 'Nunito_800ExtraBold',

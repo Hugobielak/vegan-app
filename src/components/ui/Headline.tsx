@@ -4,7 +4,7 @@ import { AppText } from './AppText';
 import { fonts } from '@/theme/theme';
 
 /** Hauteur des deux lignes, sans `over`. */
-export const HEADLINE_HEIGHT = 72;
+export const HEADLINE_HEIGHT = 74;
 
 type Props = {
   /** Petite ligne tout en haut (la date). */
@@ -23,10 +23,10 @@ export function Headline({ over, lead, strong, tail }: Props) {
     <View accessible accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={[over, lead, strong, tail].filter(Boolean).join(' ')}>
       {over ? <AppText variant="caption" maxFontSizeMultiplier={1.1} style={{ marginBottom: 6 }}>{over}</AppText> : null}
       <AppText variant="display" numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 }}>{lead}</AppText>
-      <Animated.View key={strong} entering={FadeInDown.duration(280)} style={{ height: 46 }}>
-        <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ fontSize: 44, lineHeight: 46, letterSpacing: -2 }}>
+      <Animated.View key={strong} entering={FadeInDown.duration(280)} style={{ height: 48 }}>
+        <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ fontSize: 43, lineHeight: 48, letterSpacing: -2 }}>
           {strong}
-          {tail ? <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: 20, lineHeight: 46, letterSpacing: -0.5 }}>{` ${tail}`}</AppText> : null}
+          {tail ? <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: 20, lineHeight: 46, letterSpacing: -0.5 }}>{` ${tail}`}</AppText> : null}
         </AppText>
       </Animated.View>
     </View>

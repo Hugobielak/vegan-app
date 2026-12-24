@@ -1,4 +1,4 @@
-import { Text, type TextProps, type TextStyle } from 'react-native';
+import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 import { colors, fonts } from '@/theme/theme';
 
 type Variant = 'display' | 'title' | 'h2' | 'body' | 'label' | 'caption';
@@ -12,6 +12,18 @@ const styles: Record<Variant, TextStyle> = {
   caption: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.muted },
 };
 
+/** À partir de cette taille, un titre de section prend aussi la police de titre. */
+const BIG = 23;
+
+/** Les gros titres sont en Caprasimo. Les chiffres qui défilent et les polices choisies à la main restent en Nunito. */
+function headline(variant: Variant, style: TextProps['style']): TextStyle | null {
+  if (variant !== 'display' && variant !== 'title' && variant !== 'h2') return null;
+  const { fontSize = 0, lineHeight = 0, fontFamily, fontVariant } = StyleSheet.flatten([styles[variant], { fontFamily: undefined }, style]) as TextStyle;
+  if (fontFamily || fontVariant || (variant === 'h2' && fontSize < BIG)) return null;
+  // Son dessin est déjà dense : peu de resserrement, et de la place en haut pour « É » et « À ».
+  return { fontFamily: fonts.title, letterSpacing: fontSize * -0.018, lineHeight: Math.max(lineHeight, Math.round(fontSize * 1.1)) };
+}
+
 export function AppText({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
-  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[styles[variant], style]} />;
+  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[styles[variant], style, headline(variant, style)]} />;
 }

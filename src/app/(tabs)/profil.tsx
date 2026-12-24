@@ -64,7 +64,7 @@ export default function Profil() {
       <Appear index={1} style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline, paddingVertical: 18 }}>
         {stats.map((s, i) => (
           <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
-            <AppText variant="title" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1.2 }}>{s.value}</AppText>
+            <AppText variant="title" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1.2, fontVariant: ['tabular-nums'] }}>{s.value}</AppText>
             <AppText variant="caption">{s.label}</AppText>
           </View>
         ))}

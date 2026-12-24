@@ -43,3 +43,8 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
 - Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.
 - Mode cuisine : le minuteur est une barre à part, sous la marmite (`StepTimer`). Épices et liquides d’une étape s’animent avec la salière ou la burette 3D (`Season`, couleurs dans `src/lib/seasonings.ts`). Toucher la marmite rejoue la pincée.
+
+## Police des titres
+
+Les gros titres sont en Caprasimo (`fonts.title`), appliquée toute seule par `AppText` : `display`, `title`, et `h2` à partir de 23 points.
+Les textes, les boutons, les petites lignes d’amorce et les chiffres (`fontVariant: ['tabular-nums']`) restent en Nunito.
