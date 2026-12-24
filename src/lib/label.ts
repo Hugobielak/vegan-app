@@ -60,6 +60,38 @@ export function productLabel(raw = ''): string {
   if (loud) t = t.toLowerCase().replace(/(^|[\s\-(])(\p{L})(?=\p{L}{2})/gu, (_, before: string, l: string) => before + l.toUpperCase());
   return /\p{L}{2}/u.test(t) ? capital(t) : '';
 }
+type Part = { text: string; ingredients?: Part[] };
+/** Découpe une liste d'emballage : virgules, points-virgules, deux-points et parenthèses, sans toucher à « 1,5 % ». */
+export function splitList(raw = ''): Part[] {
+  if (!raw.trim()) return [];
+  const text = decode(raw).replace(/^[^:]{0,80}ingr[ée]dients?\s*:/i, '').replace(/\d+([.,]\d+)?\s?%/g, ' ').replace(/[*_]/g, '').replace(/\[/g, '(').replace(/\]/g, ')');
+  const parts: Part[] = [];
+  let depth = 0;
+  let name = '';
+  let inner = '';
+  const push = () => {
+    const [head, ...rest] = name.split(':');
+    const nested = [...(rest.length ? splitList(rest.join(',')) : []), ...splitList(inner)];
+    if (head.trim()) parts.push({ text: head.trim(), ...(nested.length ? { ingredients: nested } : {}) });
+    else parts.push(...nested);
+    name = '';
+    inner = '';
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(' && depth++ === 0) continue;
+    if (c === ')') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) { inner += ','; continue; }
+    }
+    if (depth) inner += c;
+    else if (c === ',' || c === ';' || c === '\n' || (c === '.' && !/\d/.test(text[i + 1] ?? ''))) push();
+    else name += c;
+  }
+  push();
+  return parts;
+}
+
 /** Texte brut de la liste, quand elle n'est pas découpée. */
 export function listLabel(raw = ''): string {
   const t = calm(letters(raw));
