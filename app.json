@@ -37,9 +37,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits pour savoir s’ils sont vegan.",
+          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits et à photographier tes recettes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tes photos servent à illustrer les recettes que tu ajoutes.",
+          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits et à photographier tes recettes.",
+          "microphonePermission": false
         }
       ],
       "expo-sqlite"

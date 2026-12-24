@@ -45,6 +45,10 @@ function RootStack() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="produit/[ean]" options={{ animation: 'slide_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="recette/[id]" />
+        <Stack.Screen name="recette/nouvelle" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="cuisine/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
       </Stack>
     </>
   );

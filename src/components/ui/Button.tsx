@@ -4,7 +4,7 @@ import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 import { colors, shadow } from '@/theme/theme';
 
-type Props = Omit<PressableProps, 'style'> & { label: string; icon?: LucideIcon; variant?: 'primary' | 'secondary'; style?: StyleProp<ViewStyle> };
+type Props = Omit<PressableProps, 'style'> & { label: string; icon?: LucideIcon; variant?: 'primary' | 'secondary'; style?: StyleProp<ViewStyle>; haptic?: boolean };
 
 export function Button({ label, icon: Icon, variant = 'primary', style, ...rest }: Props) {
   const primary = variant === 'primary';
