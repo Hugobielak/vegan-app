@@ -5,12 +5,12 @@ import Animated, {
   Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { Object3D } from '@/components/Object3D';
-import type { Food } from './Cocotte';
+import { FOODS, type FoodId } from '@/components/Food3D';
 
 const GAP = 150;
 
 /** Le sac de courses : les aliments y tombent un par un, et il encaisse chaque arrivée. */
-export function BagDrop({ foods, size }: { foods: Food[]; size: number }) {
+export function BagDrop({ foods, size }: { foods: FoodId[]; size: number }) {
   const reduced = useReducedMotion();
   const shown = reduced ? [] : foods.slice(0, 7);
   const count = shown.length;
@@ -22,12 +22,12 @@ export function BagDrop({ foods, size }: { foods: Food[]; size: number }) {
   return (
     <View style={{ width: size, height: size }}>
       <Animated.View style={bag}><Object3D name="courses" size={size} /></Animated.View>
-      {shown.map((f, i) => <Dropped key={f.name} food={f} index={i} size={size} />)}
+      {shown.map((f, i) => <Dropped key={f} food={f} index={i} size={size} />)}
     </View>
   );
 }
 
-function Dropped({ food, index, size }: { food: Food; index: number; size: number }) {
+function Dropped({ food, index, size }: { food: FoodId; index: number; size: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.set(withDelay(180 + index * GAP, withTiming(1, { duration: 500, easing: Easing.in(Easing.quad) })));
@@ -46,5 +46,5 @@ function Dropped({ food, index, size }: { food: Food; index: number; size: numbe
       ],
     };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.46 - w / 2, top: 0 }, style]}><Image source={food.image} style={{ width: w, height: w }} contentFit="contain" accessible={false} /></Animated.View>;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.46 - w / 2, top: 0 }, style]}><Image source={FOODS[food].awake} style={{ width: w, height: w }} contentFit="contain" accessible={false} /></Animated.View>;
 }
