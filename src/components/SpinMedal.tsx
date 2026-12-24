@@ -32,8 +32,8 @@ export function SpinMedal({ id, won, size }: { id: MedalId; won: boolean; size: 
     <GestureHandlerRootView style={{ width: size, height: size }}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ width: size, height: size }, turn]}>
-          <Animated.View style={[{ position: 'absolute' }, front]}><Medal id={id} won={won} size={size} /></Animated.View>
-          <Animated.View style={[{ position: 'absolute', transform: [{ scaleX: -1 }] }, back]}><Medal id={id} won={false} size={size} /></Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute' }, front]}><Medal id={id} won={won} size={size} /></Animated.View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', transform: [{ scaleX: -1 }] }, back]}><Medal id={id} won={false} size={size} /></Animated.View>
         </Animated.View>
       </GestureDetector>
     </GestureHandlerRootView>
