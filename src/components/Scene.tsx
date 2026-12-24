@@ -5,10 +5,11 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValu
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ScanVerdict } from '@/lib/database.types';
 
-type SceneName = 'jour' | 'soir' | ScanVerdict;
+type SceneName = 'jour' | 'soir' | 'melange' | ScanVerdict;
 const SCENES: Record<SceneName, ImageSource> = {
   jour: require('../../assets/images/scenes/jour.webp'),
   soir: require('../../assets/images/scenes/soir.webp'),
+  melange: require('../../assets/images/scenes/melange.webp'),
   vegan: require('../../assets/images/scenes/vegan.webp'),
   vegetarien: require('../../assets/images/scenes/vegetarien.webp'),
   non_vegan: require('../../assets/images/scenes/non.webp'),

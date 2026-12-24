@@ -7,6 +7,7 @@ C={'jour':dict(wall='#F3DDB4',arch='#FBEFD6',p1='#A9CC85',p2='#F6E7CB',p3='#EFA9
  'vegan':dict(wall='#B9D99B',arch='#D3E9BC',p1='#F7F0DC',p2='#8FBE6E',p3='#6FA552',sun=4.2,sc='#FFF0CF',el=42,az=-50,w=.62,wc='#F6FFE8'),
  'non':dict(wall='#EDB5A6',arch='#F7D3C8',p1='#FBEDE4',p2='#DD8E7D',p3='#C97464',sun=4.0,sc='#FFE6D2',el=42,az=-50,w=.6,wc='#FFF0EA'),
  'vegetarien':dict(wall='#F2CD84',arch='#FAE3B4',p1='#FFF5DF',p2='#E5AF55',p3='#D79A3C',sun=4.1,sc='#FFF0CF',el=42,az=-50,w=.6,wc='#FFF8E6'),
+ 'melange':dict(wall='#F2C76B',arch='#FBE3AC',p1='#FFF4DC',p2='#F0997C',p3='#A9CC85',sun=4.4,sc='#FFEBC9',el=42,az=-50,w=.62,wc='#FFF6E0'),
  'inconnu':dict(wall='#C6B9E6',arch='#DDD4F2',p1='#F6F1FB',p2='#A494D3',p3='#8C7BC4',sun=4.0,sc='#FFEFE0',el=42,az=-50,w=.62,wc='#F5F0FF')}[name]
 verdict=name not in('jour','soir'); world(C['wc'],C['w'])
 pl=lambda c:mat(c,.72,.16,70,.08)
