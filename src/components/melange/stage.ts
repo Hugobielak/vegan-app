@@ -1,7 +1,7 @@
 import type { SharedValue } from 'react-native-reanimated';
 
 /** Déroulé du mélange, en secondes. Tout se cale dessus : images, vibrations et arrivée de la recette. */
-export const MIX = { spoon: 0.15, sink: 0.95, spread: 0.95, dip: 0.6, calm: 2.35, birth: 2.75, end: 4.1 } as const;
+export const MIX = { sink: 0.95, spread: 0.95, dip: 0.6, calm: 2.35, birth: 2.75, end: 4.1 } as const;
 export const MAX_FOODS = 8;
 /** Largeur d'un aliment dans la marmite, en part de la largeur du décor. */
 const FLOAT = 0.156;
