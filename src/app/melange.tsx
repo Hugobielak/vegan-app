@@ -16,7 +16,6 @@ import { Floater, Flyer, FLIGHT_MS, Splash, tintOf, type Flight, type Point } fr
 import { DECOR } from '@/components/melange/layers';
 import { Results } from '@/components/melange/Results';
 import { Shelf } from '@/components/melange/Shelf';
-import { STIR } from '@/components/melange/stirFrames';
 import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, TITLE, type Clock } from '@/components/melange/stage';
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
@@ -28,9 +27,6 @@ import { colors, fonts } from '@/theme/theme';
 
 type Phase = 'choisir' | 'melanger' | 'recettes';
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-/** Images par seconde de Brocco, comme dans sa vidéo, et secondes entre deux clignements. */
-const COOK_FPS = 24;
-const BLINK_EVERY = 3.6;
 const soft = Easing.inOut(Easing.cubic);
 
 /** Couleur moyenne des aliments choisis, tirée vers le doré. */
@@ -76,10 +72,9 @@ export default function Melange() {
   const rev = useSharedValue(0);
   const closeUp = useSharedValue(0);
   const leave = useSharedValue(0);
-  const beat = useSharedValue<number>(STIR.rest);
-  const breath = useSharedValue(0);
+  const take = useSharedValue(0);
   const hop = useSharedValue(0);
-  const cook: CookMotion = { beat, hop, breath, leave };
+  const cook: CookMotion = { hop, take, leave };
   const tilt = useTilt();
   const clock: Clock = { phase: angle, time, mix, whirl };
   const clockwork = useFrameCallback((frame) => {
@@ -92,15 +87,6 @@ export default function Melange() {
       const power = ramp(m, 0.1, 1.1) * (1 - ramp(m, MIX.calm, MIX.end) * 0.85);
       whirl.set(ramp(m, 0.35, 1.25) * (1 - ramp(m, MIX.birth, MIX.end)));
       speed += power * 5.2;
-      // Il remue dès l'appui, et la vidéo dure juste le temps du mélange.
-      beat.set(beat.get() + dt * COOK_FPS * 1.1);
-      breath.set(breath.get() * 0.9);
-    }
-    if (mix.get() < 0) {
-      // Au repos : il respire, et cligne des yeux de temps en temps (les images vont et viennent).
-      const at = (time.get() % BLINK_EVERY) * COOK_FPS;
-      beat.set(Math.min(STIR.rest, Math.abs(at - STIR.rest)));
-      breath.set(Math.sin(time.get() * 1.9) * 0.14);
     }
     angle.set(angle.get() + dt * speed);
     // Les aliments suivent le courant, un peu en retard sur lui.
@@ -153,6 +139,9 @@ export default function Melange() {
     setFlights(flights.filter((f) => !f.leaving));
     setPhase('melanger');
     mix.set(0);
+    // Il se tasse, attrape la cuillère, et se redresse en remuant.
+    take.set(withTiming(1, { duration: 380, easing: soft }));
+    hop.set(withSequence(withTiming(-1.5, { duration: 190, easing: Easing.out(Easing.quad) }), withTiming(0.7, { duration: 240, easing: soft }), withTiming(0, { duration: 420, easing: soft })));
     closeUp.set(withTiming(1, { duration: 1100, easing: soft }));
     chosen.forEach((_, i) => later((sinkAt(i, n) + 0.3) * 1000, haptics.tap));
     later(1200, () => setReady(true));
@@ -173,6 +162,7 @@ export default function Melange() {
     whirl.set(0);
     rev.set(0);
     hop.set(0);
+    take.set(0);
     closeUp.set(0);
     setFlights([]);
     setMixes([]);
@@ -213,14 +203,14 @@ export default function Melange() {
             <Image source={DECOR} allowDownscaling={false} style={{ flex: 1 }} contentFit="fill" priority="high" accessible={false} />
           </Animated.View>
           <Animated.View style={[{ position: 'absolute', top: 0, left: 0, width, height: room }, back]}>
-            <CookBody stage={stage} motion={cook} />
+            <CookBody stage={stage} motion={cook} clock={clock} />
             <Bowl stage={stage} clock={clock} foods={chosen} blend={blend}>
               <CookSpoon stage={stage} motion={cook} clock={clock} />
               {flights.map((f) => <Floater key={f.id} {...f} {...seatOf(f.id)} stage={stage} clock={clock} drift={drift} still={still} />)}
               {phase === 'choisir' ? null : chosen.map((id, i) => <Chunks key={`${id}-des`} tint={FOODS[id].tint} index={i} count={n} stage={stage} clock={clock} />)}
               {phase === 'choisir' ? flights.map((f) => (f.leaving ? null : <Splash key={`${f.id}-eau`} tint={tintOf(f.id)} x={stage.cx} y={stage.cy} size={stage.food} delay={FLIGHT_MS - 20} still={still} />)) : null}
             </Bowl>
-            <CookHand stage={stage} motion={cook} />
+            <CookHand stage={stage} motion={cook} clock={clock} />
           </Animated.View>
         </Animated.View>
 
