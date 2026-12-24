@@ -36,7 +36,7 @@ import numpy as np
 for n in ('vide','soupe'):
     a=np.asarray(ims[n]).astype(float); H,L=a.shape[:2]; y,x=np.mgrid[0:H,0:L]
     e=lambda d,k: np.clip(d/(k*L),0,1)
-    fade=e(x,.14)*e(L-1-x,.12)*e(H-1-y,.14); fade=fade*fade*(3-2*fade)
+    fade=e(x,.14)*e(L*.983-1-x,.12)*e(L*.633-1-y,.09); fade=fade*fade*(3-2*fade)
     dark=a[...,3]<235; a[...,3]=np.where(dark,a[...,3]*fade,a[...,3]); ims[n]=Image.fromarray(a.astype('uint8'))
 crop=lambda im: im.crop((0,int(L*.122),int(L*.983),int(L*.633)))
 for n in ('vide','soupe'): save(crop(ims[n]),'cocotte-'+n)
