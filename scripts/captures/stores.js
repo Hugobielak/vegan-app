@@ -2,7 +2,7 @@
  * Dans l'ordre : ecrans.js, puis decors.py pour chaque scène (finale : 2868 18 1 ios, puis 2160 18 1 android ; banniere : 1000 24 4), dans un dossier par format, puis ce script.
  * Assemble les captures des stores : décor 3D (decors.py), vrai écran de l'app (ecrans.js), titre (stores.html).
  *
- *   node scripts/captures/stores.js <écrans> <décors> <sortie> [ios|android] [caprasimo]
+ *   node scripts/captures/stores.js <écrans> <décors> <sortie> [ios|android] [gabarito]
  *
  * ios : 6 images 1320 × 2868 (iPhone 6,9 pouces). android : 6 images 1080 × 2160 et la bannière 1024 × 500.
  * Planche de contrôle : planche.jpg dans la sortie.

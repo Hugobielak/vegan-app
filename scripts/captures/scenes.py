@@ -3,7 +3,7 @@ BROCCOS = ('joy', 'chef', 'happy', 'proud')
 def vol(*liste):
     for n, x, y, z, k, r in liste: aliment(n, (x, y, z), k, r)
 # Ce qui passe d'une image à l'autre
-cheval(lambda p: aliment('avocat', p, .54, (.12, .3, .1)), 'scan', 'melange', -.9, -.42)
+cheval(lambda p: aliment('avocat', p, .54, (.12, .3, .1)), 'scan', 'melange', -1.1, -2.0)
 cheval(lambda p: assiette('smoothie-bowl-kiwi', 462, 513, 398, p, .66, (R(-18), 0, R(8)), '#F3E6D2'), 'melange', 'recettes', -1.0, -.32)
 cheval(lambda p: assiette('bowl-quinoa-avocat', 441, 561, 322, p, .64, (R(-16), 0, R(-8)), '#2B5D7C'), 'recettes', 'idees', -1.2, -2.2)
 cheval(lambda p: aliment('chou-fleur', p, .56, (.3, .1, 0)), 'idees', 'cuisine', -1.0, -1.95)
@@ -13,17 +13,17 @@ if scene == 'scan':
     fond('#1FA35B')
     telephone((-.1, 0, -.95), (R(-6), R(4), R(15)), 1.0)
     # le viseur : une plaque sombre, quatre angles blancs, la brique qui en sort et le trait du laser
-    v = empty((.66, -.95, -1.98), (R(4), R(-3), 0), .89); blanc = mat('#FFFFFF', .3, 0, sss=0, coat=.5, emit=.4)
+    v = empty((.73, -.95, -.3), (R(4), R(-3), 0), .83); blanc = mat('#FFFFFF', .3, 0, sss=0, coat=.5, emit=.4)
     plaque(arrondi(1.24, 1.24, .24), .1, mat('#1E1A28', .3, 0, sss=0, coat=.7), v, 0, .03)
     for sx in (-1, 1):
         for sz in (-1, 1): tube([(sx*.5, -.09, sz*.2)] * 2 + [(sx*.5, -.09, sz*.34)] + [(sx*(.5-.16*(1-math.cos(q))), -.09, sz*(.34+.16*math.sin(q))) for q in [k*pi/16 for k in range(1, 9)]] + [(sx*.2, -.09, sz*.5)] * 2, .034, blanc, v)
-    objet('scan', (.64, -1.35, -2.4), .345, (R(6), R(-3), R(14)))
+    objet('scan', (.71, -1.35, -.67), .322, (R(6), R(-3), R(14)))
     plaque(arrondi(1.0, .035, .017), .03, mat('#5CFF8F', .3, 0, sss=0, emit=3), v, -.72, 0)
     vol(('basilic', -1.16, .1, .62, .26, (.4, -.3, .3)))
 if scene == 'melange':
     fond('#FF8A24')
     telephone((0, 0, -.95), (R(-6), R(-4), R(-14)), 1.0)
-    vol(('carotte', 1.12, -1.2, -1.55, .36, (.2, .45, 0)), ('aubergine', -1.0, -1.3, -2.05, .42, (.2, -.4, 0)), ('champignon', .85, -1.6, -2.4, .33, (.35, -.25, 0)),
+    vol(('carotte', 1.12, -1.2, -1.55, .36, (.2, .45, 0)), ('aubergine', -1.1, -.8, -.55, .34, (.2, -.35, 0)), ('champignon', .85, -1.6, -2.4, .33, (.35, -.25, 0)),
         ('citron', -1.14, .3, 1.12, .24, (.4, .3, 0)), ('basilic', 1.14, .2, 1.0, .24, (.4, .4, .3)))
 if scene == 'recettes':
     fond('#EE4B3A')

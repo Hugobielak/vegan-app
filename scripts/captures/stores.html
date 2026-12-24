@@ -24,7 +24,7 @@
   .etat { top: 54px; right: 88px; }
   h1 { left: 0; width: 100%; top: 116px; text-align: center; font-family: Gabarito; font-weight: 900; font-size: 250px; line-height: .9; letter-spacing: -5px; white-space: nowrap; color: #fff; }
   h1 small { display: block; font-size: 84px; letter-spacing: -.5px; line-height: 1.1; margin-top: 44px; font-weight: 700; }
-  /* Autre police de titre : ?police=caprasimo, celle proposée pour l'app. */
+  /* Police de titre choisie par Hugo. L'autre reste disponible : ?police=gabarito. */
   .caprasimo h1 { font-family: Caprasimo; font-weight: 400; letter-spacing: -.02em; zoom: .9; }
   .caprasimo h1 small { font-family: Nunito; font-weight: 800; }
   .banniere h1 { left: 110px; top: 262px; width: auto; text-align: left; font-size: 172px; }
@@ -47,7 +47,7 @@
   const q = new URLSearchParams(location.search), nom = q.get('scene'), sc = SCENES[nom], $ = (s) => document.querySelector(s);
   if (q.get('format') === 'android') document.body.classList.add('android');
   if (nom === 'banniere') document.body.classList.add('banniere');
-  if (q.get('police')) document.body.classList.add(q.get('police'));
+  document.body.classList.add(q.get('police') || 'caprasimo');
   if (sc.clair) $('#ecran').classList.add('clair');
   if (sc.encre) document.body.classList.add('encre');
   $('h1').innerHTML = `${sc.titre}<small>${sc.sous}</small>`;
