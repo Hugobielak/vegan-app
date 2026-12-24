@@ -7,9 +7,11 @@ import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Scree
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { Medal } from '@/components/Medal';
+import { ProductShelf } from '@/components/ProductShelf';
 import { SCENES } from '@/components/Scene';
 import { ShareSheet, StoryBrocco } from '@/components/ShareSheet';
 import { SpinMedal } from '@/components/SpinMedal';
+import { Week } from '@/components/Week';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
 import { useCarnet } from '@/lib/recipes';
@@ -68,7 +70,9 @@ export default function Profil() {
         ))}
       </Appear>
 
-      <Appear index={2} style={{ gap: 18 }}>
+      <Appear index={2}><Week /></Appear>
+
+      <Appear index={3} style={{ gap: 18 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ma collection</AppText>
           <AppText variant="label" style={{ color: colors.muted }}>{won} sur {badges.length}</AppText>
@@ -88,7 +92,14 @@ export default function Profil() {
         </View>
       </Appear>
 
-      <Appear index={3} style={{ gap: 24 }}>
+      {products.length ? (
+        <Appear index={4} style={{ gap: 4 }}>
+          <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Mes derniers produits</AppText>
+          <ProductShelf scans={products.slice(0, 12)} />
+        </Appear>
+      ) : null}
+
+      <Appear index={5} style={{ gap: 24 }}>
         <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Mes réglages</AppText>
         <TextField
           label="Prénom"

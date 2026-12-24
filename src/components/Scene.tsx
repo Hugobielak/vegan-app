@@ -1,10 +1,12 @@
 import { Image, type ImageSource } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MotionContext } from '@/components/motion';
 import { useTilt } from '@/lib/tilt';
 import type { ScanVerdict } from '@/lib/database.types';
+import { colors } from '@/theme/theme';
 
 type SceneName = 'jour' | 'soir' | 'melange' | ScanVerdict;
 export const SCENES: Record<SceneName, ImageSource> = {
@@ -52,7 +54,39 @@ export function Scene({ name, scroll, children }: { name: SceneName; scroll: Sha
       <Animated.View style={[{ position: 'absolute', width, height }, back]}>
         <Image source={SCENES[name]} style={{ flex: 1 }} contentFit="cover" accessible={false} priority="high" />
       </Animated.View>
+      <Motes width={width} height={height} />
       <Animated.View style={[{ position: 'absolute', width, height }, front]}>{children}</Animated.View>
     </View>
   );
+}
+
+/** Départ (x, y), taille, vitesse et décalage de chaque grain de lumière. */
+const MOTES = [[0.16, 0.62, 5, 1, 0], [0.34, 0.8, 4, 2, 0.35], [0.47, 0.4, 3, 1, 0.6], [0.58, 0.7, 6, 1, 0.2], [0.72, 0.5, 4, 2, 0.75], [0.84, 0.78, 5, 1, 0.45], [0.93, 0.42, 3, 1, 0.9]] as const;
+
+/** Des grains de lumière montent dans le rayon de soleil : le décor respire, sans attirer l'œil. */
+function Motes({ width, height }: { width: number; height: number }) {
+  const visible = useContext(MotionContext);
+  const reduced = useReducedMotion();
+  const clock = useSharedValue(0);
+  const moving = visible && !reduced;
+  useEffect(() => {
+    if (!moving) return;
+    clock.set(0);
+    clock.set(withRepeat(withTiming(1, { duration: 16_000, easing: Easing.linear }), -1));
+    return () => cancelAnimation(clock);
+  }, [clock, moving]);
+  if (!moving) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', width, height, overflow: 'hidden' }}>
+      {MOTES.map((m, i) => <Mote key={i} mote={m} clock={clock} width={width} height={height} />)}
+    </View>
+  );
+}
+
+function Mote({ mote: [x, y, size, speed, offset], clock, width, height }: { mote: (typeof MOTES)[number]; clock: SharedValue<number>; width: number; height: number }) {
+  const style = useAnimatedStyle(() => {
+    const t = (clock.get() * speed + offset) % 1;
+    return { opacity: Math.sin(t * Math.PI) * 0.6, transform: [{ translateX: Math.sin(t * Math.PI * 2) * 12 }, { translateY: -t * height * 0.26 }] };
+  });
+  return <Animated.View style={[{ position: 'absolute', left: x * width, top: y * height, width: size, height: size, borderRadius: size, backgroundColor: colors.white }, style]} />;
 }

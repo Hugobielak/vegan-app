@@ -33,7 +33,7 @@ export function DailyQuiz() {
     return (
       <View style={{ borderRadius: 36, backgroundColor: colors.lav, padding: 24, paddingTop: 26, gap: 26, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', right: -46, top: -34, transform: [{ rotate: '10deg' }] }}><Object3D name="question" size={214} /></View>
-        <View style={{ paddingRight: 104, gap: 8 }}>
+        <View style={{ paddingRight: 84, gap: 8 }}>
           <AppText variant="label" style={{ color: colors.lavInk }}>Le défi du jour</AppText>
           <AppText variant="title" style={{ fontSize: 30, lineHeight: 34, letterSpacing: -1.1 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
         </View>
