@@ -46,7 +46,7 @@ export function HeartButton({ id, title, saved, size = 44 }: { id: string; title
         }
         toggleSaved(id);
       }}
-      style={{ width: size, height: size, borderRadius: size * 0.36, backgroundColor: colors.bar, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bar, alignItems: 'center', justifyContent: 'center' }}>
       {SPARKS.map((a, i) => <Spark key={i} angle={a} burst={burst} size={size} index={i} />)}
       <Animated.View style={whole}>
         <Heart size={icon} color={colors.roseInk} strokeWidth={2.4} />

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Check, Images, Leaf, Plus, Timer, Trash2, X } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { Appear, AppText, Button, Card, IconButton, PressableScale, TextField } from '@/components/ui';
+import { ArrowRight, Camera, Check, Images, Plus, Timer, X } from 'lucide-react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { Appear, AppText, Button, IconButton, PressableScale, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Stepper } from '@/components/recettes/Stepper';
 import { clock } from '@/lib/cooking';
@@ -16,13 +16,13 @@ import { deletePhoto, keepPhoto, photoSource } from '@/lib/photos';
 import { findTimer, formatAmount, parseIngredient, writeIngredient } from '@/lib/quantities';
 import { duration, findRecipe, removeMine, saveMine, useCarnet, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
-import { colors, fonts, radius, shadow } from '@/theme/theme';
+import { colors, fonts, lift, radius } from '@/theme/theme';
 
 /** Ce qu'on tape, gardé tel quel : quantités et minuteurs sont relus à l'affichage. */
 type Draft = { title: string; photo: string | null; minutes: number; servings: number; ingredients: string[]; steps: string[] };
 const BLANK: Draft = { title: '', photo: null, minutes: 30, servings: 2, ingredients: [], steps: [] };
 const draftStore = createStore<Draft>('brouillon.v1', BLANK);
-const layout = LinearTransition.springify().damping(22).stiffness(220);
+const layout = LinearTransition.duration(280).easing(Easing.out(Easing.cubic));
 
 const fromRecipe = (r: Recipe): Draft => ({
   title: r.title, photo: typeof r.photo === 'string' ? r.photo : null, minutes: r.minutes ?? 30, servings: r.servings,
@@ -51,7 +51,7 @@ export default function NouvelleRecette() {
   const [ingredient, setIngredient] = useState('');
   const [step, setStep] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [sheet, setSheet] = useState<'supprimer' | 'veganiser' | 'camera' | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Pendant la saisie, la liste grandit au-dessus du champ : on défile d'autant pour qu'il reste au-dessus du clavier.
   const place = useRef({ y: 0, height: 0, typing: false });
@@ -85,7 +85,7 @@ export default function NouvelleRecette() {
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
     if (from === 'library') return applyPhoto(await ImagePicker.launchImageLibraryAsync(options));
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) return setError('Autorise l’appareil photo dans les réglages du téléphone, ou choisis une photo existante.');
+    if (!granted) return setSheet('camera');
     return applyPhoto(await ImagePicker.launchCameraAsync(options));
   }
 
@@ -116,22 +116,32 @@ export default function NouvelleRecette() {
 
   function remove() {
     if (!edited) return;
-    if (!confirming) {
-      haptics.warning();
-      return setConfirming(true);
-    }
+    setSheet(null);
     router.dismissTo('/carnet');
     removeMine(edited.id);
   }
 
   const onTyping = (typing: boolean) => { place.current.typing = typing; };
-  const animal = draft.ingredients.filter((l) => veganSwap(parseIngredient(l).name)).length;
+  const swaps = draft.ingredients.flatMap((line) => {
+    const from = parseIngredient(line).name;
+    const to = veganSwap(from);
+    return to ? [{ from, to }] : [];
+  });
+  function veganize() {
+    haptics.success();
+    change({ ingredients: draft.ingredients.map((line) => { const to = veganSwap(parseIngredient(line).name); return to ? swapped(line, to) : line; }) });
+    setSheet(null);
+  }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton icon={X} label="Fermer" onPress={close} />
-        <AppText variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{edited ? 'Modifier la recette' : 'Nouvelle recette'}</AppText>
+        {restored ? (
+          <PressableScale onPress={() => { if (draft.photo) deletePhoto(draft.photo); change(BLANK); setRestored(false); }} hitSlop={10}>
+            <AppText variant="label" style={{ color: colors.muted }}>Brouillon retrouvé. <AppText variant="label" style={{ color: colors.green }}>Repartir de zéro</AppText></AppText>
+          </PressableScale>
+        ) : null}
       </View>
 
       <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={(e) => { place.current.y = e.nativeEvent.contentOffset.y; }}
@@ -139,65 +149,50 @@ export default function NouvelleRecette() {
           const grown = h - place.current.height;
           place.current.height = h;
           if (place.current.typing && grown > 0) scroll.current?.scrollTo({ y: place.current.y + grown, animated: true });
-        }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20, paddingBottom: 30 }}>
-        {restored ? (
-          <Animated.View entering={FadeInDown} exiting={FadeOut.duration(120)}>
-            <Card tone="butter" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderRadius: 22 }}>
-              <AppText variant="label" style={{ flex: 1, color: colors.butterInk }}>Brouillon retrouvé</AppText>
-              <PressableScale onPress={() => { if (draft.photo) deletePhoto(draft.photo); change(BLANK); setRestored(false); }} hitSlop={8} style={{ paddingVertical: 8, paddingHorizontal: 6 }}>
-                <AppText variant="label" style={{ color: colors.butterInk, textDecorationLine: 'underline' }}>Repartir de zéro</AppText>
-              </PressableScale>
-            </Card>
-          </Animated.View>
-        ) : null}
-
-        <Appear>
+        }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 34, paddingBottom: 34 }}>
+        <Appear style={{ gap: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <AppText variant="display" accessibilityRole="header" style={{ flex: 1, paddingBottom: 6 }}>{edited ? 'Modifier\nla recette' : 'Nouvelle\nrecette'}</AppText>
+            <Brocco mood="chef" size={112} label="" playful />
+          </View>
           {draft.photo ? (
-            <Animated.View entering={FadeIn}>
-              <Image source={photoSource(draft.photo)} style={{ height: 230, borderRadius: radius.xl, backgroundColor: colors.line }} contentFit="cover" transition={200} accessibilityLabel="Photo de ta recette" />
-              <View style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 8 }}>
+            <Animated.View entering={FadeIn.duration(300)} style={[{ borderRadius: radius.xl, backgroundColor: colors.line }, lift]}>
+              <Image source={photoSource(draft.photo)} style={{ height: 300, borderRadius: radius.xl }} contentFit="cover" transition={200} accessibilityLabel="Photo de ta recette" />
+              <View style={{ position: 'absolute', right: 14, bottom: 14, flexDirection: 'row', gap: 8 }}>
                 <IconButton icon={Images} label="Changer la photo" bg={colors.bar} onPress={() => pick('library')} />
                 <IconButton icon={Camera} label="Reprendre une photo" bg={colors.bar} onPress={() => pick('camera')} />
               </View>
             </Animated.View>
           ) : (
-            <View style={{ borderRadius: radius.xl, backgroundColor: colors.lav, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Brocco mood="chef" size={86} label="" playful />
-              <View style={{ flex: 1, gap: 10 }}>
-                <AppText variant="label" style={{ fontSize: 16 }}>Une photo, ça donne faim</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  <PhotoButton icon={Images} label="Choisir" onPress={() => pick('library')} />
-                  <PhotoButton icon={Camera} label="Prendre" onPress={() => pick('camera')} />
-                </View>
-              </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button variant="secondary" icon={Images} label="Choisir" accessibilityLabel="Choisir une photo" onPress={() => pick('library')} style={{ flex: 1, paddingHorizontal: 8 }} />
+              <Button variant="secondary" icon={Camera} label="Photographier" accessibilityLabel="Prendre une photo" onPress={() => pick('camera')} style={{ flex: 1.25, paddingHorizontal: 8 }} />
             </View>
           )}
         </Appear>
 
-        <Appear index={1}><TextField ref={title} label="Nom" value={draft.title} onChangeText={(t) => change({ title: t })} placeholder="Lasagnes du dimanche" maxLength={80} returnKeyType="done" /></Appear>
-
-        <Appear index={2}>
-          <Card style={{ paddingVertical: 8 }}>
-            <Row label="Temps total"><Stepper value={draft.minutes} onChange={(minutes) => change({ minutes })} min={5} max={300} step={5} label="Temps total" format={duration} valueWidth={76} bg={colors.bg} /></Row>
-            <View style={{ height: 1, backgroundColor: colors.line }} />
-            <Row label="Portions"><Stepper value={draft.servings} onChange={(servings) => change({ servings })} max={24} label="Portions" valueWidth={76} bg={colors.bg} /></Row>
-          </Card>
+        <Appear index={1} style={{ gap: 14 }}>
+          <TextField ref={title} label="Nom de la recette" value={draft.title} onChangeText={(t) => change({ title: t })} placeholder="Lasagnes du dimanche" maxLength={80} returnKeyType="done" style={{ height: 62, borderRadius: 24, fontSize: 18, fontFamily: fonts.heavy }} />
+          <View>
+            <Row label="Temps total"><Stepper value={draft.minutes} onChange={(minutes) => change({ minutes })} min={5} max={300} step={5} label="Temps total" format={duration} valueWidth={76} /></Row>
+            <View style={{ height: 1, backgroundColor: colors.hairline }} />
+            <Row label="Portions"><Stepper value={draft.servings} onChange={(servings) => change({ servings })} max={24} label="Portions" valueWidth={76} /></Row>
+          </View>
         </Appear>
 
         <Appear index={3} style={{ gap: 10 }}>
           <Header title="Ingrédients" hint="Un par ligne, ou colle toute la liste" />
-          {animal ? (
-            <Animated.View entering={FadeInDown.springify().damping(15)} exiting={FadeOut.duration(120)} layout={layout}>
-              <Card tone="rose" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 10, borderRadius: 22 }}>
-                <Brocco mood="worried" size={44} label="" />
-                <AppText variant="label" style={{ flex: 1, color: colors.roseInk }}>{animal > 1 ? `${animal} ingrédients à remplacer` : 'Un ingrédient à remplacer'}</AppText>
-                <PressableScale hitSlop={6} onPress={() => {
-                  haptics.success();
-                  change({ ingredients: draft.ingredients.map((l) => { const s = veganSwap(parseIngredient(l).name); return s ? swapped(l, s) : l; }) });
-                }} style={{ backgroundColor: colors.roseInk, borderRadius: 14, paddingHorizontal: 14, height: 40, justifyContent: 'center' }}>
-                  <AppText variant="label" style={{ color: colors.white }}>Véganiser</AppText>
-                </PressableScale>
-              </Card>
+          {swaps.length ? (
+            <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)} layout={layout}>
+              <PressableScale accessibilityLabel={`${swaps.length} ingrédient${swaps.length > 1 ? 's' : ''} à remplacer. Voir les idées de Brocco`} onPress={() => setSheet('veganiser')} scaleTo={0.98}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Brocco mood="worried" size={62} label="" />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="h2" style={{ fontSize: 17, lineHeight: 22 }}>{swaps.length > 1 ? `${swaps.length} ingrédients à remplacer` : 'Un ingrédient à remplacer'}</AppText>
+                  <AppText variant="label" style={{ color: colors.green }}>Voir les idées de Brocco</AppText>
+                </View>
+                <ArrowRight size={20} color={colors.green} strokeWidth={2.6} />
+              </PressableScale>
             </Animated.View>
           ) : null}
           <Lines onTyping={onTyping} items={draft.ingredients} text={ingredient} setText={setIngredient} onChange={(ingredients) => change({ ingredients })} placeholder="200 g de lentilles" label="Ingrédient"
@@ -207,14 +202,11 @@ export default function NouvelleRecette() {
               return (
                 <View style={{ flex: 1, gap: 6 }}>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <AppText variant="label" style={{ flex: 1, fontSize: 15.5, lineHeight: 21 }}>{i.name}</AppText>
-                    <AppText variant="caption" style={{ fontSize: 14, lineHeight: 21 }}>{formatAmount(i)}</AppText>
+                    <AppText variant="label" style={{ flex: 1, fontSize: 16.5, lineHeight: 22 }}>{i.name}</AppText>
+                    <AppText variant="label" style={{ fontSize: 15.5, lineHeight: 22, color: colors.muted }}>{formatAmount(i)}</AppText>
                   </View>
                   {swap ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Leaf size={13} color={colors.roseInk} strokeWidth={2.6} />
-                      <AppText variant="caption" style={{ color: colors.roseInk }}>Pas vegan. Essaie : {swap.charAt(0).toLowerCase() + swap.slice(1)}</AppText>
-                    </View>
+                    <AppText variant="caption" style={{ color: colors.roseInk }}>Pas vegan</AppText>
                   ) : null}
                 </View>
               );
@@ -228,11 +220,11 @@ export default function NouvelleRecette() {
               const seconds = findTimer(line);
               return (
                 <View style={{ flex: 1, gap: 6 }}>
-                  <AppText>{line}</AppText>
+                  <AppText style={{ fontSize: 16.5, lineHeight: 24 }}>{line}</AppText>
                   {seconds ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Timer size={14} color={colors.green} strokeWidth={2.6} />
-                      <AppText variant="label" style={{ fontSize: 13, color: colors.green }}>{clock(seconds)}</AppText>
+                      <Timer size={15} color={colors.muted} strokeWidth={2.5} />
+                      <AppText variant="label" style={{ color: colors.muted }}>{clock(seconds)}</AppText>
                     </View>
                   ) : null}
                 </View>
@@ -241,24 +233,51 @@ export default function NouvelleRecette() {
         </Appear>
 
         {edited ? (
-          <Button variant="secondary" icon={Trash2} label={confirming ? 'Toucher encore pour supprimer' : 'Supprimer la recette'} onPress={remove} />
+          <PressableScale onPress={() => setSheet('supprimer')} hitSlop={10} style={{ alignSelf: 'center', padding: 10 }}><AppText variant="label" style={{ fontSize: 15.5, color: colors.roseInk }}>Supprimer la recette</AppText></PressableScale>
         ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
         {error ? <Animated.View entering={FadeInDown.duration(200)} accessibilityLiveRegion="assertive"><AppText variant="label" style={{ color: colors.roseInk, textAlign: 'center' }}>{error}</AppText></Animated.View> : null}
-        <Animated.View style={shaking}><Button label="Enregistrer" icon={Check} haptic={false} onPress={save} /></Animated.View>
+        <Animated.View style={shaking}><Button label="Enregistrer" haptic={false} onPress={save} /></Animated.View>
       </View>
-    </KeyboardAvoidingView>
-  );
-}
 
-function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
-  return (
-    <PressableScale accessibilityLabel={`${label} une photo`} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surface }}>
-      <Icon size={17} color={colors.lavInk} strokeWidth={2.5} />
-      <AppText variant="label" style={{ color: colors.lavInk }}>{label}</AppText>
-    </PressableScale>
+      <Sheet visible={sheet === 'veganiser'} onClose={() => setSheet(null)} label="Ingrédients à remplacer">
+        <View style={{ marginTop: -116 }}><Brocco mood="worried" size={142} label="" /></View>
+        <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>{'On véganise\u00A0?'}</AppText>
+        <View style={{ marginTop: 14 }}>
+          {swaps.map((w, i) => (
+            <View key={i} accessible accessibilityLabel={`${w.from} devient ${w.to}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, borderTopWidth: i ? 1 : 0, borderColor: colors.hairline }}>
+              <AppText variant="label" numberOfLines={2} style={{ flex: 1, fontSize: 16, lineHeight: 21, color: colors.muted }}>{w.from}</AppText>
+              <ArrowRight size={17} color={colors.green} strokeWidth={2.6} />
+              <AppText variant="label" numberOfLines={2} style={{ flex: 1.2, fontSize: 16, lineHeight: 21 }}>{w.to}</AppText>
+            </View>
+          ))}
+        </View>
+        <View style={{ gap: 10, marginTop: 20 }}>
+          <Button label="Tout remplacer" haptic={false} onPress={veganize} />
+          <Button variant="secondary" label="Garder ma version" onPress={() => setSheet(null)} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={sheet === 'supprimer'} onClose={() => setSheet(null)} label="Supprimer la recette">
+        <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>{'Supprimer cette recette\u00A0?'}</AppText>
+        <AppText style={{ color: colors.muted, fontSize: 16, lineHeight: 23, marginTop: 8 }}>« {edited?.title} » et sa photo disparaîtront du carnet. On ne pourra pas revenir en arrière.</AppText>
+        <View style={{ gap: 10, marginTop: 24 }}>
+          <Button label="Garder la recette" onPress={() => setSheet(null)} />
+          <Button variant="secondary" label="Supprimer" onPress={remove} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={sheet === 'camera'} onClose={() => setSheet(null)} label="Appareil photo">
+        <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>L’appareil photo est bloqué</AppText>
+        <AppText style={{ color: colors.muted, fontSize: 16, lineHeight: 23, marginTop: 8 }}>Autorise-le dans les réglages du téléphone, ou choisis une photo que tu as déjà.</AppText>
+        <View style={{ gap: 10, marginTop: 24 }}>
+          <Button label="Ouvrir les réglages" onPress={() => { setSheet(null); void Linking.openSettings(); }} />
+          <Button variant="secondary" label="Plus tard" onPress={() => setSheet(null)} />
+        </View>
+      </Sheet>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -274,7 +293,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Header({ title, hint }: { title: string; hint: string }) {
   return (
     <View>
-      <AppText variant="h2" accessibilityRole="header">{title}</AppText>
+      <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>{title}</AppText>
       <AppText variant="caption">{hint}</AppText>
     </View>
   );
@@ -303,33 +322,31 @@ function Lines({ items, text, setText, onChange, render, placeholder, label, num
   }, [editing]);
 
   return (
-    <Card style={{ padding: 0 }}>
+    <View>
       {items.map((line, i) => (
         <Animated.View key={keys[i]} layout={layout} entering={FadeInDown.duration(240)} exiting={FadeOut.duration(120)}
-          style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.line, backgroundColor: editing === i ? colors.butter : colors.clear, borderTopLeftRadius: i ? 0 : radius.lg, borderTopRightRadius: i ? 0 : radius.lg }}>
+          style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.hairline, opacity: editing === i ? 0.4 : 1 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${i + 1} : ${line}`} accessibilityHint="Toucher pour corriger" onPress={() => { haptics.select(); setEditing(i); setText(line); }}
-            style={{ flex: 1, flexDirection: 'row', gap: 12, paddingVertical: 14, paddingLeft: 16 }}>
-            {numbered ? <AppText style={{ fontFamily: fonts.black, color: colors.butterInk, minWidth: 14 }}>{i + 1}</AppText> : null}
+            style={{ flex: 1, flexDirection: 'row', gap: 12, paddingVertical: 15 }}>
+            {numbered ? <AppText style={{ fontFamily: fonts.black, fontSize: 25, lineHeight: 27, letterSpacing: -0.9, color: colors.green, minWidth: 24 }}>{i + 1}</AppText> : null}
             {render(line)}
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Retirer : ${line}`} onPress={() => { haptics.tap(); if (editing !== null) { setEditing(null); setText(''); } onChange(items.filter((_, k) => k !== i)); }}
-            style={{ width: 46, minHeight: 50, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 40, marginRight: -10, minHeight: 50, alignItems: 'center', justifyContent: 'center' }}>
             <X size={16} color={colors.faint} strokeWidth={2.4} />
           </Pressable>
         </Animated.View>
       ))}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10 }}>
-        <View style={{ flex: 1 }}>
-          <TextField ref={input} flat value={text} placeholder={placeholder} accessibilityLabel={`Ajouter : ${label}`} multiline onFocus={() => onTyping(true)} onBlur={() => onTyping(false)}
-            submitBehavior="submit" returnKeyType={multiline ? 'default' : 'next'}
-            onChangeText={(t) => (t.includes('\n') ? commit(t) : setText(t))} onSubmitEditing={() => text.trim() && commit(text)}
-            style={{ height: undefined, minHeight: 52, maxHeight: 160, paddingTop: 15, paddingBottom: 13, lineHeight: 22 }} />
-        </View>
+      <View style={{ marginTop: 14 }}>
+        <TextField ref={input} value={text} placeholder={placeholder} accessibilityLabel={`Ajouter : ${label}`} multiline onFocus={() => onTyping(true)} onBlur={() => onTyping(false)}
+          submitBehavior="submit" returnKeyType={multiline ? 'default' : 'next'}
+          onChangeText={(t) => (t.includes('\n') ? commit(t) : setText(t))} onSubmitEditing={() => text.trim() && commit(text)}
+          style={{ height: undefined, minHeight: 62, maxHeight: 170, borderRadius: 24, paddingTop: 19, paddingBottom: 17, paddingRight: 68, lineHeight: 22 }} />
         <PressableScale accessibilityLabel={editing === null ? `Ajouter : ${label}` : 'Valider la correction'} haptic={false} onPress={() => commit(text)} scaleTo={0.9}
-          style={[{ width: 52, height: 52, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }, text.trim() ? shadow : null]}>
-          {editing === null ? <Plus size={22} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} /> : <Check size={22} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.8} />}
+          style={{ position: 'absolute', right: 7, bottom: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {editing === null ? <Plus size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.8} />}
         </PressableScale>
       </View>
-    </Card>
+    </View>
   );
 }
