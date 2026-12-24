@@ -19,8 +19,8 @@ const FLAT = 0.24;
 /** Part de l'aliment qui reste sous l'eau quand il flotte. */
 const SUNK = 0.12;
 
-/** Place de chaque aliment sur l'eau : seul, presque au centre ; nombreux, en couronne. */
-const ring = (count: number) => (count === 1 ? 0.12 : Math.min(0.66, 0.36 + count * 0.04));
+/** Place de chaque aliment sur l'eau : toujours en couronne autour de la cuillère, plus large quand ils sont nombreux. */
+const ring = (count: number) => (count === 1 ? 0.34 : Math.min(0.66, 0.36 + count * 0.04));
 
 /** Position sur l'eau, partagée par l'aliment en vol (qui la vise) et celui qui flotte. */
 function useSeat(index: number, count: number) {

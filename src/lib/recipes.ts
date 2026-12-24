@@ -154,7 +154,9 @@ export function ingredientsOfStep(recipe: Recipe, text: string): Ingredient[] {
  */
 const pantry = createStore<string[]>('placard.v1', []);
 export const usePantry = pantry.useValue;
-export const isStaple = ({ unit }: Ingredient) => unit !== null && KITCHEN_ONLY.has(unit) && unit !== 'poignée' && unit !== 'morceau';
+/** Produits de base, quelle que soit leur quantité : « Sel et poivre » n'a pas d'unité, le bouillon se compte en litres. */
+const BASICS = /^(sel|fleur de sel|poivre|sucre|huile|bouillon|levure chimique|bicarbonate|laurier)\b/;
+export const isStaple = ({ unit, name }: Ingredient) => (unit !== null && KITCHEN_ONLY.has(unit) && unit !== 'poignée' && unit !== 'morceau') || BASICS.test(normalize(name));
 export const inPantry = (list: string[], name: string) => list.includes(normalize(name));
 export function togglePantry(name: string) {
   const key = normalize(name);

@@ -17,18 +17,22 @@ import { colors } from '@/theme/theme';
 
 const WAIT: ImageSource = require('../../assets/images/brocco/anim-cloche-attente.webp');
 const OPEN: ImageSource = require('../../assets/images/brocco/anim-cloche-ouvre.webp');
+/** Pas vegan : la même cloche, mais Brocco goûte l'air et grimace. */
+const YUCK: ImageSource = require('../../assets/images/brocco/anim-grimace.webp');
 const POSE: ImageSource = require('../../assets/images/brocco/cloche.webp');
 /** Cadre des images de la cloche, ligne de sol, et centre de l'assiette une fois la cloche levée. */
 const FRAME = { ratio: 600 / 504, floor: 0.9375, plate: { x: 0.54, y: 0.76 } };
 
 const FLOOD: Record<ScanVerdict, string> = { vegan: colors.green, non_vegan: colors.roseInk, vegetarien: colors.honey, inconnu: colors.lavInk };
-/** Le visage de Brocco une fois le verdict tombé. Vegan : il garde la cloche en l'air, ravi. */
-const AFTER: Record<ScanVerdict, BroccoMood | null> = { vegan: null, non_vegan: 'worried', vegetarien: 'worried', inconnu: 'wow' };
+/** Le visage de Brocco une fois le verdict tombé. Vide : il garde la cloche en l'air, ravi si c'est vegan, dégoûté sinon. */
+const AFTER: Record<ScanVerdict, BroccoMood | null> = { vegan: null, non_vegan: null, vegetarien: 'worried', inconnu: 'wow' };
 
 // Compté depuis le début du geste : la cloche dégage l'assiette, le sceau tombe, la fiche prend le relais.
 const LIFT = 720;
 const SLAM = LIFT + 420;
 const LEAVE = SLAM + 1900;
+/** La grimace mérite d'être vue un peu plus longtemps. */
+const YUCK_EXTRA = 500;
 /** Suspense : la cloche reste fermée au moins ce temps, même si la réponse est immédiate. */
 const HOLD = 1100;
 const LEAVE_MS = 440;
@@ -103,7 +107,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
       setLanded(true);
       (served?.verdict === 'vegan' ? haptics.success : haptics.warning)();
     }, SLAM);
-    const end = setTimeout(() => go(), LEAVE);
+    const end = setTimeout(() => go(), LEAVE + (served?.verdict === 'non_vegan' ? YUCK_EXTRA : 0));
     return () => [lift, hit, end].forEach(clearTimeout);
     // Jouée une seule fois, quand la cloche se lève.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +169,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
           </View>
           <Animated.View style={[box, after ? keep : null]}>
             {open ? null : <Image source={WAIT} placeholder={POSE} placeholderContentFit="contain" useAppleWebpCodec={false} contentFit="contain" style={StyleSheet.absoluteFill} accessible={false} />}
-            {served && !held ? <Image source={OPEN} onDisplay={start} useAppleWebpCodec={false} contentFit="contain" style={[StyleSheet.absoluteFill, { opacity: open ? 1 : 0 }]} accessible={false} /> : null}
+            {served && !held ? <Image source={served.verdict === 'non_vegan' ? YUCK : OPEN} onDisplay={start} useAppleWebpCodec={false} contentFit="contain" style={[StyleSheet.absoluteFill, { opacity: open ? 1 : 0 }]} accessible={false} /> : null}
           </Animated.View>
           {after ? (
             <Animated.View style={[{ position: 'absolute', left: (width - tall / 1.2) / 2, top }, change]}><Brocco mood={after} size={tall / 1.2} label="" /></Animated.View>
