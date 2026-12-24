@@ -53,6 +53,8 @@ export default function NouvelleRecette() {
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Pendant la saisie, la liste grandit au-dessus du champ : on défile d'autant pour qu'il reste au-dessus du clavier.
+  const place = useRef({ y: 0, height: 0, typing: false });
   const title = useRef<ComponentRef<typeof TextInput>>(null);
   const shake = useSharedValue(0);
   const shaking = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
@@ -122,6 +124,7 @@ export default function NouvelleRecette() {
     removeMine(edited.id);
   }
 
+  const onTyping = (typing: boolean) => { place.current.typing = typing; };
   const animal = draft.ingredients.filter((l) => veganSwap(parseIngredient(l).name)).length;
 
   return (
@@ -131,7 +134,12 @@ export default function NouvelleRecette() {
         <AppText variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{edited ? 'Modifier la recette' : 'Nouvelle recette'}</AppText>
       </View>
 
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20, paddingBottom: 30 }}>
+      <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={(e) => { place.current.y = e.nativeEvent.contentOffset.y; }}
+        onContentSizeChange={(_, h) => {
+          const grown = h - place.current.height;
+          place.current.height = h;
+          if (place.current.typing && grown > 0) scroll.current?.scrollTo({ y: place.current.y + grown, animated: true });
+        }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20, paddingBottom: 30 }}>
         {restored ? (
           <Animated.View entering={FadeInDown} exiting={FadeOut.duration(120)}>
             <Card tone="butter" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderRadius: 22 }}>
@@ -157,7 +165,7 @@ export default function NouvelleRecette() {
               <Brocco mood="chef" size={86} label="" playful />
               <View style={{ flex: 1, gap: 10 }}>
                 <AppText variant="label" style={{ fontSize: 16 }}>Une photo, ça donne faim</AppText>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   <PhotoButton icon={Images} label="Choisir" onPress={() => pick('library')} />
                   <PhotoButton icon={Camera} label="Prendre" onPress={() => pick('camera')} />
                 </View>
@@ -170,9 +178,9 @@ export default function NouvelleRecette() {
 
         <Appear index={2}>
           <Card style={{ paddingVertical: 8 }}>
-            <Row label="Temps total"><Stepper value={draft.minutes} onChange={(minutes) => change({ minutes })} min={5} max={300} step={5} label="Temps total" format={duration} bg={colors.bg} /></Row>
+            <Row label="Temps total"><Stepper value={draft.minutes} onChange={(minutes) => change({ minutes })} min={5} max={300} step={5} label="Temps total" format={duration} valueWidth={76} bg={colors.bg} /></Row>
             <View style={{ height: 1, backgroundColor: colors.line }} />
-            <Row label="Portions"><Stepper value={draft.servings} onChange={(servings) => change({ servings })} max={24} label="Portions" bg={colors.bg} /></Row>
+            <Row label="Portions"><Stepper value={draft.servings} onChange={(servings) => change({ servings })} max={24} label="Portions" valueWidth={76} bg={colors.bg} /></Row>
           </Card>
         </Appear>
 
@@ -192,7 +200,7 @@ export default function NouvelleRecette() {
               </Card>
             </Animated.View>
           ) : null}
-          <Lines items={draft.ingredients} text={ingredient} setText={setIngredient} onChange={(ingredients) => change({ ingredients })} placeholder="200 g de lentilles corail" label="Ingrédient"
+          <Lines onTyping={onTyping} items={draft.ingredients} text={ingredient} setText={setIngredient} onChange={(ingredients) => change({ ingredients })} placeholder="200 g de lentilles" label="Ingrédient"
             render={(line) => {
               const i = parseIngredient(line);
               const swap = veganSwap(i.name);
@@ -215,7 +223,7 @@ export default function NouvelleRecette() {
 
         <Appear index={4} style={{ gap: 10 }}>
           <Header title="Préparation" hint="« 15 min » crée un minuteur" />
-          <Lines numbered multiline items={draft.steps} text={step} setText={setStep} onChange={(steps) => change({ steps })} placeholder="Mijoter 15 min à feu doux" label="Étape"
+          <Lines onTyping={onTyping} numbered multiline items={draft.steps} text={step} setText={setStep} onChange={(steps) => change({ steps })} placeholder="Mijoter 15 min" label="Étape"
             render={(line) => {
               const seconds = findTimer(line);
               return (
@@ -237,7 +245,7 @@ export default function NouvelleRecette() {
         ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, backgroundColor: colors.bar, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
         {error ? <Animated.View entering={FadeInDown.duration(200)} accessibilityLiveRegion="assertive"><AppText variant="label" style={{ color: colors.roseInk, textAlign: 'center' }}>{error}</AppText></Animated.View> : null}
         <Animated.View style={shaking}><Button label="Enregistrer" icon={Check} haptic={false} onPress={save} /></Animated.View>
       </View>
@@ -273,8 +281,8 @@ function Header({ title, hint }: { title: string; hint: string }) {
 }
 
 /** Liste qu'on remplit à la suite : Entrée ajoute, toucher une ligne la reprend pour la corriger. */
-function Lines({ items, text, setText, onChange, render, placeholder, label, numbered, multiline }: {
-  items: string[]; text: string; setText: (t: string) => void; onChange: (items: string[]) => void; render: (line: string) => ReactNode; placeholder: string; label: string; numbered?: boolean; multiline?: boolean;
+function Lines({ items, text, setText, onChange, render, placeholder, label, numbered, multiline, onTyping }: {
+  items: string[]; text: string; setText: (t: string) => void; onChange: (items: string[]) => void; render: (line: string) => ReactNode; placeholder: string; label: string; numbered?: boolean; multiline?: boolean; onTyping: (typing: boolean) => void;
 }) {
   const [editing, setEditing] = useState<number | null>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -312,7 +320,7 @@ function Lines({ items, text, setText, onChange, render, placeholder, label, num
       ))}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField ref={input} flat value={text} placeholder={placeholder} accessibilityLabel={`Ajouter : ${label}`} multiline
+          <TextField ref={input} flat value={text} placeholder={placeholder} accessibilityLabel={`Ajouter : ${label}`} multiline onFocus={() => onTyping(true)} onBlur={() => onTyping(false)}
             submitBehavior="submit" returnKeyType={multiline ? 'default' : 'next'}
             onChangeText={(t) => (t.includes('\n') ? commit(t) : setText(t))} onSubmitEditing={() => text.trim() && commit(text)}
             style={{ height: undefined, minHeight: 52, maxHeight: 160, paddingTop: 15, paddingBottom: 13, lineHeight: 22 }} />

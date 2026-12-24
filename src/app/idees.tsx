@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -156,6 +156,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
   const { profile } = useAuth();
   const pantry = usePantry();
   const n = kept.length;
+  const photo = n > 4 ? 66 : 88;
 
   function shop() {
     kept.forEach((r) => {
@@ -167,9 +168,10 @@ function Bilan({ kept }: { kept: Recipe[] }) {
   }
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', gap: 22 }}>
+    <View style={{ flex: 1, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 22, paddingVertical: 10 }}>
       <Animated.View entering={FadeInDown.springify().damping(14)} style={{ alignItems: 'center', gap: 10 }}>
-        <Brocco mood={n ? 'joy' : 'wave'} size={140} label="" playful />
+        <Brocco mood={n ? 'joy' : 'wave'} size={n > 4 ? 112 : 140} label="" playful />
         <AppText variant="title" style={{ textAlign: 'center' }}>{n ? `${n} recette${n > 1 ? 's' : ''} gardée${n > 1 ? 's' : ''}` : 'Rien ce soir\u00A0?'}</AppText>
         <AppText variant="caption" style={{ textAlign: 'center', fontSize: 15, lineHeight: 21 }}>{n ? 'Brocco peut tout mettre dans ta liste, quantités additionnées.' : 'Demain, Brocco te propose d’autres idées.'}</AppText>
       </Animated.View>
@@ -178,12 +180,13 @@ function Bilan({ kept }: { kept: Recipe[] }) {
           {kept.map((r, i) => (
             <Animated.View key={r.id} entering={FadeInDown.delay(140 + i * 70).springify().damping(14)}>
               <PressableScale accessibilityLabel={`Ouvrir ${r.title}`} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: r.id } })}>
-                <RecipePhoto recipe={r} style={{ width: 88, height: 88, borderRadius: 26, borderWidth: 4, borderColor: colors.white }} />
+                <RecipePhoto recipe={r} style={{ width: photo, height: photo, borderRadius: photo * 0.3, borderWidth: 4, borderColor: colors.white }} />
               </PressableScale>
             </Animated.View>
           ))}
         </View>
       ) : null}
+      </ScrollView>
       <View style={{ gap: 10 }}>
         {n ? <Button label="Tout ajouter aux courses" icon={ShoppingCart} onPress={shop} /> : null}
         <Button variant={n ? 'secondary' : 'primary'} label="Retour au carnet" icon={ArrowRight} onPress={close} />
