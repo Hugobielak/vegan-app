@@ -4,8 +4,9 @@ Usage : touilleur.py dossier_des_images (001.png, 002.png…)"""
 import sys,json; SRC=sys.argv[1]; sys.argv=['clip','marmite',SRC,'0','0']
 import os; sys.path.insert(0,os.path.dirname(__file__))
 import clip; from clip import *
-FIRST,N,COLS=8,93,10            # boucle la plus discrète de la vidéo
-X0,Y0,CW,CH=88,8,400,384      # cadre gardé dans la vidéo (560 x 560)
+FIRST,N,COLS=8,93,12            # boucle la plus discrète de la vidéo
+X0,Y0,CW,CH=88,8,400,385      # cadre gardé dans la vidéo (560 x 560)
+BW,THIN=365,.8                  # largeur gardée pour chaque image, et réduction : invisible à l'écran, et la planche tient en 35 Mo de mémoire
 PW=80                           # carré du poing
 OUT=os.environ.get('OUT','/home/user/vegan-app/assets/images/brocco/')
 def brown(f): return (f[...,2]-f[...,1]>.075)&(f[...,1]-f[...,0]>.09)&(f[...,2]<.88)&(f[...,2]>.28)
@@ -44,14 +45,19 @@ def work(i):
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True); ids=range(FIRST,FIRST+N) if len(sys.argv)<9 else []
     with Pool(4) as p: R=p.map(work,ids,chunksize=4)
-    rows=-(-N//COLS); A=Image.new('RGBA',(COLS*CW,rows*CH)); B=Image.new('RGBA',(COLS*PW,rows*PW))
-    for k,(a,h,_) in enumerate(R): A.paste(Image.fromarray(a),(k%COLS*CW,k//COLS*CH)); B.paste(Image.fromarray(h),(k%COLS*PW,k//COLS*PW))
-    A.save(OUT+'touille.webp',quality=84,method=4); B.save(OUT+'touille-poing.webp',quality=86,method=4)
+    rows=-(-N//COLS); bw,bh=round(BW*THIN),round(CH*THIN); A=Image.new('RGBA',(COLS*bw,rows*bh)); B=Image.new('RGBA',(COLS*PW,rows*PW)); left=[]
+    for k,(a,h,_) in enumerate(R):
+        xs=np.where((a[...,3]>12).sum(0)>1)[0]; q=max(0,int(xs[0]-2)//5*5); left.append(q); assert xs[-1]<q+BW,(k,xs[0],xs[-1])
+        c=np.zeros((CH,BW,4),np.uint8); w_=min(BW,CW-q); c[:,:w_]=a[:,q:q+w_]
+        c=cv2.resize(premul(c.astype(np.float32)/255),(bw,bh),interpolation=cv2.INTER_AREA); A.paste(Image.fromarray((unpre(c)*255).round().astype(np.uint8)),(k%COLS*bw,k//COLS*bh)); B.paste(Image.fromarray(h),(k%COLS*PW,k//COLS*PW))
+    A.save(OUT+'touille.webp',quality=88,method=4); B.save(OUT+'touille-poing.webp',quality=86,method=4); print(A.size,B.size)
     # le poing et l'angle, lissés en boucle ; « fond » dit si la cuillère passe devant ou au fond de la marmite
     T=np.array([r[2] for r in R]); sm=lambda v,q:nd.gaussian_filter1d(v,q,mode='wrap'); lean=sm(T[:,2],1.6); lean=(lean-lean.mean())/np.abs(lean-lean.mean()).max(); depth=sm(np.gradient(np.r_[lean[-2:],lean,lean[:2]])[2:-2],1.6); depth/=np.abs(depth).max()
     fx,fy=sm(T[:,0],.8),sm(T[:,1],.8); row=lambda v,n:str([round(float(q),n) if n else int(q) for q in v])
-    open('/home/user/vegan-app/src/components/melange/stirFrames.ts','w').write(f"""/** Écrit par scripts/brocco/touilleur.py : ne pas modifier à la main. Mesures en pixels de la planche `touille.webp`. */
-export const STIR = {{ frames: {N}, cols: {COLS}, rows: {rows}, width: {CW}, height: {CH}, hand: {PW} }} as const;
+    open('/home/user/vegan-app/src/components/melange/stirFrames.ts','w').write(f"""/** Écrit par scripts/brocco/touilleur.py : ne pas modifier à la main. Mesures en pixels de la vidéo recadrée. */
+export const STIR = {{ frames: {N}, cols: {COLS}, rows: {rows}, width: {CW}, height: {CH}, body: {BW}, hand: {PW} }} as const;
+/** Bord gauche de chaque image du corps. */
+export const BODY_X = {left};
 /** Place du poing, qui tient la cuillère. */
 export const FIST_X = {row(fx,1)};
 export const FIST_Y = {row(fy,1)};

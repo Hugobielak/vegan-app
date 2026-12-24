@@ -8,7 +8,7 @@ import Animated, {
   Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown, interpolateColor, makeMutable, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Button, IconButton } from '@/components/ui';
+import { AppText, Button, Headline, IconButton } from '@/components/ui';
 import { FOODS, PALE, SAUCE, type FoodId } from '@/components/Food3D';
 import { Bowl, Chunks } from '@/components/melange/Bowl';
 import { CookBody, CookHand, CookSpoon, type CookMotion } from '@/components/melange/Cook';
@@ -16,13 +16,13 @@ import { Floater, Flyer, FLIGHT_MS, Splash, tintOf, type Flight, type Point } fr
 import { DECOR } from '@/components/melange/layers';
 import { Results } from '@/components/melange/Results';
 import { Shelf } from '@/components/melange/Shelf';
-import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, type Clock } from '@/components/melange/stage';
+import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, TITLE, type Clock } from '@/components/melange/stage';
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 import { mixRecipes, possibilities, type Mix } from '@/lib/melange';
 import { useCarnet, usePantry } from '@/lib/recipes';
 import { useTilt } from '@/lib/tilt';
-import { colors } from '@/theme/theme';
+import { colors, fonts } from '@/theme/theme';
 
 type Phase = 'choisir' | 'melanger' | 'recettes';
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -174,12 +174,16 @@ export default function Melange() {
   const seatOf = (id: FoodId) => ({ index: Math.max(0, chosen.indexOf(id)), count: Math.max(1, n) });
   const blend = blendOf(chosen);
 
-  const [title, text] = phase === 'recettes'
-    ? [mixes.length > 1 ? `${mixes.length} idées\npour toi` : 'Une idée\npour toi', '']
-    : phase === 'melanger' ? ['Brocco\nmélange…', '']
-      : !n ? ['Ouvre\nton frigo', 'Touche ce\nque tu as.']
-        : count ? [`${count} recette${count > 1 ? 's' : ''}\navec ça`, full ? 'La marmite\nest pleine.' : count > 1 ? 'En couleur,\nce qui va avec.' : 'Tu peux\nmélanger.']
-          : ['Mélange\ninédit', 'Brocco a\ndes idées.'];
+  const title = phase === 'recettes'
+    ? { lead: 'Pour toi,', strong: mixes.length > 1 ? `${mixes.length}` : '1', tail: mixes.length > 1 ? 'idées' : 'idée' }
+    : phase === 'melanger' ? { lead: 'Brocco', strong: 'mélange…' }
+      : !n ? { lead: 'Ouvre ton', strong: 'frigo' }
+        : count ? { lead: 'Avec ça,', strong: `${count}`, tail: count > 1 ? 'recettes' : 'recette' }
+          : { lead: 'Mélange', strong: 'inédit' };
+  const text = phase !== 'choisir' ? ''
+    : !n ? 'Touche ce\nque tu as.'
+      : !count ? 'Brocco a\ndes idées.'
+        : full ? 'La marmite\nest pleine.' : count > 1 ? 'En couleur,\nce qui va avec.' : 'Tu peux\nmélanger.';
   const dock = Math.max(insets.bottom, 14) + 8;
   // Le centre du tourbillon à l'écran, caméra approchée : la recette en sort.
   const heart = stage.cy * zoom + down;
@@ -230,11 +234,9 @@ export default function Melange() {
         {/* Préparées pendant que Brocco mélange : leur arrivée ne fait plus rien construire. */}
         {phase === 'recettes' || ready ? <Results mixes={mixes} born={phase === 'recettes'} from={heart} top={insets.top + 118} bottom={dock} still={still} /> : null}
 
-        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 12, left: 22, right: 130 }}>
-          <Animated.View key={phase === 'choisir' ? (n ? 'compte' : 'accueil') : phase} entering={FadeIn.duration(360)}>
-            <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ fontSize: 38, lineHeight: 40 }}>{title}</AppText>
-            {text ? <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ marginTop: 6, lineHeight: 19, maxWidth: 150, opacity: 0.74 }}>{text}</AppText> : null}
-          </Animated.View>
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + TITLE.top, left: 22, right: 124 }}>
+          <Headline {...title} />
+          {text ? <Animated.View key={text} entering={FadeIn.duration(360)}><AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.bold, marginTop: 8, lineHeight: 19, opacity: 0.8 }}>{text}</AppText></Animated.View> : null}
         </View>
         <View style={{ position: 'absolute', top: insets.top + 12, right: 18, flexDirection: 'row', gap: 10 }}>
           {phase === 'recettes' || (phase === 'choisir' && n > 1) ? <Animated.View entering={FadeIn} exiting={FadeOut.duration(100)}><IconButton icon={RotateCcw} label="Recommencer" onPress={restart} /></Animated.View> : null}
