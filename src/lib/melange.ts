@@ -6,7 +6,16 @@ type Carnet = Parameters<typeof allRecipes>[0];
 /** Une recette vue depuis les aliments choisis : ce qui sert, ce qu'il faut acheter, ce qui dort sûrement dans le placard. */
 export type Mix = { recipe: Recipe; used: FoodId[]; missing: Ingredient[]; cupboard: Ingredient[] };
 
-export const foodsOf = (recipe: Recipe): FoodId[] => [...new Set(recipe.ingredients.map((i) => foodOf(i.name)).filter((f) => f !== null))];
+const inside = new WeakMap<Recipe, FoodId[]>();
+/** Gardé en mémoire : on le demande pour tout le catalogue à chaque aliment touché. */
+export function foodsOf(recipe: Recipe): FoodId[] {
+  let foods = inside.get(recipe);
+  if (!foods) {
+    foods = [...new Set(recipe.ingredients.map((i) => foodOf(i.name)).filter((f) => f !== null))];
+    inside.set(recipe, foods);
+  }
+  return foods;
+}
 
 function mix(recipe: Recipe, foods: FoodId[], pantry: string[]): Mix {
   const missing: Ingredient[] = [];

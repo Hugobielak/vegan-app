@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Image, type ImageSource } from 'expo-image';
+import { Image } from 'expo-image';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import Animated, {
   Easing, interpolateColor, useAnimatedStyle, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue,
 } from 'react-native-reanimated';
-import { FOODS, type FoodId } from '@/components/Food3D';
+import { FOODS, sizeOf, type FoodId } from '@/components/Food3D';
 import { colors, springs } from '@/theme/theme';
-import { BORD, BRAS, CALME, CUILLERE, MARMITE, TOURBILLON } from './marmiteImages';
-
-const SPOON_RATIO = 957 / 206;
+import { Relief } from '@/components/melange/Relief';
+import { ARM, SPOON, SPOON_RATIO } from '@/components/melange/layers';
+import { BORD, MARMITE } from './marmiteImages';
 
 /**
  * Repères du rendu 3D (scripts/3d/bol.py) : le décor du mélangeur mesure 1 sur 1,62 et l'image de la marmite en est un morceau.
@@ -95,7 +95,6 @@ export function Marmite({ width, foods, filled, stirring, simmering, finale, spi
   );
 }
 
-const THIRD = (Math.PI * 2) / 3;
 /** Force du tourbillon, de 0 (calme) à 1. */
 const whirl = (mix: number) => {
   'worklet';
@@ -109,6 +108,9 @@ function Liquid({ width, foods, clock }: { width: number; foods: FoodId[]; clock
   const base = useAnimatedStyle(() => ({ backgroundColor: withTiming(tint, { duration: 900 }) }), [tint]);
   const place = useAnimatedStyle(() => ({ opacity: clock.rise.get() }));
   const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${-clock.angle.get()}rad` }] }));
+  const box = { position: 'absolute', left: RELIEF.left * width, top: RELIEF.top * width, width: RELIEF.width * width, height: RELIEF.height * width } as const;
+  const calmly = useAnimatedStyle(() => ({ opacity: 1 - whirl(clock.mix.get()) }));
+  const wildly = useAnimatedStyle(() => ({ opacity: whirl(clock.mix.get()) }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, place]}>
       <View style={{ position: 'absolute', left: POT.x * width - rx, top: POT.y * width - rx, width: rx * 2, height: rx * 2, transform: [{ scaleY: POT.ry / POT.rx }] }}>
@@ -118,8 +120,8 @@ function Liquid({ width, foods, clock }: { width: number; foods: FoodId[]; clock
           </Animated.View>
         </Animated.View>
       </View>
-      <Relief frames={CALME} width={width} clock={clock} vortex={false} />
-      <Relief frames={TOURBILLON} width={width} clock={clock} vortex />
+      <Animated.View style={[box, calmly]}><Relief kind="calme" width={box.width} height={box.height} angle={clock.angle} /></Animated.View>
+      <Animated.View style={[box, wildly]}><Relief kind="tourbillon" width={box.width} height={box.height} angle={clock.angle} /></Animated.View>
     </Animated.View>
   );
 }
@@ -131,29 +133,7 @@ function Arm({ id, index, count, clock }: { id: FoodId; index: number; count: nu
     const m = clock.mix.get();
     return { opacity: strength * (0.55 + whirl(m) * 0.45) * (1 - smooth((m - 0.55) / 0.25) * 0.8), transform: [{ rotate: withTiming(`${(index / count) * 360}deg`, { duration: 700 }) }] };
   }, [index, count, strength]);
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}><Image source={BRAS} tintColor={FOODS[id].tint} style={{ flex: 1 }} contentFit="fill" transition={500} accessible={false} /></Animated.View>;
-}
-
-/** Les images du relief se fondent l'une dans l'autre : le mouvement reste continu à toute vitesse. */
-function Relief({ frames, width, clock, vortex }: { frames: ImageSource[]; width: number; clock: Clock; vortex: boolean }) {
-  const at = useDerivedValue(() => {
-    const k = (clock.angle.get() / THIRD) % 1;
-    return (k < 0 ? k + 1 : k) * frames.length;
-  });
-  const all = useAnimatedStyle(() => ({ opacity: vortex ? whirl(clock.mix.get()) : 1 - whirl(clock.mix.get()) }));
-  return (
-    <Animated.View style={[{ position: 'absolute', left: RELIEF.left * width, top: RELIEF.top * width, width: RELIEF.width * width, height: RELIEF.height * width }, all]}>
-      {frames.map((f, i) => <Frame key={i} source={f} index={i} total={frames.length} at={at} />)}
-    </Animated.View>
-  );
-}
-
-function Frame({ source, index, total, at }: { source: ImageSource; index: number; total: number; at: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => {
-    const d = Math.abs(at.get() - index);
-    return { opacity: Math.max(0, 1 - Math.min(d, total - d)) };
-  });
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}><Image source={source} style={{ flex: 1 }} contentFit="fill" accessible={false} /></Animated.View>;
+  return <Animated.View style={[StyleSheet.absoluteFill, style]}><Image source={ARM} tintColor={FOODS[id].tint} style={{ flex: 1 }} contentFit="fill" transition={500} accessible={false} /></Animated.View>;
 }
 
 /** Un aliment qui tombe, flotte à moitié plongé, puis suit le courant. Le cadre s'arrête à la surface : ce qui est dessous disparaît vraiment. */
@@ -164,7 +144,10 @@ function Floating({ id, index, count, width, clock, still }: { id: FoodId; index
   const fall = useSharedValue(still ? 1 : 0);
   // L'angle d'or répartit les aliments sans que les nouveaux déplacent les anciens.
   const slot = index * 2.39996 + 2.2;
-  const ring = index === 0 && count === 1 ? 0.1 : index % 3 === 2 ? 0.32 : 0.72;
+  const ring = index === 0 && count === 1 ? 0.1 : index % 3 === 2 ? 0.3 : 0.64;
+  // Chacun s'enfonce selon sa hauteur : le visage reste toujours hors de l'eau.
+  const tallness = sizeOf(id)[1];
+  const sunk = (1 - tallness) / 2 + tallness * 0.13;
   useEffect(() => {
     if (!still) fall.set(withDelay(180 + (index % 4) * 170, withTiming(1, { duration: 640, easing: Easing.bezier(0.5, 0, 0.8, 1) })));
     // Chaque aliment tombe une seule fois, à son arrivée.
@@ -175,7 +158,7 @@ function Floating({ id, index, count, width, clock, still }: { id: FoodId; index
     const suck = smooth((m - 0.16 - (index / Math.max(1, count)) * 0.34) / 0.34);
     const a = slot + clock.angle.get() * (ring > 0.5 ? 1 : 1.35) + suck * 3;
     const r = ring * (1 - suck * 0.92);
-    return { x: POT.x * width + Math.cos(a) * r * POT.rx * width, y: POT.y * width - Math.sin(a) * r * POT.ry * width + size * 0.1, depth: -Math.sin(a) * r, suck };
+    return { x: POT.x * width + Math.cos(a) * r * POT.rx * width, y: POT.y * width - Math.sin(a) * r * POT.ry * width + size * 0.04, depth: -Math.sin(a) * r, suck };
   });
   const box = useAnimatedStyle(() => ({
     zIndex: Math.round(40 + at.get().depth * 30),
@@ -188,7 +171,7 @@ function Floating({ id, index, count, width, clock, still }: { id: FoodId; index
     return {
       opacity: Math.min(1, k * 5) * (1 - smooth((suck - 0.85) / 0.15)),
       transform: [
-        { translateY: -(1 - k) * width * 0.95 + size * (0.24 + bob + suck * 0.9 + whirl(clock.mix.get()) * 0.12) },
+        { translateY: -(1 - k) * width * 0.95 + size * (sunk + bob + suck * 0.9 + whirl(clock.mix.get()) * 0.12) },
         { rotate: `${(index % 2 ? 1 : -1) * ((1 - k) * 130 + 7) + Math.sin(clock.time.get() * 0.9 + index) * 4 + suck * 60}deg` },
         { scale: 1 + depth * 0.1 - suck * 0.3 },
       ],
@@ -240,7 +223,7 @@ function Spoon({ width, clock }: { width: number; clock: Clock }) {
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width, height: tall, overflow: 'hidden' }, box]}>
       <Animated.View style={[{ position: 'absolute', left: (width - w) / 2, bottom: 0, width: w, height: h }, body]}>
-        <Image source={CUILLERE} style={{ width: w, height: h }} contentFit="fill" accessible={false} />
+        <Image source={SPOON} style={{ width: w, height: h }} contentFit="fill" accessible={false} />
       </Animated.View>
     </Animated.View>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AppText, PressableScale } from '@/components/ui';
-import { FAMILIES, Food3D, FOODS, type FoodId } from '@/components/Food3D';
+import { FAMILIES, Food3D, FOODS, sizeOf, type FoodId } from '@/components/Food3D';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius } from '@/theme/theme';
 import type { Point } from './Flyer';
@@ -58,7 +58,9 @@ type CellProps = { id: FoodId; width: number; out: boolean; awake: boolean; fade
 
 function Cell({ id, width, out, awake, faded, locked, onToggle }: CellProps) {
   const spot = useRef<ComponentRef<typeof View>>(null);
-  const size = Math.min(76, width * 0.86);
+  const size = Math.min(88, width * 0.95);
+  // Tous posés sur la même ligne, à la même distance de leur nom.
+  const drop = ((1 - sizeOf(id)[1]) / 2) * size;
   // Un seul petit sursaut, quand l'aliment se réveille.
   const wake = useSharedValue(0);
   useEffect(() => {
@@ -71,9 +73,9 @@ function Cell({ id, width, out, awake, faded, locked, onToggle }: CellProps) {
   const press = () => spot.current?.measureInWindow((x, y, w, h) => onToggle(id, { x: x + w / 2, y: y + h / 2 }));
   return (
     <PressableScale onPress={press} haptic={false} scaleTo={0.84} accessibilityRole="checkbox" accessibilityState={{ checked: out, disabled: locked }} accessibilityLabel={FOODS[id].label}
-      accessibilityHint={locked ? 'La marmite est pleine' : undefined} style={{ width, alignItems: 'center', paddingBottom: 14, gap: 3 }}>
+      accessibilityHint={locked ? 'La marmite est pleine' : undefined} style={{ width, alignItems: 'center', paddingBottom: 14, gap: 5 }}>
       <View ref={spot} collapsable={false} style={{ width: size, height: size }}>
-        <Animated.View style={[hop, { transformOrigin: 'bottom' }]}>
+        <Animated.View style={[{ top: drop, transformOrigin: 'bottom' }, hop]}>
           <Animated.View style={seat}><Food3D id={id} size={size} awake={awake && !out} /></Animated.View>
         </Animated.View>
       </View>
