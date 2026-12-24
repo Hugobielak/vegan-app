@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Animated, { Easing, FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, Share2, ShoppingCart } from 'lucide-react-native';
@@ -12,6 +12,7 @@ import { Seal } from '@/components/Object3D';
 import { ShareSheet, StoryBrocco } from '@/components/ShareSheet';
 import { PRINT, Print } from '@/components/Print';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
+import { VerdictTitle } from '@/components/VerdictTitle';
 import { Serve } from '@/components/Serve';
 import { Sieve } from '@/components/Sieve';
 import { Scene, SCENES, useSceneSize } from '@/components/Scene';
@@ -167,6 +168,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const courses = useCourses();
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
+  const { width } = useWindowDimensions();
   const { verdict } = analysis;
   const vegan = verdict === 'vegan';
   const name = productName(product);
@@ -203,7 +205,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
         <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 30 }}>
           <View accessibilityLiveRegion="polite">
             <Animated.View entering={fresh ? undefined : FadeInDown.delay(180).duration(420)}>
-              <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={{ color: ink }}>{headline(analysis)}</AppText>
+              <VerdictTitle title={headline(analysis)} size={60} width={width - 44} color={ink} />
             </Animated.View>
             <Animated.View entering={fresh ? undefined : FadeInDown.delay(260).duration(420)} style={{ marginTop: 14 }}>
               <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{name}</AppText>

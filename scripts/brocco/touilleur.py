@@ -4,7 +4,7 @@ Usage : touilleur.py dossier_des_images (001.png, 002.png…)"""
 import sys,json; SRC=sys.argv[1]; sys.argv=['clip','marmite',SRC,'0','0']
 import os; sys.path.insert(0,os.path.dirname(__file__))
 import clip; from clip import *
-IDS=[*range(118,127),*range(0,87)]; REST,N,COLS=8,len(IDS),12   # un clignement qui finit au repos (image REST), puis il remue ; la vidéo s'enchaîne
+IDS=range(0,90); N,COLS=len(IDS),12   # du sourire de départ à la fin du mélange
 X0,Y0,CW,CH=88,8,400,385      # cadre gardé dans la vidéo (560 x 560)
 BW,THIN=365,.8                  # largeur gardée pour chaque image, et réduction : invisible à l'écran, et la planche tient en 35 Mo de mémoire
 PW=80                           # carré du poing
@@ -55,7 +55,7 @@ if __name__=='__main__':
     T=np.array([r[2] for r in R]); sm=lambda v,q:nd.gaussian_filter1d(v,q,mode='nearest'); lean=sm(T[:,2],1.6); lean=(lean-lean.mean())/np.abs(lean-lean.mean()).max(); depth=sm(np.gradient(lean),1.6); depth/=np.abs(depth).max()
     fx,fy=sm(T[:,0],.8),sm(T[:,1],.8); row=lambda v,n:str([round(float(q),n) if n else int(q) for q in v])
     open('/home/user/vegan-app/src/components/melange/stirFrames.ts','w').write(f"""/** Écrit par scripts/brocco/touilleur.py : ne pas modifier à la main. Mesures en pixels de la vidéo recadrée. */
-export const STIR = {{ frames: {N}, rest: {REST}, cols: {COLS}, rows: {rows}, width: {CW}, height: {CH}, body: {BW}, hand: {PW} }} as const;
+export const STIR = {{ frames: {N}, cols: {COLS}, rows: {rows}, width: {CW}, height: {CH}, body: {BW}, hand: {PW} }} as const;
 /** Bord gauche de chaque image du corps. */
 export const BODY_X = {left};
 /** Place du poing, qui tient la cuillère. */

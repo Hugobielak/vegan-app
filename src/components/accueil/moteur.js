@@ -148,13 +148,17 @@ const peau = (opts = {}, liquide) => {
 export const MAT = peau();
 export const geos = {};
 /** Les polices sont embarquées : la page n'a besoin d'aucun fichier ni du réseau. */
-const octets = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const police = async (nom, b64, options) => document.fonts.add(await new FontFace(nom, octets(b64), options).load());
 export const polices = () =>
-  Promise.all([
-    police('Caprasimo3D', ressources.titre),
-    ...Object.entries(ressources.polices).map(([weight, b64]) => police('Nunito3D', b64, { weight })),
-  ]).catch(() => {});
+  Promise.all(
+    Object.entries(ressources.polices).map(async ([weight, b64]) => {
+      const f = new FontFace(
+        weight === 'titre' ? 'Caprasimo' : 'Nunito3D',
+        Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)),
+        { weight: weight === 'titre' ? '400' : weight },
+      );
+      document.fonts.add(await f.load());
+    }),
+  ).catch(() => {});
 export function charge(nom) {
   const b = Uint8Array.from(atob(ressources.maillages[nom]), (c) => c.charCodeAt(0)).buffer,
     d = new DataView(b),

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "vegan-app",
+    "name": "Vegato",
     "slug": "vegan-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,9 +9,21 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#FBF7F2",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.vegato.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr"
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.vegato.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#36A860",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

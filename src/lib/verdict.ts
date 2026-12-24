@@ -133,7 +133,8 @@ const ANIMAL_AISLES: [RegExp, string, IngredientStatus][] = [
 const PLANT_AISLES = /plant-based-(milk|egg|meat|cheese|butter|cream|yogurt|fish|alternative)|plant-milks|milk-substitutes|egg-substitutes|meat-(analogues|alternatives)|dairy-substitutes|substitutes|vegan|chocolate/;
 /** Un titre qui commence ainsi ne laisse pas de doute, même sans rayon : « 6 œufs plein air », « Miel de lavande ». */
 const TITLES: [RegExp, string, IngredientStatus][] = [
-  [/^(boite de )?(x ?)?(\d+ (x )?)?((gros|petits|moyens|tres gros|extra) )*(oeufs?|eggs?)\b(?! (de paques|en chocolat|vegan|vegeta|surprise|au chocolat|praline|substitute|replacer))/, 'Œufs', 'vegetarien'],
+  // Même au milieu du titre : des pâtes aux œufs ne sont pas vegan non plus.
+  [/^(?!.*\b(sans|free|chocolat|chocolate|paques|easter|surprise|praline|substitut|substitute|replacer|remplace)\b).*\b(oeufs?|eggs?)\b/, 'Œufs', 'vegetarien'],
   [/^miels?\b/, 'Miel', 'vegetarien'],
 ];
 

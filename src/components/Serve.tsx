@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 import { ChevronLeft } from 'lucide-react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, IconButton } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { Seal } from '@/components/Object3D';
+import { Rays } from '@/components/Rays';
 import { PRINT, Print } from '@/components/Print';
+import { VerdictTitle, verdictHeight } from '@/components/VerdictTitle';
 import type { ScanVerdict } from '@/lib/database.types';
 import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/theme';
@@ -69,9 +71,9 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
   const wide = tall * FRAME.ratio;
   const plate = { x: width / 2 + (FRAME.plate.x - 0.5) * wide, y: top + FRAME.plate.y * tall };
   const room = top - insets.top - 14;
-  const long = (served?.title.length ?? 0) > 14;
-  const words = long ? { size: 36, line: 39, lines: 2 } : { size: Math.min(54, width * 0.138), line: Math.min(60, width * 0.154), lines: 1 };
-  const heroHeight = Math.min(212, room - words.line * words.lines - 30);
+  const wordSize = Math.min(92, width * 0.225, room * 0.24);
+  const words = verdictHeight(served?.title ?? '', wordSize);
+  const heroHeight = Math.min(212, room - words - 30);
   const hero = { x: width / 2, y: insets.top + 14 + heroHeight / 2, scale: heroHeight / PRINT.height };
   const big = served?.image ? heroHeight * 0.6 : heroHeight * 1.04;
   const stamp = served?.image ? { x: hero.x - heroHeight * 0.44, y: hero.y - heroHeight * 0.2 } : hero;
@@ -182,7 +184,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
           )}
           {served && landed ? (
             <Animated.View entering={ZoomIn.springify().damping(13).stiffness(210)} style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 14 + heroHeight + 18 }}>
-              <AppText variant="display" adjustsFontSizeToFit numberOfLines={words.lines} style={{ fontSize: words.size, lineHeight: words.line, letterSpacing: -1.8, textAlign: 'center', color: served.verdict === 'vegetarien' ? colors.ink : colors.white }}>{served.title}</AppText>
+              <VerdictTitle center title={served.title} size={wordSize} width={width - 40} color={served.verdict === 'vegetarien' ? colors.ink : colors.white} />
             </Animated.View>
           ) : null}
         </Animated.View>
@@ -207,29 +209,5 @@ function Spotlight({ width, height, floor }: { width: number; height: number; fl
       <Ellipse cx={width / 2} cy={floor - width * 0.5} rx={width * 0.95} ry={width * 1.02} fill="url(#halo)" />
       <Ellipse cx={width / 2} cy={floor - 4} rx={width * 0.56} ry={width * 0.13} fill="url(#piste)" />
     </Svg>
-  );
-}
-
-const WEDGES = Array.from({ length: 14 }, (_, i) => {
-  const point = (a: number) => `${50 + Math.cos(a) * 50} ${50 + Math.sin(a) * 50}`;
-  const a = (i / 14) * Math.PI * 2;
-  return `M50 50L${point(a)}L${point(a + Math.PI / 14)}Z`;
-}).join('');
-
-function Rays({ size, on }: { size: number; on: boolean }) {
-  const turn = useSharedValue(0);
-  useEffect(() => {
-    if (!on) return;
-    turn.set(withRepeat(withTiming(360, { duration: 26_000, easing: Easing.linear }), -1));
-    return () => cancelAnimation(turn);
-  }, [on, turn]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
-  return (
-    <Animated.View style={[{ width: size, height: size }, style]}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Defs><RadialGradient id="rayon" gradientUnits="userSpaceOnUse" cx={50} cy={50} r={50}><Stop offset="0" stopColor={colors.white} stopOpacity={1} /><Stop offset="0.9" stopColor={colors.white} stopOpacity={0} /></RadialGradient></Defs>
-        <Path d={WEDGES} fill="url(#rayon)" />
-      </Svg>
-    </Animated.View>
   );
 }

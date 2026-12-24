@@ -20,8 +20,8 @@ function headline(variant: Variant, style: TextProps['style']): TextStyle | null
   if (variant !== 'display' && variant !== 'title' && variant !== 'h2') return null;
   const { fontSize = 0, lineHeight = 0, fontFamily, fontVariant } = StyleSheet.flatten([styles[variant], { fontFamily: undefined }, style]) as TextStyle;
   if (fontFamily || fontVariant || (variant === 'h2' && fontSize < BIG)) return null;
-  // Son dessin est déjà dense : peu de resserrement, et de la place en haut pour « É » et « À ».
-  return { fontFamily: fonts.title, letterSpacing: fontSize * -0.018, lineHeight: Math.max(lineHeight, Math.round(fontSize * 1.1)) };
+  // Son dessin est déjà dense : peu de resserrement, et assez de hauteur pour que l'iPhone ne coupe pas l'accent de « À » et « É ».
+  return { fontFamily: fonts.title, letterSpacing: fontSize * -0.018, lineHeight: Math.max(lineHeight, Math.round(fontSize * 1.2)) };
 }
 
 export function AppText({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {

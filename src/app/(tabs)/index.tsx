@@ -23,6 +23,7 @@ import { useBadges } from '@/lib/badges';
 import { isFresh, useCooking } from '@/lib/cooking';
 import { streakOf, useHabits, weekOf } from '@/lib/habits';
 import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
+import { useSemaine, weekAhead } from '@/lib/semaine';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
 
@@ -40,6 +41,7 @@ export default function Home() {
   const scans = uniqueByProduct(useScans()).slice(0, 8);
   useScanSync();
   const carnet = useCarnet();
+  const menu = useSemaine();
   const cooking = useCooking();
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
@@ -48,7 +50,7 @@ export default function Home() {
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
-  const tonight = inProgress ?? ideasOfTheDay(carnet, now, 1)[0];
+  const tonight = inProgress ?? weekAhead(menu, carnet, now)[0].recipe ?? ideasOfTheDay(carnet, now, 1)[0];
   const name = profile.first_name;
   // Le dessus du socle vert, dans le décor.
   const feet = scene.at(0.632, 0.775);

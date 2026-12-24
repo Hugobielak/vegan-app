@@ -16,6 +16,8 @@ export type Recipe = {
   /** Par portion, estimés. Vides pour les recettes personnelles. */
   price: number | null; protein: number | null;
   tags: Tag[]; source: 'catalogue' | 'manuel'; ingredients: Ingredient[]; steps: Step[]; createdAt: number;
+  /** Page d'où vient une recette importée. */
+  link?: string;
 };
 
 /**
