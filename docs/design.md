@@ -42,3 +42,11 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
 - Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.
 - Mode cuisine : le minuteur est une barre à part, sous la marmite (`StepTimer`). Épices et liquides d’une étape s’animent avec la salière ou la burette 3D (`Season`, couleurs dans `src/lib/seasonings.ts`). Toucher la marmite rejoue la pincée.
+
+## L'accueil en 3D et le paywall (`/bienvenue`, `/premium`)
+
+- Une seule scène WebGL (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `moteur.js` : rendu, légumes, caméra, textes. `scenes.js` : un écran par `def(...)`. `Parcours.tsx` : le côté natif (achat, vibrations, issue de secours).
+- Les mêmes 161 légumes passent d'une œuvre à l'autre avec `assemble`. Chaque écran a une seule œuvre, un titre et une phrase.
+- Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.
+- Tout est embarqué dans `ressources.json` (maillages et polices) : rien à charger par le réseau. Pour changer un modèle, voir `scripts/3d/accueil`.
+- Le prix, les paliers et la limite de mélanges sont dans `src/lib/premium.ts`.

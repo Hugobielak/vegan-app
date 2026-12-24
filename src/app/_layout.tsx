@@ -57,6 +57,7 @@ function RootStack() {
           <Stack.Screen name="recette/nouvelle" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="cuisine/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="melange" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>

@@ -14,6 +14,7 @@ import { SpinMedal } from '@/components/SpinMedal';
 import { Week } from '@/components/Week';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
+import { cancelPremium, usePremium } from '@/lib/premium';
 import { useCarnet } from '@/lib/recipes';
 import { useBadges, type BadgeState } from '@/lib/badges';
 import { replayOnboarding, useHabits } from '@/lib/habits';
@@ -29,6 +30,7 @@ const DIETS: { value: Diet; label: string }[] = [
 
 export default function Profil() {
   const { profile, updateProfile } = useAuth();
+  const { premium, simulated } = usePremium();
   const scans = useScans();
   const carnet = useCarnet();
   const badges = useBadges();
@@ -55,7 +57,7 @@ export default function Profil() {
       <View style={{ alignSelf: 'flex-start', marginBottom: -84, zIndex: 1 }}><IconButton icon={ArrowLeft} label="Revenir à l’accueil" onPress={() => router.navigate('/')} /></View>
       <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: -8 }}>
         <View style={{ flex: 1, paddingBottom: 12 }}>
-          <AppText variant="label" style={{ color: colors.muted }}>{profile.premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
+          <AppText variant="label" style={{ color: colors.muted }}>{premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
           <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{profile.first_name ?? 'Mon profil'}</AppText>
         </View>
         <Brocco mood="happy" size={112} label="" playful />
@@ -132,6 +134,7 @@ export default function Profil() {
           </View>
         </View>
         {remindersSupported ? <ReminderRow /> : null}
+        {simulated ? <Button label="Arrêter le Premium de test" variant="secondary" onPress={cancelPremium} /> : premium ? null : <Button label="Passer Premium" onPress={() => router.push('/premium')} />}
         <Button label="Revoir l’accueil" variant="secondary" onPress={replayOnboarding} />
       </Appear>
 

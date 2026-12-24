@@ -20,6 +20,7 @@ import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, type Clock } from '@/component
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 import { mixRecipes, possibilities, type Mix } from '@/lib/melange';
+import { takeFreeMix, usePremium } from '@/lib/premium';
 import { useCarnet, usePantry } from '@/lib/recipes';
 import { useTilt } from '@/lib/tilt';
 import { colors } from '@/theme/theme';
@@ -43,6 +44,7 @@ export default function Melange() {
   const { width, height } = useWindowDimensions();
   const carnet = useCarnet();
   const pantry = usePantry();
+  const { premium } = usePremium();
 
   const [flights, setFlights] = useState<Flight[]>([]);
   const [phase, setPhase] = useState<Phase>('choisir');
@@ -127,6 +129,7 @@ export default function Melange() {
 
   function launch() {
     if (phase !== 'choisir' || !n) return;
+    if (!premium && !takeFreeMix()) return router.push('/premium');
     setMixes(mixRecipes(carnet, chosen, pantry));
     if (still) {
       setPhase('recettes');
