@@ -35,8 +35,9 @@ function mix(recipe: Recipe, foods: FoodId[], pantry: string[]): Mix {
  */
 export function mixRecipes(carnet: Carnet, foods: FoodId[], pantry: string[], limit = 5): Mix[] {
   const all = allRecipes(carnet).map((r) => mix(r, foods, pantry)).filter((m) => m.used.length);
-  const score = (m: Mix) => m.used.length * 3 - m.missing.length;
-  return all.sort((a, b) => Number(b.missing.length === 0) - Number(a.missing.length === 0) || score(b) - score(a) || a.missing.length - b.missing.length).slice(0, limit);
+  // Avoir tout compte, mais pas au point de faire passer une recette à un aliment devant celle qui en utilise quatre.
+  const score = (m: Mix) => m.used.length * 3 - m.missing.length + (m.missing.length ? 0 : 2);
+  return all.sort((a, b) => score(b) - score(a) || a.missing.length - b.missing.length).slice(0, limit);
 }
 
 /** Combien de recettes utilisent tous ces aliments, et quels autres aliments vont encore avec. */

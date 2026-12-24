@@ -3,16 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Ripple } from './Flyer';
 import { SPOON, SPOON_RATIO } from './layers';
-import { DEPTH, FIST_X, FIST_Y, HAND_X, HAND_Y, LEAN, STIR } from './stirFrames';
+import { BODY_X, DEPTH, FIST_X, FIST_Y, HAND_X, HAND_Y, LEAN, STIR } from './stirFrames';
 import { ramp, type Clock, type Stage } from './stage';
 
 const BODY: ImageSource = require('../../../assets/images/brocco/touille.webp');
 const HAND: ImageSource = require('../../../assets/images/brocco/touille-poing.webp');
-/** Dans la planche : le milieu de la marmite et son bord arrière, où Brocco pose la main. */
+/** Dans la vidéo recadrée : le milieu de la marmite et son bord arrière, où Brocco pose la main. */
 const POT_X = 191;
 const RIM_Y = 369.5;
-/** Points à l'écran pour un pixel de la planche, par point de largeur du décor. */
-const SCALE = 0.001;
 
 export type CookMotion = {
   /** Image de la planche en cours (avance en continu, à virgule). */
@@ -40,7 +38,7 @@ const TALLER = 0.07;
 
 /** Brocco derrière la marmite, une main sur le bord. Une seule planche d'images : il suit l'horloge du mélange, pas la sienne. */
 export function CookBody({ stage, motion }: Props) {
-  return <Sheet stage={stage} motion={motion} source={BODY} width={STIR.width} height={STIR.height} />;
+  return <Sheet stage={stage} motion={motion} source={BODY} width={STIR.body} height={STIR.height} />;
 }
 
 /** Son poing, redessiné devant la cuillère. */
@@ -49,14 +47,14 @@ export function CookHand({ stage, motion }: Props) {
 }
 
 function Sheet({ stage, motion: { beat, hop, leave }, source, width, height, hand = false }: Props & { source: ImageSource; width: number; height: number; hand?: boolean }) {
-  const k = stage.width * SCALE;
+  const k = stage.cook;
   const w = width * k;
   const h = height * k;
   // Tout le corps s'étire depuis le bord de la marmite, qui lui sert d'appui.
   const body = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ scaleX: 1 - hop.get() * WIDER }, { scaleY: 1 + hop.get() * TALLER }] }));
   const place = useAnimatedStyle(() => {
     const i = frameOf(beat.get());
-    return { transform: [{ translateX: hand ? HAND_X[i] * k : 0 }, { translateY: hand ? HAND_Y[i] * k : 0 }] };
+    return { transform: [{ translateX: (hand ? HAND_X : BODY_X)[i] * k }, { translateY: hand ? HAND_Y[i] * k : 0 }] };
   });
   const roll = useAnimatedStyle(() => {
     const i = frameOf(beat.get());
@@ -75,7 +73,7 @@ function Sheet({ stage, motion: { beat, hop, leave }, source, width, height, han
 
 /** La grande cuillère : tenue par le poing de Brocco, elle trempe dans le bouillon et mène le courant. Le cadre s'arrête à la surface. */
 export function CookSpoon({ stage, motion: { beat, hop, leave }, clock }: Props & { clock: Clock }) {
-  const k = stage.width * SCALE;
+  const k = stage.cook;
   const w = stage.food * 0.53;
   const h = w * SPOON_RATIO;
   /** Ce qui dépasse au-dessus du poing. */

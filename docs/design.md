@@ -5,7 +5,7 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 ## Règles
 
 1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
-2. Un seul titre `display` par écran, aligné à gauche. Les titres de section font 23 à 25 px.
+2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 23 à 25 px.
 3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (26 à 38 px). Une carte blanche ne sert que pour ce qui se touche.
 4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
 5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
@@ -21,7 +21,7 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - Un nouvel aliment : le modéliser dans `scripts/3d/aliment.py`, lancer `post_aliments.py`, l'ajouter à `LIST` et à un rayon de `FAMILIES` dans `Food3D.tsx`. Il doit mener à au moins trois recettes du catalogue.
 - La marmite ne bouge jamais. Le décor, le bord avant, le liquide et la cuillère sortent de la même caméra (`bol.py`, puis `post_bol.py`) et se superposent au pixel près ; leurs places sont dans `components/melange/stage.ts`.
 - Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
-- Brocco (`Cook.tsx`) est derrière la marmite et remue lui-même : une planche de 93 images tirée de la vidéo « marmite » (`scripts/brocco/touilleur.py`, qui retire sa marmite et sa petite cuillère et mesure son poing), puis la cuillère 3D tenue par ce poing, puis le poing par-dessus. Il se tasse pendant le vol d'un aliment et se dresse au plongeon. La cuillère ne bouge jamais sans sa main.
+- Brocco (`Cook.tsx`) est derrière la marmite et remue lui-même : une planche de 93 images tirée de la vidéo « marmite » (`scripts/brocco/touilleur.py`, qui retire sa marmite et sa petite cuillère et mesure son poing), puis la cuillère 3D tenue par ce poing, puis le poing par-dessus. Il se tasse pendant le vol d'un aliment et se dresse au plongeon. La cuillère ne bouge jamais sans sa main. Sa taille (`stage.cook`) le garde sous le titre : vérifier avec une encoche de 59 points, que le navigateur n'a pas.
 - Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. La cuillère vient de `cuillere.py`, les dés et les gouttes de `de.py`.
 - Proportions : `post_aliments.py` met tous les aliments à la même surface et écrit leurs tailles dans `foodSizes.ts`. S'en servir (`sizeOf`) pour les poser ou les plonger, jamais une marge fixe.
 - Fluidité : le relief tient en deux bandes d'images (`Relief.tsx`), les recettes sont préparées avant la fin du mélange, et `foodsOf` garde ses résultats en mémoire. Ne pas ajouter une vue animée par image.

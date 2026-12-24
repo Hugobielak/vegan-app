@@ -16,21 +16,31 @@ export const BOWL = {
   rim: [0.2466, 0.4326, 0.7534, 0.655], liquid: [0.2563, 0.4015, 0.7437, 0.5504],
 } as const;
 
+/** Haut du titre, sous l'encoche, et hauteur qu'il prend au-dessus de Brocco (le mot fort descend un peu à côté de sa tête). */
+export const TITLE = { top: 10, height: 52 } as const;
+/** Hauteur de Brocco dressé, en pixels de sa planche. */
+const COOK_HEIGHT = 380;
+
 export type Stage = {
   width: number; height: number; left: number;
   /** Centre et rayons du liquide, à l'écran. */
   cx: number; cy: number; rx: number; ry: number; food: number;
   /** La caméra s'approche jusque-là pendant le mélange. */
   zoom: number;
+  /** Points à l'écran pour un pixel de la planche de Brocco (Cook.tsx). */
+  cook: number;
 };
 
 export function makeStage(screenW: number, screenH: number, inset: number): Stage & { panel: number; back: number } {
   const k = 1 + (inset * 0.8) / (screenW * RATIO * BOWL.y);
   const width = screenW * k;
   const height = width * RATIO;
+  const back = height * BOWL.back;
   return {
     width, height, left: (screenW - width) / 2, cx: screenW / 2, cy: height * BOWL.y, rx: width * BOWL.rx, ry: height * BOWL.ry, food: width * FLOAT,
-    zoom: Math.max(1.24, screenH / height + 0.01), panel: height * BOWL.panel, back: height * BOWL.back,
+    zoom: Math.max(1.24, screenH / height + 0.01), panel: height * BOWL.panel, back,
+    // Brocco reste sous le titre, même quand il se dresse.
+    cook: Math.min(width * 0.001, (back - inset - TITLE.top - TITLE.height - 4) / COOK_HEIGHT),
   };
 }
 
