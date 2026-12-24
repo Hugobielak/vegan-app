@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageEnhance
 # Met tous les aliments à la même échelle : même surface à l'œil, centrés. Écrit aussi leur largeur et leur hauteur, pour les poser et les plonger juste.
 R='/home/user/vegan-app/assets/images/aliments/'; os.makedirs(R,exist_ok=True); N=400; AREA=.40
-f=sorted(glob.glob('/tmp/b3d/out/s-*.png')); w=190; s=Image.new('RGB',(8*w,14*w),'#FBF7F2'); box={}; sizes={}
+f=sorted(glob.glob('/tmp/b3d/out/s-*.png')); w=190; s=Image.new('RGB',(8*w,11*w),'#FBF7F2'); box={}; sizes={}
 for p in f:
     n=os.path.basename(p)[2:-4]
     a=np.asarray(Image.open(p).convert('RGBA'))[...,3]>40; ys,xs=np.where(a); W=a.shape[0]

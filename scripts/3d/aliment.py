@@ -13,6 +13,12 @@ def plate(pts,d,m,parent=None,y=0,bevel=.1):
 def bowl(c,e,h=1.0,r=1.15):
     lathe([(0,-h),(.5,-h),(.55,-h+.1),(.85,-h+.3),(r*.97,-.25),(r,.08),(r*1.02,.14),(r*.95,.14),(r*.9,.0),(0,-.1)],mat(c,.3,0,20,.08,coat=.7),e)
 G=lambda:mat('#6FAE4B',.5,.1,50,.25,col2='#4E8F3A')
+def feuille_chou(a0,top,r0,m,v,w_=1.05):
+    # Une grande feuille qui enveloppe le cœur, bord ondulé, nervures en éventail depuis le pied.
+    P=lambda u,t,d=0:(lambda th,az,rr:((rr+d)*math.sin(th)*math.cos(az),(rr+d)*math.sin(th)*math.sin(az),(rr+d)*.95*math.cos(th)))(pi*(.97-(.97-top)*t*(1-.16*u*u)),a0+u*w_*math.sin(pi*min(1,.12+t*.62)),r0+.16*max(0,t-.55)**1.3+.035*math.sin(u*11+a0*3)*t**3+.05*abs(u)**3)
+    vs=[P(j/14-1,i/26) for i in range(27) for j in range(29)]; fs=[(i*29+j,i*29+j+1,(i+1)*29+j+1,(i+1)*29+j) for i in range(26) for j in range(28)]
+    me=bpy.data.meshes.new('f'); me.from_pydata(vs,[],fs); o=link(bpy.data.objects.new('f',me),m,e); md=o.modifiers.new('t','SOLIDIFY'); md.thickness=.045; md=o.modifiers.new('s','SUBSURF'); md.levels=md.render_levels=1
+    for k in(-2,-1,0,1,2): tube([P(k*.36*t**.8,.12+.8*t,.03) for t in[i/8 for i in range(9)]],.026,v,e,[1.8-.17*i for i in range(9)])
 e=empty()
 if name=='tomate':
     r=mat('#E8503C',.26,.02,20,.2,coat=.6); lathe([(0,-.82),(.5,-.8),(.95,-.45),(1.1,.05),(.95,.5),(.5,.72),(.16,.62),(0,.58)],r,e,fn=lambda a,z:1+.035*math.cos(a*5+.6))
@@ -38,13 +44,13 @@ if name=='avocat':
     plate(pear(1.0),.75,mat('#3F6B35',.6,.35,26,.1,col2='#335A2C'),e,.28,.32); plate(pear(.95),.2,mat('#8DBB52',.4,0,sss=.3),e,-.08,.05); plate(pear(.86),.2,mat('#EFF0B0',.42,.02,20,.4,coat=.25),e,-.12,.05)
     ball((0,-.2,-.46),.5,mat('#A8683C',.28,.03,12,.1,coat=.6,col2='#985A32'),e,scale=(1,.62,1.04))
 if name=='pois-chiches':
-    def pea(x,y,z,r,rz):
-        o=ball((x,y,z),r,m,e,lump=.05,freq=1.3)
-        for v in o.data.vertices:
-            n=v.co.normalized(); v.co*=1-.1*math.exp(-(n.x/.14)**2)*max(0,n.z)**1.5; v.co+=Vector((0,-.0,.2*r*max(0,n.z)**8))
-        o.rotation_euler=rz
-    m=mat('#EFCB87',.5,.08,18,.3,coat=.15,col2='#E7BC70',mix=2)
-    pea(0,0,.1,1.0,(.0,.12,0)); pea(1.0,-.3,-.56,.46,(.3,.5,1)); pea(1.3,.2,.12,.33,(.2,.6,2))
+    bowl('#A98BE0',e); m=mat('#EFCB87',.5,.08,18,.3,coat=.2,col2='#E3B568',mix=2); ball((0,0,-.12),.86,m,e,scale=(1,1,.5)); R_=random.Random(3)
+    for ring_,(r,z,n_) in enumerate(((.82,.1,11),(.5,.32,7),(.16,.5,3))):
+        for i in range(n_):
+            a=i*2*pi/n_+ring_*.5; o=ball((r*math.cos(a),r*math.sin(a),z+R_.uniform(-.03,.04)),.27,m,e,sub=4)
+            for v in o.data.vertices:
+                n=v.co.normalized(); v.co*=1-.13*math.exp(-(n.x/.16)**2)*max(0,n.z)**1.2; v.co+=Vector((0,0,.09*max(0,n.z)**10))
+            o.rotation_euler=(R_.uniform(.1,1.1),R_.uniform(-.7,.7),R_.uniform(-1,1))
 if name=='champignon':
     lathe([(0,-.95),(.5,-.95),(.6,-.75),(.5,-.2),(.52,.2),(0,.25)],mat('#FFF5E6',.55,.04,20,.35),e)
     lathe([(0,.05),(.6,.02),(1.0,.0),(1.18,.16),(1.08,.55),(.72,.88),(.3,1.02),(0,1.04)],mat('#D9A878',.45,.06,14,.25,coat=.2,col2='#CC9764',mix=2.5),e)
@@ -227,13 +233,7 @@ if name=='celeri':
         for k in(-1,0,1): leaf(g,q,(0,0,h_+.55),(1.0+.25*abs(k),k*.75,k*.3),.62,.24,.1)
 if name=='chou-vert':
     l=mat('#CDE79E',.42,.14,10,.35,coat=.2,col2='#BFDF8B',mix=2); g=mat('#93C968',.45,.2,10,.3,coat=.15,col2='#7FBB57',mix=2.5); v=mat('#EAF5CF',.5,0,sss=.3); ball((0,0,.05),.96,l,e,scale=(1.04,1,.96),lump=.03)
-    def feuille_chou(a0,top,r0,m,w_=1.05):
-        # Une grande feuille qui enveloppe le cœur, bord ondulé, nervures en éventail depuis le pied.
-        P=lambda u,t,d=0:(lambda th,az,rr:((rr+d)*math.sin(th)*math.cos(az),(rr+d)*math.sin(th)*math.sin(az),(rr+d)*.95*math.cos(th)))(pi*(.97-(.97-top)*t*(1-.16*u*u)),a0+u*w_*math.sin(pi*min(1,.12+t*.62)),r0+.16*max(0,t-.55)**1.3+.035*math.sin(u*11+a0*3)*t**3+.05*abs(u)**3)
-        vs=[P(j/14-1,i/26) for i in range(27) for j in range(29)]; fs=[(i*29+j,i*29+j+1,(i+1)*29+j+1,(i+1)*29+j) for i in range(26) for j in range(28)]
-        me=bpy.data.meshes.new('f'); me.from_pydata(vs,[],fs); o=link(bpy.data.objects.new('f',me),m,e); md=o.modifiers.new('t','SOLIDIFY'); md.thickness=.045; md=o.modifiers.new('s','SUBSURF'); md.levels=md.render_levels=1
-        for k in(-2,-1,0,1,2): tube([P(k*.36*t**.8,.12+.8*t,.03) for t in[i/8 for i in range(9)]],.026,v,e,[1.8-.17*i for i in range(9)])
-    feuille_chou(-1.45,.27,1.0,l,.95); feuille_chou(-2.75,.36,1.05,g); feuille_chou(-.25,.40,1.06,g); feuille_chou(1.5,.3,1.03,g,1.2)
+    feuille_chou(-1.45,.27,1.0,l,v,.95); feuille_chou(-2.75,.36,1.05,g,v); feuille_chou(-.25,.40,1.06,g,v); feuille_chou(1.5,.3,1.03,g,v,1.2)
 if name=='oignon-vert':
     w=mat('#FFFDF2',.3,.03,14,.4,coat=.5,col2='#F2F5DC',mix=1.5); g=mat('#5FAE4C',.4,.08,14,.25,coat=.3,col2='#4E9A40')
     for i,(x,y,ry) in enumerate(((-.4,.1,-.2),(.4,.1,.2),(0,-.2,.0))):
@@ -395,20 +395,17 @@ if name=='piment':
     lathe([(0,1.08),(.2,1.05),(.46,.86),(.5,.74),(.4,.76),(0,.85)],G(),e,fn=lambda a,z:1+.1*math.cos(a*5)*max(0,1-(z-.7)*2.5)); tube([(0,0,1.0),(.03,0,1.3),(.2,0,1.55)],.095,G(),e)
 if name=='farine':
     w=mat('#FFF9EE',.75,.12,26,.15); box((0,0,-.25),(1.6,1.0,1.75),w,e,.14); box((0,0,.72),(1.5,.55,.42),w,e,.12); box((0,-.02,.98),(1.56,.4,.2),mat('#F0D9A8',.6,.05),e,.06); box((0,-.02,-.86),(1.63,1.03,.36),mat('#F2B45C',.5,.03),e,.08)
-    k=mat('#D99A3D',.5,0)
-    for sx in(-1,1):
-        for i in range(4): ball((sx*(.1+.02*i),-.53,-.96+.07*i),.05,k,e,scale=(.8,.4,1.3),sub=2)
-
+    k=mat('#D99A3D',.5,0); tube([(0,-.52,-.62),(0,-.52,.42)],.035,k,e)
+    ball((0,-.52,.5),.11,k,e,scale=(.75,.4,1.5),sub=3)
+    for i in range(4):
+        for sx in(-1,1): o=ball((sx*.17,-.52,-.16+.17*i),.12,k,e,scale=(.72,.4,1.4),sub=3); o.rotation_euler=(0,sx*.6,0)
 if name=='noix':
     lathe([(0,-.95),(.4,-.92),(.82,-.55),(.95,-.05),(.82,.45),(.45,.85),(.12,1.02),(0,1.12)],mat('#B9753F',.3,.05,10,.12,coat=.5,col2='#A5622F',mix=2.5),e,fn=lambda a,z:1+.012*math.cos(a*14)); lathe([(0,-1.0),(.42,-.97),(.86,-.56),(.94,-.3),(.9,-.28),(.5,-.7),(0,-.8)],mat('#DDB583',.75,.3,30),e)
 if name=='courgette':
     e.rotation_euler=(0,.42,0); lathe([(0,-1.5),(.32,-1.46),(.52,-1.15),(.54,-.4),(.47,.5),(.38,1.05),(.3,1.25),(0,1.28)],mat('#5B9E45',.3,.03,14,.2,coat=.45,col2='#8CC467',mix=7),e,fn=lambda a,z:1+.03*math.cos(a*6)); lathe([(0,1.2),(.27,1.2),(.2,1.42),(.24,1.68),(0,1.7)],mat('#A9BF6E',.6,.1),e,fn=lambda a,z:1+.08*math.cos(a*6))
 if name=='chou-rouge':
-    m=mat('#8D4A9E',.35,.06,10,.18,coat=.4,col2='#7A3B8F',mix=2); v=mat('#D9B4DF',.5,0); ball((0,0,0),1.0,m,e,scale=(1.05,1,.95))
-    for sx in(-1,1):
-        for q in(.55,1.0,1.4): tube([(1.06*math.sin(sx*q*t)*math.sin(.35+t*2.0),-1.01*math.cos(sx*q*t)*math.sin(.35+t*2.0),.96*math.cos(.35+t*2.0)) for t in[i/9 for i in range(10)]],.022,v,e,[1.6,1.4,1.2,1,.9,.8,.6,.5,.4,.2])
-    for i,(a,l_) in enumerate(((-2.5,1.5),(-.6,1.5),(.6,1.4),(2.4,1.4))): leaf(m,e,(.55*math.cos(a),.35+.3*math.sin(a),-.85),(1.2,-math.cos(a)*.8,0),l_,.7,-.2)
-
+    l=mat('#A766B8',.35,.1,10,.2,coat=.4,col2='#9655A8',mix=2); g=mat('#7E3F93',.4,.12,10,.18,coat=.35,col2='#8D4DA2',mix=2.5); v=mat('#E3C3E8',.5,0); ball((0,0,.05),.96,l,e,scale=(1.04,1,.96),lump=.03)
+    feuille_chou(-1.7,.25,1.0,l,v,.95); feuille_chou(-2.95,.38,1.05,g,v); feuille_chou(-.45,.36,1.06,g,v); feuille_chou(1.4,.3,1.03,g,v,1.2)
 # cadrage automatique
 bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); P=[]
 for o in list(s.objects):
