@@ -10,7 +10,7 @@ App de cuisine 100 % vegan pour l'App Store et le Play Store. Elle réunit :
 - des recettes pas chères, un menu de la semaine et une liste de courses ;
 - un carnet pour enregistrer ses recettes (ajout manuel, lien d'un site).
 
-Objectif business : 10 k€+ de revenu mensuel récurrent. Abonnement annuel à prix choisi (19,99, 29,99 ou 39,99 €, mêmes fonctions) avec 7 jours d'essai. Proposition à confirmer par Hugo, à changer dans `src/lib/premium.ts`.
+Objectif business : 10 k€+ de revenu mensuel récurrent. Abonnement annuel à prix choisi (19,99, 29,99 ou 39,99 €, mêmes fonctions) ou mensuel à 6,99 €, avec 7 jours d'essai. Prix validés par Hugo, à changer dans `src/lib/premium.ts`.
 Gratuit : scans illimités, 30 recettes, 1 mélange par jour. Premium : 155 recettes, mélanges illimités, menu de la semaine et courses automatiques.
 Pas encore codé : la limite de 30 recettes, le menu de la semaine et les courses automatiques. À faire avant toute vente, avec les vrais achats (RevenueCat), les conditions et la confidentialité.
 
