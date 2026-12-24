@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -27,7 +27,6 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/carne
 export default function Idees() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { ouvre } = useLocalSearchParams<{ ouvre?: string }>();
   const carnet = useCarnet();
   // Liste figée à l'ouverture : garder une recette ne doit pas changer la pile.
   const [deck] = useState(() => ideasOfTheDay(carnet, new Date()));
@@ -70,7 +69,7 @@ export default function Idees() {
         {at < deck.length ? (
           <>
             <View style={{ flex: 1, zIndex: cover ? 1 : 0 }}>
-              {cover ? <MenuCover recipes={deck} auto={ouvre === '1'} onOpen={() => setCover('tourne')} onGone={() => setCover(null)} /> : null}
+              {cover ? <MenuCover recipes={deck} onOpen={() => setCover('tourne')} onGone={() => setCover(null)} /> : null}
               {deck.slice(at, at + 3).reverse().map((r, i, all) => (
                 <SwipeCard key={r.id} hidden={covered} recipe={r} depth={all.length - 1 - i} order={i === all.length - 1 ? order : null} width={width} onSettle={settle} />
               ))}

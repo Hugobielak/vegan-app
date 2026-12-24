@@ -48,13 +48,13 @@ function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
 }
 
 /** Les assiettes autour de Brocco, sur la couverture du carnet, placées depuis la droite. La dernière n'a sa place que sur un écran assez large. */
-const PLATES = [{ right: 12, top: 14, size: 86 }, { right: 146, top: 112, size: 74 }, { right: 100, top: 40, size: 62 }];
+const PLATES = [{ right: 12, top: 14, size: 86 }, { right: 146, top: 112, size: 74 }, { right: 96, top: 58, size: 56 }];
 
 /** Le moment fort de l'écran : la couverture du menu du jour, posée sur la pile de recettes. Touchée, elle s'ouvre. */
 function Ideas({ ideas }: { ideas: Recipe[] }) {
   const { width } = useWindowDimensions();
   return (
-    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push({ pathname: '/idees', params: { ouvre: '1' } })} scaleTo={0.98} style={{ height: 306 }}>
+    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.98} style={{ height: 306 }}>
       {ideas.slice(1, 3).reverse().map((r, i) => (
         <RecipePhoto key={r.id} recipe={r} style={{ position: 'absolute', left: i ? 13 : 28, right: i ? 13 : 28, bottom: i ? 11 : 0, height: 120, borderRadius: radius.xl, opacity: i ? 0.8 : 0.5 }} />
       ))}
@@ -69,7 +69,7 @@ function Ideas({ ideas }: { ideas: Recipe[] }) {
           <View style={{ position: 'absolute', right: 4, bottom: 4 }}><Brocco mood="chef" size={158} label="" /></View>
           <View style={{ position: 'absolute', left: 22, top: 20 }}>
             <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: 24, lineHeight: 28, letterSpacing: -0.5 }}>On mange</AppText>
-            <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: 56, lineHeight: 62, marginTop: -6 }}>{'quoi\u00A0?'}</AppText>
+            <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: width < 370 ? 50 : 56, marginTop: -6 }}>{'quoi\u00A0?'}</AppText>
           </View>
           <View style={{ position: 'absolute', left: 18, bottom: 18, height: 54, borderRadius: 27, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 7 }}>
             <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontSize: 16, color: colors.white }}>{ideas.length} idées</AppText>

@@ -5,10 +5,7 @@ import { createStore } from './store';
 import { supabase } from './supabase';
 import type { Scan, ScanVerdict } from './database.types';
 
-export const FREE_SCANS_PER_DAY = 10;
 const HISTORY = 200;
-
-export type Quota = { scansLeft: number | null; premium: boolean };
 
 /**
  * L'historique vit sur le téléphone et marche sans compte ni réseau.
@@ -57,13 +54,7 @@ export function useScanSync() {
   useFocusEffect(useCallback(() => void sync(), []));
 }
 
-/** Scans restants aujourd'hui (null = illimité, premium). */
-export function quotaOf(scans: Scan[], premium: boolean): Quota {
-  const used = scans.filter((s) => onDay(s, dayKey())).length;
-  return { premium, scansLeft: premium ? null : Math.max(0, FREE_SCANS_PER_DAY - used) };
-}
-
-/** Enregistre un scan. Revoir le même produit dans la journée ne consomme pas un 2e scan. */
+/** Enregistre un scan. Le même produit revu dans la journée ne compte qu'une fois. */
 export function recordScan(ean: string, productName: string | null, verdict: ScanVerdict) {
   const scans = store.get();
   if (!scans.some((s) => s.ean === ean && onDay(s, dayKey()))) {

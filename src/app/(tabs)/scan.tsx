@@ -14,12 +14,11 @@ import { Seal } from '@/components/Object3D';
 import { productLabel } from '@/lib/label';
 import { openProduct } from '@/lib/openProduct';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
-import { colors, radius, springs } from '@/theme/theme';
+import { colors, springs } from '@/theme/theme';
 import type { Scan } from '@/lib/database.types';
 import { cachedProduct, isValidBarcode } from '@/lib/openFoodFacts';
 import { haptics } from '@/lib/haptics';
-import { useAuth } from '@/lib/auth';
-import { quotaOf, uniqueByProduct, useScans, useScanSync, VERDICT_LABEL } from '@/lib/scans';
+import { uniqueByProduct, useScans, useScanSync, VERDICT_LABEL } from '@/lib/scans';
 
 const FRAME = 268;
 /** Temps laissé au cadre pour se refermer sur le code avant d'ouvrir la fiche. */
@@ -33,10 +32,8 @@ export default function ScanScreen() {
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const { profile } = useAuth();
   const scans = useScans();
   useScanSync();
-  const quota = quotaOf(scans, profile.premium);
   const history = uniqueByProduct(scans).slice(0, 8);
   const { height } = useWindowDimensions();
   const locked = useRef(false);
@@ -55,8 +52,6 @@ export default function ScanScreen() {
     }, []),
   );
 
-  const outOfScans = quota.scansLeft === 0;
-
   function open(ean: string) {
     if (locked.current) return;
     locked.current = true;
@@ -64,7 +59,7 @@ export default function ScanScreen() {
   }
 
   function onScanned({ data }: BarcodeScanningResult) {
-    if (locked.current || manual || outOfScans || !isValidBarcode(data)) return;
+    if (locked.current || manual || !isValidBarcode(data)) return;
     locked.current = true;
     haptics.success();
     setFound(true);
@@ -100,7 +95,7 @@ export default function ScanScreen() {
     <MotionContext.Provider value={focused}>
     <View style={{ flex: 1, backgroundColor: colors.camera }}>
       {focused ? <StatusBar style="light" /> : null}
-      {granted && focused && !outOfScans ? (
+      {granted && focused ? (
         <CameraView
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           facing="back"
@@ -112,23 +107,16 @@ export default function ScanScreen() {
 
       {granted ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.shade }} /> : null}
 
-      {/* Haut : fermer, quota, lampe */}
+      {/* Haut : fermer, lampe */}
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton icon={X} label="Fermer le scanner" bg={colors.glass} color={colors.white} onPress={() => router.navigate('/')} />
-        <View style={{ backgroundColor: colors.glass, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <AppText variant="label" style={{ color: colors.white, fontSize: 13 }}>
-            {quota.premium ? 'Scans illimités' : quota.scansLeft === 1 ? '1 scan gratuit restant' : `${quota.scansLeft} scans gratuits restants`}
-          </AppText>
-        </View>
-        <IconButton icon={torch ? FlashlightOff : Flashlight} label={torch ? 'Éteindre la lampe' : 'Allumer la lampe'} disabled={!granted || outOfScans}
+        <IconButton icon={torch ? FlashlightOff : Flashlight} label={torch ? 'Éteindre la lampe' : 'Allumer la lampe'} disabled={!granted}
           bg={torch ? colors.laser : colors.glass} color={torch ? colors.ink : colors.white} onPress={() => setTorch((t) => !t)} />
       </View>
 
-      {/* Centre : cadre de visée, ou demande d'autorisation, ou quota atteint */}
+      {/* Centre : cadre de visée, ou demande d'autorisation */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 18 }}>
-        {outOfScans ? (
-          <Notice mood="wow" title="Tes 10 scans du jour sont faits" text="Reviens demain, ou passe Premium pour scanner sans limite." />
-        ) : !permission ? null : !granted ? (
+        {!permission ? null : !granted ? (
           <Notice mood="wave" title="On a besoin de l’appareil photo" text={blocked ? 'L’accès a été refusé. Active « Appareil photo » dans les réglages du téléphone.' : 'Uniquement pour lire les codes-barres. Aucune photo n’est enregistrée.'}>
             <PressableScale onPress={blocked ? () => Linking.openSettings() : requestPermission} style={{ height: 58, borderRadius: 29, paddingHorizontal: 30, marginTop: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
               <AppText variant="label" style={{ fontSize: 16.5, lineHeight: 22 }}>{blocked ? 'Ouvrir les réglages' : 'Autoriser la caméra'}</AppText>
@@ -144,7 +132,7 @@ export default function ScanScreen() {
 
       {/* Bas : saisie manuelle et derniers produits, posés sur l'image */}
       <View style={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 34, gap: 20 }}>
-        <PressableScale onPress={() => setManual(true)} disabled={outOfScans} hitSlop={8} style={{ alignSelf: 'center', height: 46, paddingHorizontal: 20, borderRadius: 23, backgroundColor: colors.glass, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        <PressableScale onPress={() => setManual(true)} hitSlop={8} style={{ alignSelf: 'center', height: 46, paddingHorizontal: 20, borderRadius: 23, backgroundColor: colors.glass, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           <Keyboard size={18} color={colors.white} />
           <AppText variant="label" style={{ color: colors.white }}>Saisir un code</AppText>
         </PressableScale>

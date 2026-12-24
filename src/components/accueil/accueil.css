@@ -1,0 +1,421 @@
+/* Tout est rangé sous #accueil3d : rien ne déborde sur le reste de l’app web. */
+#accueil3d {
+  --ink: #2a2633;
+  --lav: #5a46a0;
+  --haut: 0px;
+  --bas: 0px;
+  --titre: Caprasimo;
+  position: relative;
+  color: var(--ink);
+  font:
+    600 16px/1.4 Nunito3D,
+    ui-rounded,
+    system-ui,
+    sans-serif;
+  touch-action: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: #ffb36b;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#accueil3d * {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+#accueil3d button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#accueil3d button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+#accueil3d #toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#accueil3d section {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+}
+#accueil3d section button,
+#accueil3d section input {
+  pointer-events: auto;
+}
+#accueil3d .nuit {
+  color: #fff;
+}
+#accueil3d #haut {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(var(--haut) + 14px) 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: color 0.5s;
+}
+#accueil3d #haut[hidden] {
+  display: none;
+}
+#accueil3d #ret {
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px -10px;
+  display: grid;
+  place-items: center;
+}
+#accueil3d #ret svg {
+  width: 24px;
+}
+#accueil3d #jauge {
+  flex: 1;
+  height: 5px;
+  border-radius: 9px;
+  overflow: hidden;
+  position: relative;
+}
+#accueil3d #jauge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.18;
+}
+#accueil3d #jauge i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: currentColor;
+  transform-origin: 0 0;
+  transition: transform 0.9s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+#accueil3d h1 {
+  font-family: var(--titre), Nunito3D, sans-serif;
+  margin: 0;
+  /* Caprasimo n'a qu'une graisse : plus haut, le navigateur la grossirait artificiellement. */
+  font-weight: 400;
+  font-size: min(10cqw, 5.4cqh);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+#accueil3d .t {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(max(20px, var(--bas)) + 78px);
+}
+#accueil3d .t p {
+  margin: 10px 0 0;
+  font-size: min(4.3cqw, 17px);
+  line-height: 1.38;
+  opacity: 0.86;
+  text-wrap: pretty;
+}
+#accueil3d .t .src {
+  font-size: 12.5px;
+  margin-top: 8px;
+  opacity: 0.72;
+}
+#accueil3d .b {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: max(20px, var(--bas));
+  display: grid;
+  gap: 2px;
+}
+#accueil3d .go {
+  height: 58px;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
+  transition:
+    transform 0.16s,
+    background-color 0.4s,
+    color 0.4s;
+}
+#accueil3d .nuit .go {
+  background: #fff;
+  color: var(--ink);
+}
+#accueil3d .go:active {
+  transform: scale(0.965);
+}
+#accueil3d .lien {
+  min-height: 44px;
+  font-weight: 800;
+  font-size: 15.5px;
+}
+#accueil3d .mot {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity;
+}
+#accueil3d .gros {
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums;
+  font-size: min(29cqw, 15.5cqh);
+  white-space: nowrap;
+  margin-bottom: 0.12em;
+}
+#accueil3d .gros small {
+  font-size: 0.265em;
+  letter-spacing: -0.02em;
+}
+#accueil3d .cap {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--haut) + min(64px, 8cqh));
+  text-align: center;
+  font-weight: 900;
+  font-size: min(5.8cqw, 24px);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+#accueil3d .centre {
+  top: calc(var(--haut) + min(62px, 7.6cqh));
+  bottom: auto;
+  text-align: center;
+}
+#accueil3d #frigo {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: max(14px, var(--bas));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#accueil3d #frigo button {
+  height: min(31cqw, 14.6cqh);
+  display: grid;
+  align-items: end;
+  font-weight: 800;
+  font-size: 15px;
+  transition: opacity 0.3s;
+}
+#accueil3d #frigo button[disabled] {
+  opacity: 0;
+}
+#accueil3d .bilan p {
+  margin: 8px 0 18px;
+}
+#accueil3d .jours {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+#accueil3d .jours button {
+  flex: 1;
+  height: 44px;
+  border-radius: 99px;
+  font-weight: 900;
+  font-size: 15px;
+  transition:
+    background-color 0.35s,
+    color 0.35s;
+  background: rgba(255, 255, 255, 0.4);
+}
+#accueil3d .jours .ici {
+  background: var(--ink);
+  color: #fff;
+}
+#accueil3d .duo {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--haut) + 22px);
+  height: 54px;
+  border-radius: 99px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(42, 38, 51, 0.09);
+  transition: background-color 0.5s;
+}
+#accueil3d .duo button {
+  position: relative;
+  font-weight: 900;
+  font-size: 17px;
+  transition: color 0.35s;
+}
+#accueil3d .duo i {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  border-radius: 99px;
+  background: #fff;
+  transition: transform 0.55s cubic-bezier(0.3, 1.25, 0.45, 1);
+}
+#accueil3d .nuit .duo {
+  background: rgba(255, 255, 255, 0.14);
+}
+#accueil3d .prem .duo i {
+  transform: translateX(100%);
+}
+#accueil3d .prem .duo button:last-of-type {
+  color: var(--ink);
+}
+#accueil3d .haute {
+  bottom: calc(max(20px, var(--bas)) + 138px);
+}
+#accueil3d .basse {
+  bottom: calc(max(20px, var(--bas)) + 64px);
+}
+#accueil3d .offre {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: max(8px, var(--bas));
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+#accueil3d .offre > * {
+  pointer-events: auto;
+}
+#accueil3d .offre h1 {
+  font-size: min(8.6cqw, 4.7cqh);
+}
+#accueil3d .offre #dit {
+  margin: 10px auto 0;
+  max-width: 20em;
+  font-size: min(4.2cqw, 16.5px);
+  line-height: 1.4;
+  opacity: 0.86;
+  text-wrap: balance;
+}
+#accueil3d .prem-seul {
+  margin-top: 20px;
+  transition: opacity 0.35s;
+}
+#accueil3d section:not(.prem) .prem-seul {
+  visibility: hidden;
+}
+#accueil3d .tarifs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#accueil3d .tarifs button {
+  height: 54px;
+  border-radius: 18px;
+  font-weight: 900;
+  font-size: min(4.6cqw, 18px);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.1);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+#accueil3d .tarifs [aria-checked='true'] {
+  background: #ffebc1;
+  color: var(--ink);
+}
+#accueil3d .offre .go {
+  margin-top: 12px;
+}
+#accueil3d .petit {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+#accueil3d .brocco {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+#accueil3d #charge {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: #ffb36b;
+  font-weight: 900;
+  font-size: 18px;
+  transition: opacity 0.5s;
+}
+#accueil3d #charge div {
+  width: 160px;
+  height: 6px;
+  border-radius: 9px;
+  background: rgba(42, 38, 51, 0.16);
+  overflow: hidden;
+}
+#accueil3d #charge i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: 0 0;
+  transform: scaleX(0);
+}
+#accueil3d .loi {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12.5px;
+  opacity: 0.66;
+}
+#accueil3d .loi button {
+  min-height: 40px;
+  padding: 0 9px;
+}
+#accueil3d section:not(.prem) .loi {
+  visibility: hidden;
+}
+#accueil3d #fermer {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  top: calc(var(--haut) + 25px);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+#accueil3d #fermer svg {
+  width: 24px;
+}
+#accueil3d.paywall .duo {
+  right: 76px;
+}
+#accueil3d .attend {
+  visibility: hidden;
+}
+#accueil3d .t.deux {
+  bottom: calc(max(20px, var(--bas)) + 124px);
+}
