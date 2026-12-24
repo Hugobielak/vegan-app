@@ -115,10 +115,9 @@ export default function Profil() {
 
       <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
 
-      <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille">
+      <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille" crown={detail ? { size: 190, node: <SpinMedal key={detail.id} id={detail.id} won={detail.earned} size={190} /> } : undefined}>
         {detail ? (
           <View style={{ alignItems: 'center' }}>
-            <View style={{ marginTop: -110 }}><SpinMedal id={detail.id} won={detail.earned} size={190} /></View>
             <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center', marginTop: 8 }}>{detail.title}</AppText>
             <AppText style={{ textAlign: 'center', marginTop: 6, color: colors.muted }}>{detail.earned ? detail.done : `${detail.how}.`}</AppText>
             {!detail.earned && detail.goal > 1 ? (
@@ -132,7 +131,7 @@ export default function Profil() {
         ) : null}
       </Sheet>
 
-      <ShareSheet visible={!!shared} onClose={() => setShared(null)} title="Partager ma médaille" scene={SCENES.inconnu} ink={colors.ink} headline={shared?.title ?? ''} name={shared?.done ?? ''}>
+      <ShareSheet visible={!!shared} onClose={() => setShared(null)} title="Partager ma médaille" signature="Gagné avec Brocco" scene={SCENES.inconnu} ink={colors.ink} headline={shared?.title ?? ''} name={shared?.done ?? ''}>
         {shared ? <View style={{ position: 'absolute', left: 14, top: 214 }}><Medal id={shared.id} won size={164} /></View> : null}
         <StoryBrocco mood="joy" left={150} />
       </ShareSheet>

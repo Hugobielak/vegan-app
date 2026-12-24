@@ -12,10 +12,10 @@ import { colors, lift } from '@/theme/theme';
 /** La carte est dessinée en 270 x 480, puis exportée en 1080 x 1920 : le format des stories. */
 export const STORY = { width: 270, height: 480 };
 
-type Props = { visible: boolean; onClose: () => void; title: string; scene: ImageSource; ink: string; headline: string; name: string; children: ReactNode };
+type Props = { visible: boolean; onClose: () => void; title: string; scene: ImageSource; ink: string; headline: string; name: string; signature?: string; children: ReactNode };
 
 /** Transforme un moment de l'app en image de story. On voit exactement ce qui sera partagé. */
-export function ShareSheet({ visible, onClose, title, scene, ink, headline, name, children }: Props) {
+export function ShareSheet({ visible, onClose, title, scene, ink, headline, name, signature = 'Vérifié avec Brocco', children }: Props) {
   const card = useRef<ComponentRef<typeof View>>(null);
   const { height } = useWindowDimensions();
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function ShareSheet({ visible, onClose, title, scene, ink, headline, name
                     <AppText variant="label" maxFontSizeMultiplier={1} numberOfLines={2} style={{ lineHeight: 18 }}>{name}</AppText>
                   </View>
                   {children}
-                  <AppText variant="label" maxFontSizeMultiplier={1} style={{ position: 'absolute', bottom: 17, left: 0, right: 0, textAlign: 'center', fontSize: 12.5 }}>Vérifié avec Brocco</AppText>
+                  <AppText variant="label" maxFontSizeMultiplier={1} style={{ position: 'absolute', bottom: 17, left: 0, right: 0, textAlign: 'center', fontSize: 12.5 }}>{signature}</AppText>
                 </View>
               </MotionContext.Provider>
             </View>
