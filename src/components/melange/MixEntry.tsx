@@ -28,7 +28,7 @@ export function MixEntry() {
       <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden', padding: 22 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <AppText variant="title" style={{ fontSize: 25, lineHeight: 29, letterSpacing: -0.9 }}>Réveille ton frigo</AppText>
+            <AppText variant="title" style={{ fontSize: 25, lineHeight: 29, letterSpacing: -0.9 }}>Ouvre ton frigo</AppText>
             <AppText variant="label" style={{ color: colors.butterInk }}>Mélange, Brocco trouve la recette.</AppText>
           </View>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>

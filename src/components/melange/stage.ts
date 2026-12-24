@@ -4,7 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 export const MIX = { spoon: 0.15, sink: 0.95, spread: 0.95, dip: 0.6, calm: 2.35, birth: 2.75, end: 4.1 } as const;
 export const MAX_FOODS = 8;
 /** Largeur d'un aliment dans la marmite, en part de la largeur du décor. */
-const FLOAT = 0.168;
+const FLOAT = 0.156;
 
 /**
  * Places dans le décor (scripts/3d/bol.py), en part de sa largeur et de sa hauteur.
@@ -12,8 +12,8 @@ const FLOAT = 0.168;
  */
 export const RATIO = 1.62;
 export const BOWL = {
-  x: 0.5, y: 0.471, rx: 0.2681, ry: 0.0819, back: 0.3424, front: 0.514, foot: 0.65, panel: 0.685,
-  rim: [0.2124, 0.4225, 0.7876, 0.6545], liquid: [0.2238, 0.387, 0.7762, 0.5558],
+  x: 0.5, y: 0.4756, rx: 0.2366, ry: 0.0723, back: 0.3621, front: 0.5135, foot: 0.6335, panel: 0.672,
+  rim: [0.2466, 0.4326, 0.7534, 0.655], liquid: [0.2563, 0.4015, 0.7437, 0.5504],
 } as const;
 
 export type Stage = {

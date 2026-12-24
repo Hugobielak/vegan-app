@@ -46,5 +46,5 @@ function Dropped({ food, index, size }: { food: FoodId; index: number; size: num
       ],
     };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.46 - w / 2, top: 0 }, style]}><Image source={FOODS[food].awake} style={{ width: w, height: w }} contentFit="contain" accessible={false} /></Animated.View>;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.46 - w / 2, top: 0 }, style]}><Image source={FOODS[food].image} style={{ width: w, height: w }} contentFit="contain" accessible={false} /></Animated.View>;
 }

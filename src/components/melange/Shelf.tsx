@@ -11,7 +11,7 @@ const COLUMNS = 4;
 const SIDE = 12;
 type Props = { chosen: FoodId[]; friends: FoodId[]; full: boolean; bottom: number; onToggle: (id: FoodId, from: Point) => void };
 
-/** Le frigo, rangé par rayon : tout dort. Quand on choisit, ceux qui vont bien avec se réveillent. */
+/** Le frigo, rangé par rayon. Quand on choisit, ceux qui vont bien avec gardent leurs couleurs et font un petit saut. */
 export function Shelf({ chosen, friends, full, bottom, onToggle }: Props) {
   const { width } = useWindowDimensions();
   const [family, setFamily] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function Shelf({ chosen, friends, full, bottom, onToggle }: Props) {
             {family === null ? <AppText variant="label" accessibilityRole="header" style={{ paddingHorizontal: 10, paddingBottom: 10 }}>{f.label}</AppText> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {f.foods.map((id) => (
-                <Cell key={id} id={id} width={cell} out={chosen.includes(id)} awake={chosen.length > 0 && friends.includes(id)} faded={chosen.length > 0 && !friends.includes(id)}
+                <Cell key={id} id={id} width={cell} out={chosen.includes(id)} fits={chosen.length > 0 && friends.includes(id)} faded={chosen.length > 0 && !friends.includes(id)}
                   locked={full && !chosen.includes(id)} onToggle={onToggle} />
               ))}
             </View>
@@ -54,19 +54,19 @@ function Tab({ label, on, onPress }: { label: string; on: boolean; onPress: () =
   );
 }
 
-type CellProps = { id: FoodId; width: number; out: boolean; awake: boolean; faded: boolean; locked: boolean; onToggle: Props['onToggle'] };
+type CellProps = { id: FoodId; width: number; out: boolean; fits: boolean; faded: boolean; locked: boolean; onToggle: Props['onToggle'] };
 
-function Cell({ id, width, out, awake, faded, locked, onToggle }: CellProps) {
+function Cell({ id, width, out, fits, faded, locked, onToggle }: CellProps) {
   const spot = useRef<ComponentRef<typeof View>>(null);
   const size = Math.min(88, width * 0.95);
   // Tous posés sur la même ligne, à la même distance de leur nom.
   const drop = ((1 - sizeOf(id)[1]) / 2) * size;
-  // Un seul petit sursaut, quand l'aliment se réveille.
-  const wake = useSharedValue(0);
+  // Un seul petit sursaut, quand l'aliment va avec les autres.
+  const jump = useSharedValue(0);
   useEffect(() => {
-    if (awake && !out) wake.set(withSequence(withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260, easing: Easing.inOut(Easing.quad) })));
-  }, [awake, out, wake]);
-  const hop = useAnimatedStyle(() => ({ transform: [{ translateY: -wake.get() * 7 }, { scaleY: 1 + wake.get() * 0.04 }] }));
+    if (fits && !out) jump.set(withSequence(withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260, easing: Easing.inOut(Easing.quad) })));
+  }, [fits, out, jump]);
+  const hop = useAnimatedStyle(() => ({ transform: [{ translateY: -jump.get() * 7 }, { scaleY: 1 + jump.get() * 0.04 }] }));
   // La place reste marquée quand l'aliment est parti.
   const seat = useAnimatedStyle(() => ({ opacity: withTiming(out ? 0.16 : faded ? 0.5 : 1, { duration: out ? 60 : 260 }) }), [out, faded]);
 
@@ -76,7 +76,7 @@ function Cell({ id, width, out, awake, faded, locked, onToggle }: CellProps) {
       accessibilityHint={locked ? 'La marmite est pleine' : undefined} style={{ width, alignItems: 'center', paddingBottom: 14, gap: 5 }}>
       <View ref={spot} collapsable={false} style={{ width: size, height: size }}>
         <Animated.View style={[{ top: drop, transformOrigin: 'bottom' }, hop]}>
-          <Animated.View style={seat}><Food3D id={id} size={size} awake={awake && !out} /></Animated.View>
+          <Animated.View style={seat}><Food3D id={id} size={size} /></Animated.View>
         </Animated.View>
       </View>
       <AppText variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ marginHorizontal: -6, fontSize: 12, lineHeight: 17, fontFamily: out ? fonts.black : fonts.bold, color: out ? colors.green : faded ? colors.faint : colors.ink }}>{FOODS[id].label}</AppText>

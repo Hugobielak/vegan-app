@@ -6,7 +6,7 @@ import { foodsOf } from './melange';
 /** Familles d'Open Food Facts qui correspondent à un aliment du mélangeur, la plus précise d'abord. */
 const FAMILIES: [string, FoodId][] = [
   ['en:gnocchi', 'pates'], ['en:rice-noodles', 'nouilles'], ['en:noodles', 'nouilles'], ['en:pastas', 'pates'], ['en:rices', 'riz'], ['en:couscous', 'semoule'], ['en:quinoa', 'quinoa'],
-  ['en:tofu', 'tofu'], ['en:chickpeas', 'pois-chiches'], ['en:lentils', 'lentilles'], ['en:red-beans', 'haricots'], ['en:white-beans', 'haricots'],
+  ['en:tofu', 'tofu'], ['en:chickpeas', 'pois-chiches'], ['en:lentils', 'lentilles'], ['en:red-beans', 'haricots'], ['en:white-beans', 'haricots-blancs'],
   ['en:tomato-sauces', 'tomate'], ['en:tomato-purees', 'tomate'], ['en:peeled-tomatoes', 'tomate'], ['en:canned-tomatoes', 'tomate'], ['en:coconut-milks', 'coco'],
   ['en:plant-based-milk-alternatives', 'lait-vegetal'], ['en:rolled-oats', 'avoine'], ['en:oat-flakes', 'avoine'], ['en:dark-chocolates', 'chocolat'], ['en:breads', 'pain'], ['en:wheat-flours', 'farine'], ['en:olives', 'olives'],
 ];

@@ -28,7 +28,9 @@ const AFTER: Record<ScanVerdict, BroccoMood | null> = { vegan: null, non_vegan: 
 // Compté depuis le début du geste : la cloche dégage l'assiette, le sceau tombe, la fiche prend le relais.
 const LIFT = 720;
 const SLAM = LIFT + 420;
-const LEAVE = SLAM + 1250;
+const LEAVE = SLAM + 1900;
+/** Suspense : la cloche reste fermée au moins ce temps, même si la réponse est immédiate. */
+const HOLD = 1100;
 const LEAVE_MS = 440;
 
 export type Served = { verdict: ScanVerdict; title: string; name: string; image?: string };
@@ -47,7 +49,9 @@ type Props = {
 export function Serve({ served, print, seal, onBack, onDone }: Props) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
+  const [held, setHeld] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const open = loaded && !held;
   const [landed, setLanded] = useState(false);
   const leaving = useRef(false);
   const flood = useSharedValue(0);
@@ -76,14 +80,18 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
       if (done) scheduleOnRN(onDone);
     }));
   };
-  const start = () => setOpen(true);
+  const start = () => setLoaded(true);
+  useEffect(() => {
+    const id = setTimeout(() => setHeld(false), HOLD);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     // Si l'animation tarde à se charger, le verdict n'attend pas.
-    if (!served) return;
-    const late = setTimeout(() => setOpen(true), 900);
+    if (!served || held) return;
+    const late = setTimeout(() => setLoaded(true), 900);
     return () => clearTimeout(late);
-  }, [served]);
+  }, [held, served]);
 
   useEffect(() => {
     if (!open) return;
@@ -157,7 +165,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
           </View>
           <Animated.View style={[box, after ? keep : null]}>
             {open ? null : <Image source={WAIT} placeholder={POSE} placeholderContentFit="contain" useAppleWebpCodec={false} contentFit="contain" style={StyleSheet.absoluteFill} accessible={false} />}
-            {served ? <Image source={OPEN} onDisplay={start} useAppleWebpCodec={false} contentFit="contain" style={[StyleSheet.absoluteFill, { opacity: open ? 1 : 0 }]} accessible={false} /> : null}
+            {served && !held ? <Image source={OPEN} onDisplay={start} useAppleWebpCodec={false} contentFit="contain" style={[StyleSheet.absoluteFill, { opacity: open ? 1 : 0 }]} accessible={false} /> : null}
           </Animated.View>
           {after ? (
             <Animated.View style={[{ position: 'absolute', left: (width - tall / 1.2) / 2, top }, change]}><Brocco mood={after} size={tall / 1.2} label="" /></Animated.View>

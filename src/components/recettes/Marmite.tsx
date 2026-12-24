@@ -145,7 +145,7 @@ function Floating({ id, index, count, width, clock, still }: { id: FoodId; index
   // L'angle d'or répartit les aliments sans que les nouveaux déplacent les anciens.
   const slot = index * 2.39996 + 2.2;
   const ring = index === 0 && count === 1 ? 0.1 : index % 3 === 2 ? 0.3 : 0.64;
-  // Chacun s'enfonce selon sa hauteur : le visage reste toujours hors de l'eau.
+  // Chacun s'enfonce selon sa hauteur, pas selon la marge de son image.
   const tallness = sizeOf(id)[1];
   const sunk = (1 - tallness) / 2 + tallness * 0.13;
   useEffect(() => {
@@ -185,7 +185,7 @@ function Floating({ id, index, count, width, clock, still }: { id: FoodId; index
     <>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size * 2, height: tall, overflow: 'hidden' }, box]}>
         <Animated.View style={[{ position: 'absolute', left: size / 2, bottom: 0, width: size, height: size }, body]}>
-          <Image source={FOODS[id].awake} style={{ width: size, height: size }} contentFit="contain" accessible={false} />
+          <Image source={FOODS[id].image} style={{ width: size, height: size }} contentFit="contain" accessible={false} />
         </Animated.View>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, ripple]}>

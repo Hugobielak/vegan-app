@@ -20,6 +20,7 @@ import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import { analyzeVegan, fetchProduct, inSentence, productName, type OffProduct } from '@/lib/openFoodFacts';
+import { listLabel, productLabel } from '@/lib/label';
 import type { IngredientStatus, VeganAnalysis } from '@/lib/verdict';
 import { recipesWith } from '@/lib/pairings';
 import { timesCooked, useCarnet } from '@/lib/recipes';
@@ -55,6 +56,7 @@ function subtitle(a: VeganAnalysis) {
 function whatToCheck(a: VeganAnalysis) {
   if (a.uncertain) return 'Lis la liste sur le paquet, ou cherche un logo vegan.';
   const names = [...new Set(a.doubts.map((d) => inSentence(d.name)))];
+  if (a.unreadable && !names.length) return 'Une partie de la liste ne se lit pas dans la fiche. Regarde les ingrédients sur le paquet.';
   if (!names.length) return 'La fiche signale du lait, de l’œuf ou du poisson parmi les allergènes, mais pas dans la liste. Regarde le paquet.';
   if (names.length === 1 && /^vitamine d/i.test(names[0])) return 'Un seul doute\u00A0: la vitamine D. Elle vient souvent de la laine de mouton, et le paquet ne le dit pas toujours.';
   const list = names.length > 3 ? `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres` : names.join(', ').replace(/, ([^,]*)$/, ' et $1');
@@ -171,7 +173,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const listed = hasItem(courses, name);
   const swap = verdict === 'non_vegan' || verdict === 'vegetarien' ? alternativeFor(product) : null;
   const swapListed = !!swap && hasItem(courses, swap.item);
-  const meta = [product.brands?.split(',')[0]?.trim(), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
+  const meta = [productLabel(product.brands?.split(',')[0]), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
   const image = photoOf(product);
   const carnet = useCarnet();
   const cook = recipesWith(carnet, swap ? null : product, swap?.item ?? name);
@@ -245,7 +247,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
           <Appear index={7} style={{ gap: 10 }}>
             <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>{analysis.ingredients.length > 1 ? `${analysis.ingredients.length} ingrédients au crible` : 'Dans le détail'}</AppText>
             {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={!serving} /> : null}
-            <Ingredients analysis={analysis} fallback={product.ingredients_text_fr || product.ingredients_text} />
+            <Ingredients analysis={analysis} fallback={listLabel(product.ingredients_text_fr || product.ingredients_text)} />
             {analysis.note ? <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>{NOTES[analysis.note]}</AppText> : null}
             <AppText variant="caption" style={{ fontSize: 11.5, lineHeight: 16, color: colors.faint }}>Données Open Food Facts (licence ODbL). En cas d’allergie, vérifie toujours l’emballage.</AppText>
           </Appear>
@@ -303,7 +305,7 @@ const Mark = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
 /** La liste d'ingrédients se lit comme sur l'emballage, avec les mots importants surlignés. */
 function Ingredients({ analysis, fallback }: { analysis: VeganAnalysis; fallback?: string }) {
   const list = analysis.ingredients;
-  if (!list.length) return <AppText style={{ lineHeight: 24, color: colors.muted }}>{fallback || 'Liste des ingrédients non renseignée.'}</AppText>;
+  if (!list.length) return <AppText style={{ lineHeight: 24, color: colors.muted }}>{fallback || (analysis.unreadable ? 'Liste écrite dans une autre langue, ou illisible.' : 'Liste des ingrédients non renseignée.')}</AppText>;
   return (
     <AppText style={{ fontSize: 15.5, lineHeight: 28 }}>
       {list.map((i, k) => (
