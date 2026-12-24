@@ -32,3 +32,9 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Médailles
 
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+
+## Le mode cuisine (`/cuisine/[id]`)
+
+- La marmite (`components/recettes/Marmite.tsx`) garde ce qui a été ajouté depuis la première étape. Elle sert aussi de minuteur, et on peut la remuer au doigt.
+- À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
+- Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.
