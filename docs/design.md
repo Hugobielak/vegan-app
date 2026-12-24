@@ -20,8 +20,10 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - Les aliments de `Food3D.tsx` existent en deux images, endormi et réveillé. Pour en changer un, remplacer `assets/images/aliments/nom.webp` et `nom-dodo.webp` (carré, fond transparent). Leur `tint`, qui colore la soupe, est la seule couleur écrite hors du thème avec celles de `Brocco.tsx`.
 - Un nouvel aliment : le modéliser dans `scripts/3d/aliment.py`, lancer `post_aliments.py`, l'ajouter à `LIST` et à un rayon de `FAMILIES` dans `Food3D.tsx`. Il doit mener à au moins trois recettes du catalogue.
 - La marmite ne bouge jamais. Le décor, le bord avant, le liquide et la cuillère sortent de la même caméra (`bol.py`, puis `post_bol.py`) et se superposent au pixel près ; leurs places sont dans `components/melange/stage.ts`.
-- Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D en images fondues l'une dans l'autre. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
-- Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. Les dés viennent de `de.py`.
+- Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
+- Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. La cuillère vient de `cuillere.py`, les dés et les gouttes de `de.py`.
+- Proportions : `post_aliments.py` met tous les aliments à la même surface et écrit leurs tailles dans `foodSizes.ts`. S'en servir (`sizeOf`) pour les poser ou les plonger, jamais une marge fixe.
+- Fluidité : le relief tient en deux bandes d'images (`Relief.tsx`), les recettes sont préparées avant la fin du mélange, et `foodsOf` garde ses résultats en mémoire. Ne pas ajouter une vue animée par image.
 
 ## Brocco animé
 

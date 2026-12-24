@@ -1,4 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
+import { FOOD_SIZES } from './foodSizes';
 import { normalize } from '@/lib/courses';
 
 /**
@@ -122,9 +123,14 @@ const LIST = {
 
 export type FoodId = keyof typeof LIST;
 export const FOODS: Record<FoodId, Food> = LIST;
+/** Blancs, ils délaveraient le bouillon : ils ne comptent pas dans sa couleur, et leur traînée reste légère. */
+export const PALE: FoodId[] = ['riz', 'ail', 'tofu', 'chou-fleur', 'coco', 'farine', 'lait-vegetal'];
 /** Vers quoi tend tout mélange : un doré de sauce, jamais un marron terne. */
 export const SAUCE = '#F6AE55';
 export const FOOD_IDS = Object.keys(LIST) as FoodId[];
+
+/** Largeur et hauteur de l'aliment dans son image carrée. */
+export const sizeOf = (id: FoodId): readonly [number, number] => FOOD_SIZES[id];
 
 /** Rayons du frigo : chaque aliment a une seule place, les plus courants d'abord. */
 export const FAMILIES: { id: string; label: string; foods: FoodId[] }[] = [
@@ -135,12 +141,18 @@ export const FAMILIES: { id: string; label: string; foods: FoodId[] }[] = [
   { id: 'saveurs', label: 'Saveurs', foods: ['herbes', 'gingembre', 'piment', 'olives', 'coco', 'lait-vegetal', 'chocolat'] },
 ];
 
+const known = new Map<string, FoodId | null>();
 /** L'aliment 3D d'un ingrédient (« 400 g de tomates pelées » : tomate), ou null. Attend le nom sans la quantité. */
 export function foodOf(name: string): FoodId | null {
+  const before = known.get(name);
+  if (before !== undefined) return before;
   const text = normalize(name);
-  return FOOD_IDS.find((id) => FOODS[id].match.test(text)) ?? null;
+  const food = FOOD_IDS.find((id) => FOODS[id].match.test(text)) ?? null;
+  known.set(name, food);
+  return food;
 }
 
-export function Food3D({ id, size, awake = true }: { id: FoodId; size: number; awake?: boolean }) {
-  return <Image source={awake ? FOODS[id].awake : FOODS[id].asleep} style={{ width: size, height: size }} contentFit="contain" transition={160} accessible={false} />;
+/** `sharp` garde l'image entière en mémoire, pour un aliment que la caméra grossit. */
+export function Food3D({ id, size, awake = true, sharp = false }: { id: FoodId; size: number; awake?: boolean; sharp?: boolean }) {
+  return <Image source={awake ? FOODS[id].awake : FOODS[id].asleep} style={{ width: size, height: size }} contentFit="contain" transition={160} allowDownscaling={!sharp} accessible={false} />;
 }

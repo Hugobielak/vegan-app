@@ -4,17 +4,16 @@ import type { SharedValue } from 'react-native-reanimated';
 export const MIX = { spoon: 0.15, sink: 0.95, spread: 0.95, dip: 0.6, calm: 2.35, birth: 2.75, end: 4.1 } as const;
 export const MAX_FOODS = 8;
 /** Largeur d'un aliment dans la marmite, en part de la largeur du décor. */
-const FLOAT = 0.152;
+const FLOAT = 0.168;
 
 /**
  * Places dans le décor (scripts/3d/bol.py), en part de sa largeur et de sa hauteur.
- * Le décor, le bord avant, le liquide et la cuillère viennent de la même caméra : ils se superposent au pixel près.
+ * Le décor, le bord avant et le liquide viennent de la même caméra : ils se superposent au pixel près.
  */
 export const RATIO = 1.62;
 export const BOWL = {
   x: 0.5, y: 0.471, rx: 0.2681, ry: 0.0819, back: 0.3424, front: 0.514, foot: 0.65, panel: 0.685,
-  rim: [0.2124, 0.4225, 0.7876, 0.6545], spoon: [0.4845, 0.155, 0.7372, 0.4689],
-  calm: { count: 12, box: [0.2238, 0.387, 0.7762, 0.5558] }, whirl: { count: 20, box: [0.2238, 0.387, 0.7762, 0.5558] },
+  rim: [0.2124, 0.4225, 0.7876, 0.6545], liquid: [0.2238, 0.387, 0.7762, 0.5558],
 } as const;
 
 export type Stage = {

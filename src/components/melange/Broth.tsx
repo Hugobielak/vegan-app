@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
-import { Image, type ImageSource } from 'expo-image';
+import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { FOODS, type FoodId } from '@/components/Food3D';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { FOODS, PALE, type FoodId } from '@/components/Food3D';
 import { colors } from '@/theme/theme';
-import { ARM, CALM, WHIRL } from './layers';
+import { ARM } from './layers';
+import { Relief } from './Relief';
 import { BOWL, ramp, sinkAt, type Clock, type Stage } from './stage';
 
-const THIRD = (Math.PI * 2) / 3;
 type Props = { stage: Stage; clock: Clock; foods: FoodId[]; blend: string };
 
 /**
  * Le liquide : une couleur de fond, un bras de couleur par aliment qui tourne avec le courant,
- * puis le relief 3D (ombres et reflets) par-dessus. Le relief passe d'une image à l'autre en fondu, donc il reste fluide à toute vitesse.
+ * puis le relief 3D (ombres et reflets) par-dessus.
  */
 export function Broth({ stage, clock, foods, blend }: Props) {
   const { rx, ry, cx, cy } = stage;
@@ -28,6 +28,10 @@ export function Broth({ stage, clock, foods, blend }: Props) {
     return { backgroundColor: interpolateColor(done, [0, 1], [calm.get(), blend]) };
   }, [blend]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${-clock.phase.get()}rad` }] }));
+  const [x0, y0, x1, y1] = BOWL.liquid;
+  const box = { position: 'absolute', left: stage.left + x0 * stage.width, top: y0 * stage.height, width: (x1 - x0) * stage.width, height: (y1 - y0) * stage.height } as const;
+  const calmly = useAnimatedStyle(() => ({ opacity: 1 - clock.whirl.get() }));
+  const wildly = useAnimatedStyle(() => ({ opacity: clock.whirl.get() }));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={{ position: 'absolute', left: cx - rx, top: cy - rx, width: side, height: side, transform: [{ scaleY: ry / rx }] }}>
@@ -37,20 +41,21 @@ export function Broth({ stage, clock, foods, blend }: Props) {
           </Animated.View>
         </Animated.View>
       </View>
-      <Relief frames={CALM} box={BOWL.calm.box} stage={stage} clock={clock} vortex={false} />
-      <Relief frames={WHIRL} box={BOWL.whirl.box} stage={stage} clock={clock} vortex />
+      <Animated.View style={[box, calmly]}><Relief kind="calme" width={box.width} height={box.height} angle={clock.phase} /></Animated.View>
+      <Animated.View style={[box, wildly]}><Relief kind="tourbillon" width={box.width} height={box.height} angle={clock.phase} /></Animated.View>
     </View>
   );
 }
 
 /** Traînée de couleur laissée par un aliment. Elle se marque quand il est avalé, puis se fond dans le mélange. */
 function Arm({ id, index, count, clock }: { id: FoodId; index: number; count: number; clock: Clock }) {
+  const strength = PALE.includes(id) ? 0.5 : 1;
   const style = useAnimatedStyle(() => {
     const mix = clock.mix.get();
     const melted = mix > 0 ? ramp(mix, sinkAt(index, count) - 0.35, sinkAt(index, count) + 0.35) : 0;
     const gone = mix > 0 ? ramp(mix, 2.1, 2.9) : 0;
-    return { opacity: (0.5 + melted * 0.5) * (1 - gone * 0.75), transform: [{ rotate: withTiming(`${(index / count) * 360}deg`, { duration: 700 }) }] };
-  }, [index, count]);
+    return { opacity: strength * (0.5 + melted * 0.5) * (1 - gone * 0.75), transform: [{ rotate: withTiming(`${(index / count) * 360}deg`, { duration: 700 }) }] };
+  }, [index, count, strength]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
       <Image source={ARM} tintColor={FOODS[id].tint} style={{ flex: 1 }} contentFit="fill" transition={500} accessible={false} />
@@ -58,25 +63,3 @@ function Arm({ id, index, count, clock }: { id: FoodId; index: number; count: nu
   );
 }
 
-function Relief({ frames, box, stage, clock, vortex }: { frames: ImageSource[]; box: readonly [number, number, number, number]; stage: Stage; clock: Clock; vortex: boolean }) {
-  const total = frames.length;
-  const at = useDerivedValue(() => {
-    const turn = (clock.phase.get() / THIRD) % 1;
-    return turn * total;
-  });
-  const all = useAnimatedStyle(() => ({ opacity: vortex ? clock.whirl.get() : 1 - clock.whirl.get() }));
-  return (
-    <Animated.View style={[{ position: 'absolute', left: stage.left + box[0] * stage.width, top: box[1] * stage.height, width: (box[2] - box[0]) * stage.width, height: (box[3] - box[1]) * stage.height }, all]}>
-      {frames.map((f, i) => <Frame key={i} source={f} index={i} total={total} at={at} />)}
-    </Animated.View>
-  );
-}
-
-function Frame({ source, index, total, at }: { source: ImageSource; index: number; total: number; at: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => {
-    const d = Math.abs(at.get() - index);
-    const near = Math.min(d, total - d);
-    return { opacity: Math.max(0, 1 - near) };
-  });
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}><Image source={source} style={{ flex: 1 }} contentFit="fill" accessible={false} /></Animated.View>;
-}

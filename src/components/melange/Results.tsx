@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowRight, Check, Clock as ClockIcon, Share2, ShoppingCart } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,10 +23,10 @@ const GAP = 14;
 const SHADOW = 40;
 const lower = (list: Ingredient[]) => list.map((i, n) => (n ? i.name.charAt(0).toLowerCase() + i.name.slice(1) : i.name)).join(', ');
 
-type Props = { mixes: Mix[]; from: number; top: number; bottom: number; still: boolean };
+type Props = { mixes: Mix[]; /** Faux tant que la recette se prépare, invisible, derrière le tourbillon. */ born: boolean; from: number; top: number; bottom: number; still: boolean };
 
 /** La première recette naît au centre du tourbillon : une assiette à plat qui tourne encore, se redresse et devient une photo. */
-export function Results({ mixes, from, top, bottom, still }: Props) {
+export function Results({ mixes, born, from, top, bottom, still }: Props) {
   const { width, height } = useWindowDimensions();
   const { profile } = useAuth();
   const [at, setAt] = useState(0);
@@ -35,13 +35,13 @@ export function Results({ mixes, from, top, bottom, still }: Props) {
   const x = useSharedValue(0);
   const birth = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    birth.set(withTiming(1, { duration: 1250, easing: Easing.bezier(0.16, 0.84, 0.24, 1) }));
-  }, [birth]);
+    if (born) birth.set(withTiming(1, { duration: 1250, easing: Easing.bezier(0.16, 0.84, 0.24, 1) }));
+  }, [birth, born]);
 
   const told = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    told.set(withDelay(still ? 0 : 820, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })));
-  }, [still, told]);
+    if (born) told.set(withDelay(still ? 0 : 820, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })));
+  }, [born, still, told]);
   const tell = useAnimatedStyle(() => ({ opacity: told.get(), transform: [{ translateY: (1 - told.get()) * 18 }] }));
 
   const cardW = Math.min(width - 84, 340);
@@ -72,11 +72,11 @@ export function Results({ mixes, from, top, bottom, still }: Props) {
   }
 
   return (
-    <View style={{ position: 'absolute', top, left: 0, right: 0, bottom: 0 }}>
+    <View pointerEvents={born ? 'auto' : 'none'} accessibilityElementsHidden={!born} style={{ position: 'absolute', top, left: 0, right: 0, bottom: 0 }}>
       <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll} scrollEventThrottle={16}
         style={{ flexGrow: 0, marginBottom: -SHADOW }} contentContainerStyle={{ paddingHorizontal: (width - cardW) / 2, paddingTop: 48, paddingBottom: SHADOW, gap: GAP }}>
         {mixes.map((m, i) => (
-          <MixCard key={m.recipe.id} mix={m} index={i} width={cardW} height={cardH} step={step} x={x} birth={birth} fromY={from - top - 48 - cardH / 2} />
+          <MixCard key={m.recipe.id} mix={m} index={i} width={cardW} height={cardH} step={step} x={x} birth={birth} born={born} fromY={from - top - 48 - cardH / 2} />
         ))}
       </Animated.ScrollView>
 
@@ -117,9 +117,9 @@ function Story({ mix }: { mix: Mix }) {
   );
 }
 
-type CardProps = { mix: Mix; index: number; width: number; height: number; step: number; x: SharedValue<number>; birth: SharedValue<number>; fromY: number };
+type CardProps = { mix: Mix; index: number; width: number; height: number; step: number; x: SharedValue<number>; birth: SharedValue<number>; born: boolean; fromY: number };
 
-function MixCard({ mix, index, width, height, step, x, birth, fromY }: CardProps) {
+function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: CardProps) {
   const { recipe, used } = mix;
   const style = useAnimatedStyle(() => {
     const b = birth.get();
@@ -138,6 +138,7 @@ function MixCard({ mix, index, width, height, step, x, birth, fromY }: CardProps
     return { height: h, top: (height - h) / 2, borderRadius: (width / 2) * (1 - open) + radius.xl * open };
   });
   const photo = useAnimatedStyle(() => ({ transform: [{ rotate: index ? '0deg' : `${(1 - Math.min(1, birth.get() / 0.72)) * 200}deg` }, { scale: index ? 1 : 1 + 0.6 * (1 - Math.min(1, birth.get() / 0.72)) }] }));
+  const rim = useAnimatedStyle(() => ({ borderWidth: index ? 0 : interpolate(birth.get(), [0.6, 0.86], [width * 0.05, 0], 'clamp') }));
   const words = useAnimatedStyle(() => ({ opacity: index ? 1 : interpolate(birth.get(), [0.86, 1], [0, 1], 'clamp') }));
   const seat = Math.min(58, (width - 24) / Math.max(1, used.length) + 6);
   const facts = [recipe.price !== null ? `${euros(recipe.price)} / pers.` : null, recipe.protein !== null ? `${Math.round(recipe.protein)}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
@@ -149,6 +150,8 @@ function MixCard({ mix, index, width, height, step, x, birth, fromY }: CardProps
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, overflow: 'hidden' }, plate]}>
           <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, photo]}><RecipePhoto recipe={recipe} style={{ flex: 1 }} iconSize={80} /></Animated.View>
           <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, words]}><PhotoShade /></Animated.View>
+          {/* Le bord blanc de l'assiette, qui s'efface quand elle devient une photo. */}
+          <Animated.View style={[StyleSheet.absoluteFill, { borderColor: colors.white, borderRadius: width / 2 }, rim]} />
           <Animated.View style={[{ position: 'absolute', left: 20, right: 18, bottom: 20, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }, words]}>
             <View style={{ flex: 1, gap: 6 }}>
               {recipe.minutes ? (
@@ -168,17 +171,17 @@ function MixCard({ mix, index, width, height, step, x, birth, fromY }: CardProps
       </PressableScale>
       {/* Les aliments utilisés viennent s'asseoir sur le bord de la photo. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 12, right: 12, top: -seat * 0.72, flexDirection: 'row', justifyContent: 'center' }}>
-        {used.map((id, i) => <Seated key={id} id={id} size={seat} order={i} late={index === 0} />)}
+        {used.map((id, i) => <Seated key={id} id={id} size={seat} order={i} late={index === 0} born={born} />)}
       </View>
     </Animated.View>
   );
 }
 
-function Seated({ id, size, order, late }: { id: FoodId; size: number; order: number; late: boolean }) {
+function Seated({ id, size, order, late, born }: { id: FoodId; size: number; order: number; late: boolean; born: boolean }) {
   const t = useSharedValue(0);
   useEffect(() => {
-    t.set(withDelay((late ? 900 : 1000) + order * 80, withSpring(1, { damping: 15, stiffness: 170, mass: 0.8 })));
-  }, [late, order, t]);
+    if (born) t.set(withDelay((late ? 900 : 1000) + order * 80, withSpring(1, { damping: 15, stiffness: 170, mass: 0.8 })));
+  }, [born, late, order, t]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get() * 4), transform: [{ translateY: (1 - t.get()) * -70 }, { scale: 0.5 + t.get() * 0.5 }, { rotate: `${(order % 2 ? 5 : -5) * t.get()}deg` }] }));
   return <Animated.View style={[{ width: size - 6, alignItems: 'center' }, style]}><Food3D id={id} size={size} /></Animated.View>;
 }

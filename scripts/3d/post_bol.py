@@ -11,15 +11,17 @@ f=np.dstack([np.asarray(im),(a*255).astype('uint8')]); box=(int(x0*W),int(y0*H),
 # liquide
 L=g['liq']; cx=(min(p[0] for p in L)+max(p[0] for p in L))/2; cy=(min(p[1] for p in L)+max(p[1] for p in L))/2; rx=(max(p[0] for p in L)-min(p[0] for p in L))/2; ry=(max(p[1] for p in L)-min(p[1] for p in L))/2
 for k in('calme','tourbillon'):
-    b=json.load(open(J+k+'.json')); fs=sorted(glob.glob(O+f'bol-{k}-*.png')); info[k]=[len(fs),*b]; ref=None
+    b=json.load(open(J+k+'.json')); fs=sorted(glob.glob(O+f'bol-{k}-*.png')); info[k]=[len(fs),*b]; ref=None; strip=None
     for i,p in enumerate(fs):
         l=np.asarray(Image.open(p).convert('RGB')).astype('float32')@np.array([.3,.59,.11],'float32')/255; h,w=l.shape
         xx=b[0]+(np.arange(w)+.5)/w*(b[2]-b[0]); yy=b[1]+(np.arange(h)[:,None]+.5)/h*(b[3]-b[1]); e=np.sqrt(((xx-cx)/rx)**2+((yy-cy)/ry)**2); m=np.clip((1.0-e)/.02,0,1)
         if ref is None: ref=float(np.percentile(l[e<.9],62))
-        q=l-ref; dark=np.clip(-q/ref*1.15,0,.8); light=np.clip(q/(1-ref)*1.25,0,.95); s=q>0
-        o=np.zeros((h,w,4),'uint8'); o[...,:3]=np.where(s[...,None],255,np.array([70,28,18])); o[...,3]=(np.where(s,light,dark)*m*255).astype('uint8')
-        Image.fromarray(o).resize((600,round(600*h/w)),Image.LANCZOS).save(R+f'{k}-{i:02d}.webp',quality=82,method=6)
-c=Image.open(O+'bol-cuillere.png').convert('RGBA'); bb=c.getbbox(); bb=(bb[0]-4,bb[1]-4,bb[2]+4,bb[3]+4); c.crop(bb).save(R+'cuillere.webp',quality=90,method=6); info['cuillere']=[bb[0]/W,bb[1]/H,bb[2]/W,bb[3]/H]
+        q=l-ref; dark=np.clip(-q/ref*1.0,0,.62); light=np.clip(q/(1-ref)*1.25,0,.95); s=q>0
+        o=np.zeros((h,w,4),'uint8'); o[...,:3]=np.where(s[...,None],255,np.array([112,44,12])); o[...,3]=(np.where(s,light,dark)*m*255).astype('uint8')
+        im_=Image.fromarray(o).resize((600,184),Image.LANCZOS)
+        if strip is None: strip=Image.new('RGBA',(600,184*len(fs)))
+        strip.paste(im_,(0,184*i))
+    strip.save(R+f'{k}.webp',quality=86,method=6)   # toutes les images à la suite, de haut en bas : une seule texture à charger
 # bras de couleur : même spirale que le relief, vue de dessus, teintée dans l'app
 n=384; yy,xx=np.mgrid[0:n,0:n]; x=(xx+.5)/n*2-1; y=1-(yy+.5)/n*2; r=np.hypot(x,y); t=np.arctan2(y,x)-6.2/3*np.log(r+.12)
 v=np.clip(.5+.5*np.cos(t),0,1)**2.2*np.clip((1-r)/.12,0,1)*np.clip(r/.1,0,1); v+=.25*np.clip(.5+.5*np.cos(2*t+1.1),0,1)**6*np.clip((1-r)/.1,0,1)*np.clip(r/.3,0,1)

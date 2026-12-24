@@ -1,10 +1,10 @@
 from kit import *
 from bpy_extras.object_utils import world_to_camera_view as W2C
 import json
-# Le mélangeur : décor avec la marmite vue de haut, liquide qui tourne, cuillère. Tout sort de la même caméra, donc tout se superpose.
-# usage : bol.py decor|calme|tourbillon|cuillere largeur samples [image de début] [pas]
+# Le mélangeur : décor avec la marmite vue de haut, liquide qui tourne. Tout sort de la même caméra, donc tout se superpose.
+# usage : bol.py decor|calme|tourbillon largeur samples [image de début] [pas]
 what,W,S=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); first=int(sys.argv[4]) if len(sys.argv)>4 else 0; stride=int(sys.argv[5]) if len(sys.argv)>5 else 1
-H=round(W*1.62); s=reset(W,H,S,transparent=what=='cuillere'); s.view_settings.view_transform='Khronos PBR Neutral'; s.view_settings.look='None'
+H=round(W*1.62); s=reset(W,H,S,transparent=False); s.view_settings.view_transform='Khronos PBR Neutral'; s.view_settings.look='None'
 s.cycles.max_bounces=8; world('#FFF8F0',.6)
 if len(sys.argv)>6: s.render.threads_mode='FIXED'; s.render.threads=int(sys.argv[6])
 pl=lambda c:mat(c,.78,.10,90,.06)
@@ -43,9 +43,6 @@ if what in('calme','tourbillon'):
         for i in range(K-1):
             for j in range(J): a=1+i*J; k=(j+1)%J; f.append((a+j,a+J+j,a+J+k,a+k))
         me=bpy.data.meshes.new('q'); me.from_pydata(v,[],f); me.update(); o=link(bpy.data.objects.new('q',me),liq); o.location=(0,0,top+LEVEL); return o
-if what=='cuillere':
-    w=mat('#C98A4E',.5,.12,30,.12,col2='#B87840',mix=3,coat=.2); q=empty((0,0,.2+LEVEL),(math.radians(-14),math.radians(24),0))
-    lathe([(0,.0),(.105,.0),(.1,.5),(.085,1.2),(.095,1.9),(.12,2.2),(.09,2.33),(0,2.36)],w,q,seg=48)
 L=math.radians
 ele,az=L(40),L(-52); d=Vector((math.sin(az)*math.cos(ele),-math.cos(az)*math.cos(ele),math.sin(ele)))
 su=sun((0,0,0),4.3,'#FFEFD8',2.0); su.rotation_euler=d.to_track_quat('Z','Y').to_euler()
@@ -60,7 +57,6 @@ q=lambda p:(lambda v:(round(v.x,5),round(1-v.y,5)))(W2C(s,cam,Vector(p)))
 if what=='decor':
     z=.2+1.13; json.dump(dict(rim=[q((1.25*math.cos(a),1.25*math.sin(a),z+.01)) for a in[math.pi+i*math.pi/60 for i in range(61)]],liq=[q((R*math.cos(a),R*math.sin(a),.2+LEVEL)) for a in[i*math.pi/60 for i in range(121)]],centre=q((0,0,.2+LEVEL)),fond=q((0,1.75,.0)),bord=q((0,1.33,z))),open('/tmp/b3d/bol.json','w'))
     render('/tmp/b3d/out/bol-decor.png')
-elif what=='cuillere': json.dump(q((0,0,.2+LEVEL)),open('/tmp/b3d/cuillere.json','w')); render('/tmp/b3d/out/bol-cuillere.png')
 else:
     xs,ys=zip(*[q((R*1.03*math.cos(a),R*1.03*math.sin(a),.2+LEVEL)) for a in[i*math.pi/30 for i in range(60)]])
     s.render.use_border=True; s.render.use_crop_to_border=True; s.render.border_min_x=min(xs); s.render.border_max_x=max(xs); s.render.border_min_y=1-max(ys); s.render.border_max_y=1-min(ys)

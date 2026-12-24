@@ -1,18 +1,34 @@
-"""Cuillère en bois de la cocotte, debout, prête à plonger. Usage : python cuillere.py <échantillons> <sortie.webp>"""
 from kit import *
-from PIL import Image, ImageEnhance
-S,OUT=int(sys.argv[1]),sys.argv[2]
-s=reset(420,1200,S); world('#FFF6EA',.75)
-el,az=math.radians(46),math.radians(-48); d=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))
-sun((0,0,0),3.3,'#FFF0D6',9).rotation_euler=d.to_track_quat('Z','Y').to_euler()
-area((-5,-7,7),(0,0,1),5,380); area((5,-2,4),(0,0,1),3,130,'#FFE6C9'); area((2,6,5),(0,0,1.2),3,220)
-bois=mat('#C98A4E',.5,.12,9,.05,coat=.3,col2='#B4723A',mix=2.2)
-# Le manche s'affine au milieu et finit en bout arrondi.
-lathe([(0,3.02),(.1,3.0),(.17,2.9),(.185,2.7),(.15,2.2),(.115,1.4),(.115,.6),(.13,.2),(.16,-.02),(.1,-.2),(0,-.24)],bois)
-# Le cuilleron : une boule aplatie, creusée devant.
-b=ball((0,0,-.55),.52,bois,scale=(.86,.34,1.12)); c=ball((0,-.27,-.52),.46,bois,scale=(.8,.42,1.08)); c.hide_render=True
-m=b.modifiers.new('creux','BOOLEAN'); m.object=c; m.operation='DIFFERENCE'
-camera((0,-14,3.2),(0,0,.92),66); bpy.context.scene.camera.data.sensor_fit='VERTICAL'
-render('/tmp/cuillere.png')
-im=Image.open('/tmp/cuillere.png').convert('RGBA'); im=im.crop(im.getbbox()); print(im.size)
-a=im.getchannel('A'); im=ImageEnhance.Color(im.convert('RGB')).enhance(1.3); im.putalpha(a); im.save(OUT,quality=88,method=6)
+import numpy as np
+from PIL import Image
+# La cuillère en bois du mélangeur et de la marmite, entière et de face : l'app la plonge dans le bouillon. usage : cuillere.py [samples]
+S=int(sys.argv[1]) if len(sys.argv)>1 else 60
+s=reset(420,1500,S); s.view_settings.view_transform='Khronos PBR Neutral'; s.view_settings.look='None'; world('#FFFAF2',.55)
+def wood():
+    m=mat('#D7A56C',.5,.1,40,.12,coat=.22,col2='#B97F48',mix=3.2); t=m.node_tree; tc=next(n for n in t.nodes if n.type=='TEX_COORD')
+    # Le fil du bois : bruit étiré dans la longueur.
+    mp=t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(3.2,3.2,.16); t.links.new(tc.outputs['Object'],mp.inputs['Vector'])
+    for n in t.nodes:
+        if n.type=='TEX_NOISE': t.links.new(mp.outputs['Vector'],n.inputs['Vector']); n.inputs['Detail'].default_value=6
+    return m
+def ss(a,b,x): k=min(1,max(0,(x-a)/(b-a))); return k*k*(3-2*k)
+ZB,HB,WB=-3.05,.98,.66; v=[]; f=[]; N,K=260,72
+for i in range(N+1):
+    z=-4.03+7.63*i/N
+    q=(z-ZB)/HB; bowl=WB*math.sqrt(max(0,1-abs(q)**2.15)) if abs(q)<1 else 0
+    h=.17+.075*ss(.3,3.0,z); h*=math.sqrt(max(0,1-max(0,(z-3.35)/.25)**2)) if z>3.35 else 1
+    neck=ss(-2.75,-1.9,z); w=max(bowl,h*neck) if z>ZB else bowl
+    if -2.4<z<-1.7: w=max(w,h+.16*(1-ss(-2.4,-1.7,z)))
+    d=(.30*math.sqrt(max(0,1-abs(q)**2.4)) if abs(q)<1 else 0)*(1-neck)+h*.8*neck
+    for j in range(K):
+        a=2*math.pi*j/K; x=w*math.cos(a); y=d*math.sin(a)
+        if math.sin(a)<0:
+            r2=(x/(WB*.8))**2+(q/.82)**2; y+=.42*max(0,1-r2)**.62*(1-ss(-2.4,-2.1,z))
+        v.append((x,y,z))
+for i in range(N):
+    for j in range(K): k=(j+1)%K; f.append((i*K+j,i*K+k,(i+1)*K+k,(i+1)*K+j))
+f+= [tuple(range(K-1,-1,-1)),tuple(N*K+j for j in range(K))]
+me=bpy.data.meshes.new('c'); me.from_pydata(v,[],f); me.update(); e=empty((0,0,.2),(math.radians(8),0,math.radians(10))); link(bpy.data.objects.new('c',me),wood(),e)
+sun((.8,-.55,-.4),3.2,'#FFF0DC',7); area((-5,-7,6),(0,0,0),4,300,'#FFFFFF'); area((5,-3,2),(0,0,0),3,140,'#FFE6C9'); area((2,6,4),(0,0,.2),3,300,'#FFFFFF')
+camera((0,-24,4.5),(0,0,0),108); render('/tmp/b3d/out/cuillere.png')
+c=Image.open('/tmp/b3d/out/cuillere.png').convert('RGBA'); c=c.crop(c.getchannel('A').getbbox()); print('RATIO',c.width,c.height); c.save('/home/user/vegan-app/assets/images/melange/cuillere.webp',quality=90,method=6)
