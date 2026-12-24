@@ -54,7 +54,7 @@ export function Scene({ name, scroll, children }: { name: SceneName; scroll: Sha
       <Animated.View style={[{ position: 'absolute', width, height }, back]}>
         <Image source={SCENES[name]} style={{ flex: 1 }} contentFit="cover" accessible={false} priority="high" />
       </Animated.View>
-      <Motes width={width} height={height} />
+      {name === 'jour' || name === 'soir' ? null : <Motes width={width} height={height} />}
       <Animated.View style={[{ position: 'absolute', width, height }, front]}>{children}</Animated.View>
     </View>
   );
