@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -11,10 +12,13 @@ import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
-import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Filter, type Recipe } from '@/lib/recipes';
+import { photoSource } from '@/lib/photos';
+import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
 import { colors, lift, radius } from '@/theme/theme';
 
 const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const day = (at: number) => `${new Date(at).getDate()} ${MONTHS[new Date(at).getMonth()]}`;
 /** Hauteurs des photos, colonne par colonne : la grille respire au lieu de former un damier. */
 const RATIOS = [[0.8, 1, 0.9], [1, 0.82, 0.94]];
 
@@ -67,8 +71,35 @@ function Ideas({ ideas }: { ideas: Recipe[] }) {
   );
 }
 
+const TURNS = ['-4deg', '3deg', '-2deg', '5deg'];
+
+/** Les vraies photos des plats cuisinés, comme des tirages collés dans un carnet. */
+function Dishes({ shots, carnet }: { shots: (Cooked & { photo: string })[]; carnet: Parameters<typeof findRecipe>[0] }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Cuisinés par toi</AppText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 30 }}>
+        {shots.map((s, i) => {
+          const title = findRecipe(carnet, s.id)?.title ?? '';
+          return (
+            <PressableScale key={s.at} accessibilityLabel={`${title}, cuisiné le ${day(s.at)}`} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: s.id } })}
+              style={[{ width: 148, padding: 8, paddingBottom: 12, borderRadius: 24, backgroundColor: colors.white, gap: 8, transform: [{ rotate: TURNS[i % TURNS.length] }] }, lift]}>
+              <Image source={photoSource(s.photo)} style={{ width: 132, height: 132, borderRadius: 17, backgroundColor: colors.line }} contentFit="cover" transition={200} />
+              <View style={{ paddingHorizontal: 5 }}>
+                <AppText variant="label" numberOfLines={1}>{title}</AppText>
+                <AppText variant="caption">{day(s.at)}</AppText>
+              </View>
+            </PressableScale>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function Carnet() {
   const carnet = useCarnet();
+  const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
   const [filter, setFilter] = useState<Filter>('tout');
   const [query, setQuery] = useState('');
@@ -114,6 +145,8 @@ export default function Carnet() {
       {!query && ideas.length > 2 ? (
         <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} /></Appear></Animated.View>
       ) : null}
+
+      {!query && shots.length ? <Animated.View layout={layout} entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)}><Dishes shots={shots} carnet={carnet} /></Animated.View> : null}
 
       <Animated.View layout={layout}><Appear index={3}><FilterBar value={filter} onChange={setFilter} /></Appear></Animated.View>
 

@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, Pause, Play, Plus, RotateCcw, Timer as TimerIcon, X } from 'lucide-react-native';
+import { ArrowLeft, Camera, Pause, Play, Plus, RotateCcw, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { PhotoShade } from '@/components/PhotoShade';
 import { Cocotte, COCOTTE_RATIO } from '@/components/recettes/Cocotte';
-import { foodImage } from '@/components/recettes/food';
+import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
+import { DishPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { ShareSheet } from '@/components/ShareSheet';
 import { addMinute, clearTimer, clock, goToStep, markRung, pauseTimer, resumeTimer, secondsLeft, startTimer, stopCooking, useCooking, useNow, type Timer } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
+import { keepPhoto, photoSource } from '@/lib/photos';
 import { formatAmount, scale } from '@/lib/quantities';
-import { findRecipe, ingredientsOfStep, markCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
+import { findRecipe, ingredientsOfStep, markCooked, photographCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
 import { colors, fonts, radius, springs } from '@/theme/theme';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -29,7 +34,7 @@ export default function CuisinePage() {
   const [finished, setFinished] = useState(false);
   const recipe = findRecipe(carnet, id);
   if (!recipe) return <Redirect href="/carnet" />;
-  if (finished) return <Fini recipe={recipe} total={carnet.cooked.length} saved={carnet.saved.includes(recipe.id)} />;
+  if (finished) return <Fini recipe={recipe} total={carnet.cooked.length} shot={carnet.cooked.find((k) => k.id === recipe.id)?.photo ?? null} saved={carnet.saved.includes(recipe.id)} />;
   if (cooking?.recipeId !== id || !recipe.steps.length) return <Redirect href={{ pathname: '/recette/[id]', params: { id } }} />;
   return (
     <Cuisine recipe={recipe} servings={cooking.servings} step={Math.min(cooking.step, recipe.steps.length - 1)} timers={cooking.timers}
@@ -68,10 +73,7 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
 
   // Tout ce qui a été cité depuis la première étape est dans la cocotte.
   const poured = recipe.steps.slice(0, step + 1).flatMap((s) => ingredientsOfStep(recipe, s.text)).filter((i, k, all) => all.findIndex((o) => o.name === i.name) === k);
-  const foods = poured.flatMap(({ name }) => {
-    const image = foodImage(name);
-    return image ? [{ name, image }] : [];
-  });
+  const foods = foodsOf(poured);
   const soup = poured.some((i) => i.unit === 'cl' || i.unit === 'l' || i.unit === 'ml');
   const hop = useSharedValue(0);
   const potWidth = Math.min(width - 24, height * 0.4, 400);
@@ -243,30 +245,58 @@ function TextAction({ icon: Icon, label, hint, onPress }: { icon: typeof Play; l
   );
 }
 
-/** Fin de recette : la photo du plat prend tout l'écran. */
-function Fini({ recipe, total, saved }: { recipe: Recipe; total: number; saved: boolean }) {
+/** Fin de recette : la photo du plat prend tout l'écran, puis devient une affiche à partager. */
+function Fini({ recipe, total, saved, shot }: { recipe: Recipe; total: number; saved: boolean; shot: string | null }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // La photo d'une cuisson précédente ne compte pas : on part toujours de la recette.
+  const [taken, setTaken] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mine = taken && shot ? photoSource(shot) : null;
   useEffect(() => haptics.success(), []);
+
+  async function shoot() {
+    setFailed(false);
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+    try {
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      const result = granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      const uri = result.canceled ? null : result.assets?.[0]?.uri;
+      if (!uri) return;
+      photographCooked(recipe.id, await keepPhoto(uri));
+      setTaken(true);
+      haptics.success();
+    } catch {
+      setFailed(true);
+    }
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.photoShade }}>
       <StatusBar style="light" />
-      <Animated.View entering={FadeIn.duration(450)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />
+      <Animated.View key={mine ? 'moi' : 'recette'} entering={FadeIn.duration(600)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
         <PhotoShade from={0.2} />
       </Animated.View>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
-        <Animated.View entering={FadeInDown.delay(200).duration(450)} style={{ marginLeft: -8 }}><Brocco mood="joy" size={140} label="" playful /></Animated.View>
+      <View key={mine ? 'salve2' : 'salve1'} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>
+      {recipe.source === 'catalogue' ? <View style={{ position: 'absolute', right: 20, top: insets.top + 10 }}><HeartButton id={recipe.id} title={recipe.title} saved={saved} size={50} /></View> : null}
+      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+        <Animated.View entering={FadeInDown.delay(200).duration(450)} style={{ marginLeft: -8, alignSelf: 'flex-start' }}><Brocco mood={mine ? 'chef' : 'joy'} size={140} label="" playful /></Animated.View>
         <Animated.View entering={FadeInDown.delay(300).duration(450)}>
-          <AppText variant="display" accessibilityRole="header" style={{ fontSize: 50, lineHeight: 52, letterSpacing: -2.2, color: colors.white }}>{'Bon\nappétit\u00A0!'}</AppText>
-          <AppText style={{ color: colors.white, opacity: 0.86, fontSize: 16, lineHeight: 23, marginTop: 8 }}>{total > 1 ? `Déjà ${total} recettes cuisinées avec Brocco.` : 'Ta première recette cuisinée avec Brocco.'}</AppText>
+          <AppText variant="display" accessibilityRole="header" style={{ fontSize: 50, lineHeight: 52, letterSpacing: -2.2, color: colors.white }}>{mine ? 'Quel\nchef\u00A0!' : 'Bon\nappétit\u00A0!'}</AppText>
+          <AppText accessibilityLiveRegion="polite" style={{ color: colors.white, opacity: 0.86, fontSize: 16, lineHeight: 23, marginTop: 8 }}>
+            {failed ? 'La photo n’a pas pu être gardée. Réessaie.' : mine ? 'Ta photo est dans ton carnet.' : total > 1 ? `Déjà ${total} plats cuisinés. Garde un souvenir de celui-ci.` : 'Ton premier plat avec Brocco. Garde un souvenir.'}
+          </AppText>
         </Animated.View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 26 }}>
-          <Button variant="secondary" label="Terminer" onPress={leave} style={{ flex: 1 }} />
-          {recipe.source === 'catalogue' ? <HeartButton id={recipe.id} title={recipe.title} saved={saved} size={58} /> : null}
+        <View style={{ gap: 6, marginTop: 24 }}>
+          <Button variant="secondary" icon={mine ? Share2 : Camera} label={mine ? 'Partager mon plat' : 'Photographier mon plat'} onPress={mine ? () => setSharing(true) : () => void shoot()} />
+          <PressableScale accessibilityLabel="Terminer" onPress={leave} style={{ height: 50, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="label" style={{ fontSize: 16, color: colors.white }}>Terminer</AppText>
+          </PressableScale>
         </View>
       </View>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton plat en affiche" poster={<DishPoster recipe={recipe} photo={mine} />} />
     </View>
   );
 }

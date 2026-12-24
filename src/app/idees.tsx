@@ -4,13 +4,15 @@ import { router } from 'expo-router';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Heart, X } from 'lucide-react-native';
+import { Heart, Share2, X } from 'lucide-react-native';
 import Animated, { Easing, Extrapolation, FadeIn, FadeInDown, interpolate, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { PhotoShade } from '@/components/PhotoShade';
 import { CountUp } from '@/components/recettes/CountUp';
+import { MenuPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
 import { addFromRecipe } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
@@ -208,6 +210,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
     router.dismissTo('/courses');
   }
 
+  const [sharing, setSharing] = useState(false);
   const people = profile?.household_size ?? 0;
   const facts = n ? `Prix estimé${people > 1 ? ` pour ${people} personnes` : ''}. Brocco additionne les quantités dans ta liste de courses.` : 'Demain, Brocco te propose d’autres idées.';
   const area = Math.min(height - 480, 330);
@@ -235,10 +238,16 @@ function Bilan({ kept }: { kept: Recipe[] }) {
         {n ? <CountUp value={menuPrice(kept, people)} format={euros} duration={1400} variant="display" style={{ marginTop: -12, fontSize: 62, lineHeight: 70, letterSpacing: -3, color: colors.green, fontVariant: ['tabular-nums'] }} /> : null}
         <AppText style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>{facts}</AppText>
         <View style={{ gap: 10, marginTop: 14 }}>
-          {n ? <Button label="Tout ajouter aux courses" onPress={shop} /> : null}
+          {n ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button label="Tout ajouter aux courses" onPress={shop} style={{ flex: 1, paddingHorizontal: 8 }} />
+              <Button variant="secondary" label="" icon={Share2} accessibilityLabel="Partager mon menu" onPress={() => setSharing(true)} style={{ width: 58, paddingHorizontal: 0, gap: 0 }} />
+            </View>
+          ) : null}
           <Button variant={n ? 'secondary' : 'primary'} label="Retour au carnet" onPress={close} />
         </View>
       </Animated.View>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton menu en affiche" poster={<MenuPoster recipes={kept} price={menuPrice(kept, people)} people={people} />} />
     </View>
   );
 }

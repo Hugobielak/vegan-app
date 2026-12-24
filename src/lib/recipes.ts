@@ -22,7 +22,9 @@ export type Recipe = {
  * Le carnet vit sur le téléphone : il marche sans réseau et sans compte.
  * La sauvegarde dans les tables `recipes` et `saved_recipes` viendra avec la sauvegarde du compte.
  */
-type Carnet = { mine: Recipe[]; saved: string[]; cooked: { id: string; at: number }[] };
+/** Un plat cuisiné, avec sa photo si la personne en a pris une. */
+export type Cooked = { id: string; at: number; photo?: string };
+type Carnet = { mine: Recipe[]; saved: string[]; cooked: Cooked[] };
 const store = createStore<Carnet>('carnet.v1', { mine: [], saved: [], cooked: [] });
 
 export const useCarnet = store.useValue;
@@ -46,6 +48,15 @@ export function markCooked(id: string) {
   markActive();
 }
 
+/** Ajoute (ou remplace) la photo du dernier plat cuisiné avec cette recette. */
+export function photographCooked(id: string, photo: string) {
+  const c = store.get();
+  const last = c.cooked.find((k) => k.id === id);
+  if (!last) return;
+  if (last.photo) deletePhoto(last.photo);
+  store.set({ ...c, cooked: c.cooked.map((k) => (k === last ? { ...k, photo } : k)) });
+}
+
 export function saveMine(recipe: Omit<Recipe, 'id' | 'createdAt' | 'source'>, id?: string): string {
   const c = store.get();
   const before = id ? c.mine.find((r) => r.id === id) : undefined;
@@ -64,6 +75,7 @@ export function removeMine(id: string) {
   const c = store.get();
   const recipe = c.mine.find((r) => r.id === id);
   if (typeof recipe?.photo === 'string') deletePhoto(recipe.photo);
+  c.cooked.forEach((k) => { if (k.id === id && k.photo) deletePhoto(k.photo); });
   store.set({ mine: c.mine.filter((r) => r.id !== id), saved: c.saved.filter((s) => s !== id), cooked: c.cooked.filter((k) => k.id !== id) });
 }
 

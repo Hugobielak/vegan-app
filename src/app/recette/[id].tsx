@@ -12,7 +12,7 @@ import { Appear, AppText, Button, IconButton, PressableScale, Sheet } from '@/co
 import { Brocco } from '@/components/Brocco';
 import { PhotoShade } from '@/components/PhotoShade';
 import { BagDrop } from '@/components/recettes/BagDrop';
-import { foodImage } from '@/components/recettes/food';
+import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Stepper } from '@/components/recettes/Stepper';
@@ -204,7 +204,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
 
       <Sheet visible={added !== null} onClose={() => setAdded(null)} label="Ajouté aux courses">
         <View style={{ alignItems: 'center' }}>
-          <View style={{ marginTop: -124 }}><BagDrop size={208} foods={(added ?? []).flatMap(({ name }) => { const image = foodImage(name); return image ? [{ name, image }] : []; })} /></View>
+          <View style={{ marginTop: -124 }}><BagDrop size={208} foods={foodsOf(added ?? [])} /></View>
           <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{'C’est noté\u00A0!'}</AppText>
           <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added?.length === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added?.length} ingrédients sont rangés par rayon dans ta liste.`}</AppText>
           <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 26 }}>

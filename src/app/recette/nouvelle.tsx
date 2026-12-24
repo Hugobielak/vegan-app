@@ -4,12 +4,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight, Camera, Check, Images, Plus, Timer, X } from 'lucide-react-native';
+import { ArrowRight, Camera, Check, Images, Plus, Share2, Timer, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, interpolateColor, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
+import { VeganPoster } from '@/components/recettes/Posters';
 import { Stepper } from '@/components/recettes/Stepper';
+import { ShareSheet } from '@/components/ShareSheet';
 import { clock } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
 import { createStore } from '@/lib/store';
@@ -136,6 +138,9 @@ export default function NouvelleRecette() {
     change({ ingredients: draft.ingredients.map((line) => { const to = veganSwap(parseIngredient(line).name); return to ? swapped(line, to) : line; }) });
   }
 
+  // L'affiche s'ouvre quand la première fenêtre est refermée : iPhone n'en montre qu'une à la fois.
+  const [sharing, setSharing] = useState<{ from: string; to: string }[]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
   const closeVegan = () => {
     setSheet(null);
     setTurning(null);
@@ -258,7 +263,12 @@ export default function NouvelleRecette() {
           {(turning ?? swaps).map((w, i) => <SwapRow key={i} from={w.from} to={w.to} index={i} done={!!turning} />)}
         </View>
         <View style={{ gap: 10, marginTop: 20 }}>
-          {turning ? <Button label="Voir ma recette" onPress={closeVegan} /> : (
+          {turning ? (
+            <>
+              <Button label="Partager l’avant-après" icon={Share2} onPress={() => { setSharing(turning); closeVegan(); setTimeout(() => setShareOpen(true), 340); }} />
+              <Button variant="secondary" label="Voir ma recette" onPress={closeVegan} />
+            </>
+          ) : (
             <>
               <Button label="Tout remplacer" haptic={false} onPress={veganize} />
               <Button variant="secondary" label="Garder ma version" onPress={closeVegan} />
@@ -266,6 +276,8 @@ export default function NouvelleRecette() {
           )}
         </View>
       </Sheet>
+
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} title="Ta recette en affiche" poster={<VeganPoster title={draft.title.trim()} swaps={sharing} />} />
 
       <Sheet visible={sheet === 'supprimer'} onClose={() => setSheet(null)} label="Supprimer la recette">
         <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>{'Supprimer cette recette\u00A0?'}</AppText>
