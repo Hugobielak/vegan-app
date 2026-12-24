@@ -2,12 +2,14 @@
 <style>
   @font-face { font-family: Nunito; font-weight: 900; src: url(/node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
   @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+  @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
+  @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
+  @font-face { font-family: Caprasimo; src: url(polices/caprasimo-latin-400-normal.woff2); }
   * { box-sizing: border-box; margin: 0; }
   body { width: 1320px; height: 2868px; position: relative; overflow: hidden; font-family: Nunito; }
   body.android { width: 1434px; }
   body.banniere { width: 2048px; height: 1000px; }
-  #cadre { position: absolute; left: 50%; top: 0; width: 1434px; height: 2868px; translate: -50%; }
-  .banniere #cadre { width: 2048px; height: 1000px; }
+  #cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   #cadre > * { position: absolute; }
   #decor, #masque { inset: 0; width: 100%; height: 100%; }
   #masque { mask-mode: luminance; mask-size: 100% 100%; }
@@ -20,9 +22,12 @@
   .etat { position: absolute; top: 72px; right: 120px; display: flex; gap: 18px; zoom: 1.35; }
   .etat, .heure { color: #2A2633; } .clair .etat, .clair .heure { color: #fff; }
   .etat { top: 54px; right: 88px; }
-  h1 { left: 0; width: 100%; top: 138px; text-align: center; font-weight: 900; font-size: 206px; line-height: .98; letter-spacing: -6px; white-space: nowrap; color: #fff; }
-  h1 small { display: block; font-size: 78px; letter-spacing: -1px; line-height: 1.1; margin-top: 40px; font-weight: 800; }
-  .banniere h1 { left: 110px; top: 262px; width: auto; text-align: left; font-size: 158px; }
+  h1 { left: 0; width: 100%; top: 116px; text-align: center; font-family: Gabarito; font-weight: 900; font-size: 250px; line-height: .9; letter-spacing: -5px; white-space: nowrap; color: #fff; }
+  h1 small { display: block; font-size: 84px; letter-spacing: -.5px; line-height: 1.1; margin-top: 44px; font-weight: 700; }
+  /* Autre police de titre : ?police=caprasimo, celle proposée pour l'app. */
+  .caprasimo h1 { font-family: Caprasimo; font-weight: 400; letter-spacing: -.02em; zoom: .9; }
+  .caprasimo h1 small { font-family: Nunito; font-weight: 800; }
+  .banniere h1 { left: 110px; top: 262px; width: auto; text-align: left; font-size: 172px; }
   .encre h1 { color: #2A2633; }
 </style>
 <div id="cadre"><img id="decor"><div id="masque"><div id="ecran"><img><div class="heure">19:41</div>
@@ -33,8 +38,8 @@
   const SCENES = {
     scan: { ecran: 'verdict', titre: 'Vegan<br>ou pas ?', sous: 'La réponse en un scan' },
     melange: { ecran: 'melange', titre: 'Vide<br>ton frigo', sous: 'Et trouve quoi cuisiner' },
-    recettes: { ecran: 'recette', titre: '155 recettes<br>vegan', sous: 'Avec le prix et les protéines', clair: true },
-    idees: { ecran: 'idees', titre: 'On mange<br>quoi ce soir ?', sous: 'Balaye et garde tes envies', taille: 186 },
+    recettes: { ecran: 'recette', titre: '155 recettes<br>vegan', sous: 'Avec le prix et les protéines', taille: 232, clair: true },
+    idees: { ecran: 'idees', titre: 'On mange<br>quoi ce soir ?', sous: 'Balaye et garde tes envies', taille: 214 },
     cuisine: { ecran: 'cuisine', titre: 'Cuisine<br>pas à pas', sous: 'Une étape à la fois', encre: true },
     courses: { ecran: 'courses', titre: 'Ta liste<br>est prête', sous: 'Rangée rayon par rayon' },
     banniere: { ecran: 'verdict', titre: 'Scanne.<br>Mélange.<br>Régale-toi.', sous: '' },
@@ -42,6 +47,7 @@
   const q = new URLSearchParams(location.search), nom = q.get('scene'), sc = SCENES[nom], $ = (s) => document.querySelector(s);
   if (q.get('format') === 'android') document.body.classList.add('android');
   if (nom === 'banniere') document.body.classList.add('banniere');
+  if (q.get('police')) document.body.classList.add(q.get('police'));
   if (sc.clair) $('#ecran').classList.add('clair');
   if (sc.encre) document.body.classList.add('encre');
   $('h1').innerHTML = `${sc.titre}<small>${sc.sous}</small>`;

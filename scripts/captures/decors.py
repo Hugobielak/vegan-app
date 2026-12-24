@@ -1,15 +1,18 @@
 """Décors 3D des captures des stores : un vrai téléphone, des aliments et des plats, éclairés ensemble.
 
-  python3 scripts/captures/decors.py <scène> <sortie> [hauteur] [samples] [threads]
+  python3 scripts/captures/decors.py <scène> <sortie> [hauteur] [samples] [threads] [ios|android]
+
+ios et android n'ont pas la même largeur : les objets à cheval sur deux images sont coupés au bon endroit dans chacun.
 
 Écrit <scène>.png (le décor), <scène>-masque.png (où l'écran se voit) et <scène>.json (ses coins). Il faut bpy.
 """
 import sys, os, json, math
 ici = os.path.dirname(os.path.abspath(__file__)); depot = os.path.dirname(os.path.dirname(ici)); sys.path.insert(0, os.path.join(ici, '../3d'))
 scene, sortie = sys.argv[1], sys.argv[2]; H = int(sys.argv[3]) if len(sys.argv) > 3 else 717; S = int(sys.argv[4]) if len(sys.argv) > 4 else 24; TH = int(sys.argv[5]) if len(sys.argv) > 5 else 4
+LARGE = (1434 if sys.argv[6:] == ['android'] else 1320) / 2868
 from kit import *
 from bpy_extras.object_utils import world_to_camera_view
-W = round(H * (2.048 if scene == 'banniere' else 1434 / 2868)); pi = math.pi
+W = round(H * (2.048 if scene == 'banniere' else LARGE)); pi = math.pi
 s = reset(W, H, S, transparent=False); s.render.threads_mode = 'FIXED'; s.render.threads = TH
 s.view_settings.view_transform = 'Khronos PBR Neutral'; s.view_settings.look = 'None'
 IMG = os.path.join(depot, 'assets/images')
@@ -23,7 +26,7 @@ def groupe(code, loc, rot, k, **var):
     neufs = [o for o in bpy.data.objects if o not in avant]; e = empty(loc, rot, k)
     for o in neufs:
         if o.parent is None: o.parent = e
-    return e
+    DERNIER.append(e); return e
 def aliment(nom, loc, k, rot=(.25, 0, 0)): return groupe(_outils + _corps, loc, rot, k, name=nom)
 def objet(nom, loc, k, rot=(0, 0, 0)):
     code = _obj
@@ -75,13 +78,22 @@ def assiette(nom, cx, cy, r, loc, k, rot, bord='#FFFFFF'):
     from PIL import Image
     im = Image.open(f'{IMG}/recettes/{nom}.jpg').convert('RGB'); p = f'{sortie}/_{nom}.png'; im.crop((cx-r, cy-r, cx+r, cy+r)).save(p)
     e = empty(loc, rot, k); o = lathe([(0, -.42), (.5, -.42), (.8, -.3), (1.06, .02), (1.09, .07), (1.05, .09), (.985, .03), (.9, -.12), (0, -.14)], mat(bord, .22, 0, sss=.05, coat=.8), e); o.rotation_euler = (pi/2, 0, 0)
-    quad(2, 2, photo(p, .55), e, -.03, [(math.cos(2*pi*i/90), math.sin(2*pi*i/90)) for i in range(90)]); return e
+    quad(2, 2, photo(p, .55), e, -.03, [(math.cos(2*pi*i/90), math.sin(2*pi*i/90)) for i in range(90)]); DERNIER.append(e); return e
 def carte(nom, loc, rot, k=1):
     e = empty(loc, rot, k); plaque(arrondi(1.56, 1.96, .2), .07, mat('#FFFFFF', .4, 0, sss=0), e, 0, .02)
-    quad(1.44, 1.8, photo(f'{IMG}/recettes/{nom}.jpg', .55), e, -.037, arrondi(1.44, 1.8, .15)); return e
+    quad(1.44, 1.8, photo(f'{IMG}/recettes/{nom}.jpg', .55), e, -.037, arrondi(1.44, 1.8, .15)); DERNIER.append(e); return e
 def fond(c, y=1.5): 
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, y, 0), rotation=(pi/2, 0, 0)); last(mat(c, .8, 0, sss=0), None, False)
 
+def bord(cote, y):
+    """Position et angle d'un objet coupé par le bord : le même objet, vu pareil, finit l'image d'à côté."""
+    c = cote * 5.65 * LARGE / 2; return c * (15 + y) / 15, -math.atan(c / 15)
+def cheval(faire, gauche, droite, y, z):
+    """faire(position, angle) construit l'objet ; gauche et droite : les scènes qui se le partagent."""
+    if scene not in (gauche, droite): return
+    x, a = bord(1 if scene == gauche else -1, y); faire((0, 0, 0)); e = empty((x, y, z), (0, 0, a))
+    dernier = DERNIER[-1]; dernier.parent = e
+DERNIER = []
 world('#FFFFFF', .62)
 def vue(x=0):
     c = camera((0, -15, 0), (0, 0, 0), 50); c.data.sensor_fit = 'VERTICAL'; c.data.sensor_height = 36; c.data.lens = 36*15/5.65; c.data.shift_x = x

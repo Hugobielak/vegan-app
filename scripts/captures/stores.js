@@ -1,8 +1,8 @@
 /**
- * Dans l'ordre : ecrans.js, puis decors.py pour chaque scène (finale : hauteur 2868, 18 samples ; banniere : 1000, 24), puis ce script.
+ * Dans l'ordre : ecrans.js, puis decors.py pour chaque scène (finale : 2868 18 1 ios, puis 2160 18 1 android ; banniere : 1000 24 4), dans un dossier par format, puis ce script.
  * Assemble les captures des stores : décor 3D (decors.py), vrai écran de l'app (ecrans.js), titre (stores.html).
  *
- *   node scripts/captures/stores.js <écrans> <décors> <sortie> [ios|android]
+ *   node scripts/captures/stores.js <écrans> <décors> <sortie> [ios|android] [caprasimo]
  *
  * ios : 6 images 1320 × 2868 (iPhone 6,9 pouces). android : 6 images 1080 × 2160 et la bannière 1024 × 500.
  * Planche de contrôle : planche.jpg dans la sortie.
@@ -12,12 +12,12 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
-const [ecrans, decors, out, format = 'ios'] = process.argv.slice(2);
+const [ecrans, decors, out, format = 'ios', police = ''] = process.argv.slice(2);
 if (!ecrans || !decors || !out) throw new Error('Usage : node scripts/captures/stores.js <écrans> <décors> <sortie> [ios|android]');
 const SCENES = ['scan', 'melange', 'recettes', 'idees', 'cuisine', 'courses'];
 const android = format === 'android';
 const repo = path.resolve(path.dirname(process.argv[1]), '../..');
-const TYPES = { '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const dossier = url.startsWith('/ecrans/') ? ecrans : url.startsWith('/decors/') ? decors : null;
@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch();
   const photo = async (scene, file, viewport, deviceScaleFactor) => {
     const page = await browser.newPage({ viewport, deviceScaleFactor });
-    await page.goto(`${base}?scene=${scene}&format=${format}`);
+    await page.goto(`${base}?scene=${scene}&format=${format}&police=${police}`);
     await page.waitForFunction(() => /^(pret|erreur)/.test(document.title));
     if ((await page.title()) !== 'pret') throw new Error(`${scene} : ${await page.title()}`);
     await page.screenshot({ path: path.join(out, file) });
