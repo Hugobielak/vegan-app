@@ -31,11 +31,6 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
 
-## Accueil
-
-- Trois choses, dans cet ordre : scanner, choisir quoi manger, le défi du jour en une ligne. Le reste (série, collection, derniers produits) vit dans le profil.
-- Le socle de gauche porte la dernière médaille gagnée. Le décor reste vide autour.
-
 ## Le mode cuisine (`/cuisine/[id]`)
 
 - La marmite (`components/recettes/Marmite.tsx`) garde ce qui a été ajouté depuis la première étape. Elle sert aussi de minuteur, et on peut la remuer au doigt.
