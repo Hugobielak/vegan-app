@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear, AppText, Button, PressableScale } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { DailyQuiz } from '@/components/DailyQuiz';
+import { MixEntry } from '@/components/melange/MixEntry';
 import { MotionContext } from '@/components/motion';
 import { Object3D, type ObjectName } from '@/components/Object3D';
 import { PhotoShade } from '@/components/PhotoShade';
@@ -70,7 +71,7 @@ export default function Home() {
           </Scene>
 
           <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 38 }}>
-            <Appear index={1} style={{ marginTop: -30 }}><ScanBar /></Appear>
+            <Appear index={1} style={{ marginTop: -30, gap: 22 }}><ScanBar /><MixEntry /></Appear>
 
             {tonight ? (
               <Appear index={2} style={{ gap: 14 }}>
