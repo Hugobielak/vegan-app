@@ -49,7 +49,7 @@ const NB = '\u00A0';
 const eur = (n) => n.toFixed(2).replace('.', ',') + NB + '€';
 const page = trouve('#page'),
   haut = trouve('#haut');
-const rep = { plat: 'curry-pois-chiches', prix: 0 };
+const rep = { plat: 'curry-pois-chiches', prix: 0, mois: false };
 const SCENES = {},
   ORDRE = [];
 const def = (id, nom, o) => {
@@ -1089,9 +1089,12 @@ def('prix', 'Le prix choisi', {
   html: () =>
     `<div class="amis">${HUMEURS.map((x, i) => `<img alt="" data-h="${i}" src="${src(x.image)}">`).join('')}</div><p class="bulle"><b aria-live="polite"></b>On est une petite équipe, ça aide énormément.</p>
     <div class="offre feuille"><h1>Choisis ton prix.</h1>
-    <div class="montant"><strong id="eu"></strong><span><b>par an</b><small id="mois"></small></span></div>
+    <div class="duo rythme" role="group" aria-label="Paiement"><i></i><button data-m="0">Par an</button><button data-m="1">Par mois</button></div>
+    <div class="montant"><strong id="eu"></strong><span><b id="par"></b><small id="mois"></small></span></div>
+    <div class="zone"><div class="annee">
     <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}</div><div class="bille">${ICONE_COEUR}</div></div>
-    <div class="crans">${app.prix.map((p, i) => `<button data-p="${i}" style="--u:${i / (app.prix.length - 1)}">${eur(p)}</button>`).join('')}</div>
+    <div class="crans">${app.prix.map((p, i) => `<button data-p="${i}" style="--u:${i / (app.prix.length - 1)}">${eur(p)}</button>`).join('')}</div></div>
+    <button class="fixe">Le prix au choix, c’est sur l’année<b>Dès ${eur(app.prix[0])} par an</b></button></div>
     <p class="inclus">${COCHE}Tout Premium, quel que soit le prix</p>
     <button class="go" id="ok">Essayer 7 jours gratuits</button><p class="petit" id="puis"></p>${LOI}</div>`,
   entre() {
@@ -1111,7 +1114,7 @@ def('prix', 'Le prix choisi', {
       amis = [...el.querySelectorAll('.amis img')];
     let place = rep.prix,
       tenu = null,
-      vu = app.prix[rep.prix];
+      vu = rep.mois ? app.mensuel : app.prix[rep.prix];
     // Un premier anneau est toujours là, les deux autres s'ouvrent avec le prix.
     const COURONNE = [
       [1.66, 0.2],
@@ -1123,7 +1126,7 @@ def('prix', 'Le prix choisi', {
       { courbe: 0.8 },
     );
     const humeur = (d) => {
-      const n = Math.min(2, Math.round((rep.prix / max) * 2));
+      const n = rep.mois ? 1 : Math.min(2, Math.round((rep.prix / max) * 2));
       amis.forEach((x, i) => x.classList.toggle('la', i === n));
       q('.bulle b').textContent = HUMEURS[n].dit;
       anime(
@@ -1137,30 +1140,48 @@ def('prix', 'Le prix choisi', {
         'cubic-bezier(.3,1.4,.5,1)',
       );
     };
-    const paie = (n, d) => {
-      if (n === rep.prix && !d) return;
-      const de = vu,
-        plus = n > rep.prix;
-      rep.prix = n;
-      if (!d) {
-        app.vibre('doux');
+    /** Met tout l'écran d'accord avec le prix choisi : montant, équivalence, phrase du bas. */
+    const affiche = (d) => {
+      const m = rep.mois,
+        p = m ? app.mensuel : app.prix[rep.prix],
+        par = m ? 'par mois' : 'par an';
+      el.classList.toggle('mois', m);
+      el.querySelectorAll('.rythme button').forEach((x, i) => x.setAttribute('aria-pressed', !!i === m));
+      q('.annee').inert = m;
+      q('.fixe').inert = !m;
+      if (d) q('#eu').textContent = eur(p);
+      else
         compte(
           (x) => {
             vu = x;
             q('#eu').textContent = eur(x);
           },
-          de,
-          app.prix[n],
+          vu,
+          p,
           0.35,
         );
-        if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
-      } else q('#eu').textContent = eur(app.prix[n]);
-      c.setAttribute('aria-valuetext', `${eur(app.prix[n])} par an`);
-      q('#mois').textContent = `soit ${eur(app.prix[n] / 12)} par mois`;
-      el.querySelectorAll('.crans button').forEach((x, i) => x.setAttribute('aria-pressed', i === n));
-      if (!d) anime(q('.bille svg'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
-      q('#puis').textContent = `Puis ${eur(app.prix[n])} par an. Annulable à tout moment.`;
-      humeur(d);
+      q('#par').textContent = par;
+      q('#mois').textContent = m ? `soit ${eur(p * 12)} par an` : `soit ${eur(p / 12)} par mois`;
+      q('#puis').textContent = `Puis ${eur(p)} ${par}. Annulable à tout moment.`;
+      c.setAttribute('aria-valuetext', `${eur(app.prix[rep.prix])} par an`);
+      el.querySelectorAll('.crans button').forEach((x, i) => x.setAttribute('aria-pressed', i === rep.prix));
+    };
+    const rythme = (m) => {
+      if (m === rep.mois) return;
+      rep.mois = m;
+      app.vibre('doux');
+      affiche();
+      humeur();
+    };
+    const paie = (n) => {
+      if (n === rep.prix) return;
+      const plus = n > rep.prix;
+      rep.prix = n;
+      app.vibre('doux');
+      if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
+      anime(q('.bille svg'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
+      affiche();
+      humeur();
     };
     c.value = rep.prix;
     c.oninput = () => {
@@ -1185,10 +1206,15 @@ def('prix', 'Le prix choisi', {
         lache();
       };
     });
-    paie(rep.prix, true);
+    el.querySelectorAll('.rythme button').forEach((x, i) => {
+      x.onclick = () => rythme(i === 1);
+    });
+    q('.fixe').onclick = () => rythme(false);
+    affiche(true);
+    humeur(true);
     anime(q('.feuille'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7, 0.15);
     titre(q('h1'), 0.5);
-    el.querySelectorAll('.montant,.regle,.crans,.inclus,#ok').forEach((x, i) => monte(x, 0.5 + i * 0.07));
+    el.querySelectorAll('.rythme,.montant,.zone,.inclus,#ok').forEach((x, i) => monte(x, 0.5 + i * 0.07));
     anime(
       q('.amis'),
       [
@@ -1200,7 +1226,7 @@ def('prix', 'Le prix choisi', {
       'cubic-bezier(.3,1.3,.5,1)',
     );
     chaque((dt) => {
-      place = lerp(place, tenu ?? rep.prix, 1 - Math.exp(-dt * 14));
+      place = lerp(place, rep.mois ? max / 2 : (tenu ?? rep.prix), 1 - Math.exp(-dt * 14));
       const u = place / max,
         l = rail.offsetWidth - 52;
       bille.style.transform = `translateX(${u * l}px)`;
@@ -1209,7 +1235,7 @@ def('prix', 'Le prix choisi', {
     const b = q('#ok');
     b.onclick = async () => {
       b.disabled = true;
-      const paye = await app.acheter(app.prix[rep.prix]).catch(() => false);
+      const paye = await app.acheter(rep.mois ? app.mensuel : app.prix[rep.prix], rep.mois ? 'mois' : 'an').catch(() => false);
       b.disabled = false;
       if (!paye) return;
       app.vibre('succes');
@@ -1469,6 +1495,7 @@ export async function demarre(hote, options) {
   await (pret ||= prepare());
   if (moi !== tour) return;
   rep.prix = app.prix.indexOf(app.prixConseille);
+  rep.mois = false;
   M.etat.scene = null;
   el?.remove();
   el = null;

@@ -652,6 +652,69 @@
 #accueil3d.paywall #jauge {
   visibility: hidden;
 }
+#accueil3d .duo.rythme {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  width: 232px;
+  height: 44px;
+  margin: 10px auto 0;
+  background: #f3ebde;
+}
+#accueil3d .duo.rythme button {
+  font-size: 15px;
+  color: #6a6472;
+}
+#accueil3d .duo.rythme button[aria-pressed='true'] {
+  color: var(--ink);
+}
+#accueil3d .duo.rythme i {
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  box-shadow: 0 2px 7px rgba(74, 53, 34, 0.16);
+}
+#accueil3d .mois .duo.rythme i {
+  transform: translateX(100%);
+}
+#accueil3d .zone {
+  position: relative;
+}
+#accueil3d .annee,
+#accueil3d .fixe {
+  transition:
+    opacity 0.3s,
+    transform 0.4s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+#accueil3d .mois .annee {
+  opacity: 0;
+  transform: translateX(-24px);
+}
+#accueil3d .fixe {
+  position: absolute;
+  inset: 0 0 12px;
+  border-radius: 22px;
+  background: #f3ebde;
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateX(24px);
+}
+#accueil3d .fixe b {
+  display: block;
+  font-weight: 900;
+  color: #2f6b45;
+}
+#accueil3d .mois .fixe {
+  opacity: 1;
+  transform: none;
+}
+#accueil3d section:not(.mois) .fixe {
+  pointer-events: none;
+}
 @container (max-height: 700px) {
   #accueil3d #dit {
     margin: 2px 0 0;
@@ -702,5 +765,9 @@
     top: calc(var(--haut) + 48px);
     padding: 6px 16px 7px;
     font-size: 13px;
+  }
+  #accueil3d .duo.rythme {
+    height: 40px;
+    margin-top: 6px;
   }
 }

@@ -2,9 +2,10 @@ import { useAuth } from './auth';
 import { dayKey } from './habits';
 import { createStore } from './store';
 
-/** Prix par an au choix, mêmes fonctions pour tous. Proposition pas encore validée par Hugo : tout se change ici. */
+/** Prix par an au choix, mêmes fonctions pour tous. Validés par Hugo, comme le prix au mois. */
 export const PRICES = [19.99, 29.99, 39.99];
 export const SUGGESTED_PRICE = 29.99;
+export const MONTHLY_PRICE = 6.99;
 const FREE_MIXES_PER_DAY = 1;
 
 /**

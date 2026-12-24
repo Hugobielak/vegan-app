@@ -5,10 +5,10 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Sheet } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
-import { buyPremium, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
+import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
-import type { Depart, Lien, Vibration } from './scenes';
+import type { Depart, Lien, Periode, Vibration } from './scenes';
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
 /** Si la 3D n'est toujours pas là après ce délai, on propose d'entrer sans elle. */
@@ -27,6 +27,7 @@ export function Parcours({ depart, onFin }: Props) {
   const [ready, setReady] = useState(false);
   const [late, setLate] = useState(false);
   const [price, setPrice] = useState<number | null>(null);
+  const [period, setPeriod] = useState<Periode>('an');
   const [link, setLink] = useState<Lien | null>(null);
   const answer = useRef<((paid: boolean) => void) | null>(null);
 
@@ -57,10 +58,12 @@ export function Parcours({ depart, onFin }: Props) {
         marges={{ haut: insets.top, bas: insets.bottom }}
         prix={PRICES}
         prixConseille={SUGGESTED_PRICE}
+        mensuel={MONTHLY_PRICE}
         pret={async () => setReady(true)}
         vibre={vibre}
-        acheter={(chosen) => new Promise<boolean>((resolve) => {
+        acheter={(chosen, periode) => new Promise<boolean>((resolve) => {
           answer.current = resolve;
+          setPeriod(periode);
           setPrice(chosen);
         })}
         loi={async (lien) => setLink(lien)}
@@ -79,7 +82,7 @@ export function Parcours({ depart, onFin }: Props) {
       <Sheet visible={price !== null} onClose={() => close(false)} label="Achat simulé">
         <AppText variant="title" accessibilityRole="header">Achat simulé</AppText>
         <AppText style={{ marginTop: 8, color: colors.muted }}>
-          {`Version de test\u00A0: tu ne paies rien. Dans la vraie app, le téléphone demanderait ici de confirmer 7 jours gratuits, puis ${euros(price ?? SUGGESTED_PRICE)} par an.`}
+          {`Version de test\u00A0: tu ne paies rien. Dans la vraie app, le téléphone demanderait ici de confirmer 7 jours gratuits, puis ${euros(price ?? SUGGESTED_PRICE)} par ${period}.`}
         </AppText>
         <View style={{ gap: 10, marginTop: 24 }}>
           <Button label="Simuler l’achat" onPress={() => close(true)} />
