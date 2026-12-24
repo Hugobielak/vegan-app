@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight, Check, ChevronLeft, PencilLine, Play, RefreshCw, ShoppingCart, Timer } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
+import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
-  Extrapolation, FadeIn, FadeInDown, FadeOut, FadeOutDown, interpolate, interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
+  Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
 } from 'react-native-reanimated';
-import { Appear, AppText, Button, Card, Chip, IconButton, PressableScale } from '@/components/ui';
+import { Appear, AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
+import { Object3D } from '@/components/Object3D';
+import { PhotoShade } from '@/components/PhotoShade';
 import { HeartButton } from '@/components/recettes/HeartButton';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Stepper } from '@/components/recettes/Stepper';
@@ -18,7 +22,7 @@ import { haptics } from '@/lib/haptics';
 import { formatAmount, scale, type Ingredient } from '@/lib/quantities';
 import { duration, euros, findRecipe, inPantry, isStaple, timesCooked, togglePantry, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
-import { colors, fonts, radius, shadow, springs } from '@/theme/theme';
+import { colors, fonts, shadow, springs } from '@/theme/theme';
 
 export default function RecettePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,8 +46,10 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/carnet
 function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cooked: number }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  // La photo laisse toujours voir le titre ; sans photo, l'en-tête reste discret.
-  const HERO = Math.round(recipe.photo ? Math.min(380, height * 0.45) : 230);
+  const focused = useIsFocused();
+  const HERO = Math.round(Math.min(600, height * (recipe.photo ? 0.64 : 0.52)));
+  // Sans photo, le fond est beige : le titre s'écrit en encre, sans dégradé.
+  const onHero = recipe.photo ? colors.white : colors.ink;
   const { profile } = useAuth();
   const courses = useCourses();
   const pantry = usePantry();
@@ -66,18 +72,12 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   const toSync = states.filter((s) => s.state !== 'a-jour').map((s) => s.i);
   const vegan = !recipe.ingredients.some((i) => veganSwap(i.name));
 
-  useEffect(() => {
-    if (added === null) return;
-    const id = setTimeout(() => setAdded(null), 2600);
-    return () => clearTimeout(id);
-  }, [added]);
-
   const cart = !recipe.ingredients.length || !missing.length
-    ? { label: 'Tu as tout', icon: Check, disabled: true, onPress: undefined }
+    ? { label: 'Tu as tout', disabled: true, onPress: undefined }
     : !toSync.length
-      ? { label: 'Voir ma liste', icon: ArrowRight, disabled: false, onPress: () => router.navigate('/courses') }
+      ? { label: 'Voir ma liste', disabled: false, onPress: () => router.navigate('/courses') }
       : {
-          label: toAdd ? (width < 360 ? `Courses + ${toAdd}` : `+ ${toAdd} aux courses`) : 'Mettre à jour', icon: toAdd ? ShoppingCart : RefreshCw, disabled: false,
+          label: toAdd ? (width < 360 ? `Courses + ${toAdd}` : `+ ${toAdd} aux courses`) : 'Mettre à jour', disabled: false,
           onPress: () => {
             addFromRecipe(recipe.id, toSync);
             haptics.success();
@@ -99,92 +99,87 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       { scale: interpolate(y.get(), [-HERO, 0], [2, 1], Extrapolation.CLAMP) },
     ],
   }));
-  const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [HERO - 130, HERO - 70], [0, 1], Extrapolation.CLAMP) }));
+  const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [HERO - 130, HERO - 80], [0, 1], Extrapolation.CLAMP) }));
+  // L'heure et la batterie restent lisibles : blanches sur la photo, noires ensuite.
+  const [past, setPast] = useState(false);
+  useAnimatedReaction(() => y.get() > HERO - 100, (now_, before) => {
+    if (now_ !== before) scheduleOnRN(setPast, now_);
+  });
 
+  const kind = [
+    recipe.ingredients.length ? (!vegan ? 'À véganiser' : recipe.source === 'catalogue' ? '100 % vegan' : 'Rien d’animal repéré') : null,
+    cooked ? `cuisinée ${cooked}\u00A0fois` : null,
+  ].filter(Boolean).join('  ·  ');
   const stats = [
-    recipe.minutes ? { value: duration(recipe.minutes), label: 'Temps' } : null,
-    recipe.price !== null ? { value: euros(recipe.price * servings), label: 'Coût estimé' } : null,
-    recipe.protein !== null ? { value: `${recipe.protein}\u00A0g`, label: 'Protéines / pers.' } : null,
+    recipe.minutes ? { value: duration(recipe.minutes), label: 'en tout' } : null,
+    recipe.price !== null ? { value: euros(recipe.price * servings), label: `pour ${servings}, estimé` } : null,
+    recipe.protein !== null ? { value: `${recipe.protein}\u00A0g`, label: 'de protéines' } : null,
   ].filter((s) => s !== null);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <View style={{ height: HERO, overflow: 'visible' }}>
-          <Animated.View style={[{ width, height: HERO }, photo]}>
-            <Animated.View entering={FadeIn.duration(300)} style={{ flex: 1 }}>
-              <RecipePhoto recipe={recipe} iconSize={76} style={{ flex: 1 }} />
-            </Animated.View>
+      {focused ? <StatusBar style={past || !recipe.photo ? 'dark' : 'light'} /> : null}
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 126 }}>
+        <View style={{ height: HERO }}>
+          <Animated.View entering={FadeIn.duration(300)} style={[{ width, height: HERO }, photo]}>
+            <RecipePhoto recipe={recipe} iconSize={Math.min(width * 0.6, HERO * 0.48)} style={{ flex: 1, paddingBottom: recipe.photo ? 0 : HERO * 0.3 }} />
+            {recipe.photo ? <PhotoShade from={0.42} /> : null}
           </Animated.View>
+          <Appear style={{ position: 'absolute', left: 22, right: 22, bottom: 58, gap: 7 }}>
+            {kind ? <AppText variant="label" style={{ color: onHero, opacity: 0.86 }}>{kind}</AppText> : null}
+            <AppText variant="display" accessibilityRole="header" numberOfLines={5} style={{ color: onHero, fontSize: recipe.title.length > 44 ? 32 : 40, lineHeight: recipe.title.length > 44 ? 35 : 42, letterSpacing: -1.6 }}>{recipe.title}</AppText>
+          </Appear>
         </View>
 
-        <View style={{ marginTop: -34, paddingTop: 22, paddingHorizontal: 20, gap: 18, backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }}>
-          <Appear style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-              {!recipe.ingredients.length ? null : <Chip label={!vegan ? 'À véganiser' : recipe.source === 'catalogue' ? '100 % vegan' : 'Rien d’animal repéré'} tone={vegan ? 'matcha' : 'rose'} />}
-              {stats.length === 1 && recipe.minutes ? <Chip label={duration(recipe.minutes)} tone="butter" /> : null}
-              {recipe.tags.includes('budget') ? <Chip label="Petit budget" tone="butter" /> : null}
-              {recipe.tags.includes('proteine') ? <Chip label="Protéinée" tone="lav" /> : null}
-              {cooked ? <Chip label={`Cuisinée ${cooked}\u00A0fois`} tone="surface" /> : null}
-            </View>
-            <AppText variant="title" accessibilityRole="header">{recipe.title}</AppText>
-            {recipe.pitch ? <AppText variant="caption" style={{ fontSize: 15, lineHeight: 21 }}>{recipe.pitch}</AppText> : null}
+        <View style={{ marginTop: -34, paddingTop: 28, paddingHorizontal: 22, gap: 34, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34 }}>
+          <Appear index={1} style={{ gap: 22 }}>
+            {recipe.pitch ? <AppText style={{ fontSize: 18, lineHeight: 26 }}>{recipe.pitch}</AppText> : null}
+            {stats.length ? (
+              <View style={{ flexDirection: 'row' }}>
+                {stats.map((s, i) => (
+                  <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
+                    <Animated.View key={s.value} entering={FadeIn.duration(240)}>
+                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9 }}>{s.value}</AppText>
+                    </Animated.View>
+                    <AppText variant="caption" numberOfLines={1}>{s.label}</AppText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
           </Appear>
 
-          {stats.length > 1 ? (
-            <Appear index={1} style={{ flexDirection: 'row', gap: 9 }}>
-              {stats.map((s) => (
-                <Card key={s.label} accessible style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 13, borderRadius: 22 }}>
-                  <Animated.View key={s.value} entering={FadeIn.duration(220)}>
-                    <AppText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.black, fontSize: 18, lineHeight: 24 }}>{s.value}</AppText>
-                  </Animated.View>
-                  <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12 }}>{s.label}</AppText>
-                </Card>
+          {ingredients.length ? (
+            <Appear index={2}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
+                  <AppText variant="caption">Pour {servings} portion{servings > 1 ? 's' : ''}{'\n'}Coche ce que tu as</AppText>
+                </View>
+                <Stepper value={servings} onChange={setServings} label="Portions" max={24} valueWidth={40} />
+              </View>
+              {ingredients.map((i, k) => (
+                <IngredientRow key={`${i.name}-${k}`} ingredient={i} first={k === 0} index={k} owned={owned(i)} listed={!owned(i) && recipeItemState(courses, recipe.id, i) === 'a-jour'}
+                  onToggle={() => (isStaple(i) ? togglePantry(i.name) : setHave((h) => (h.includes(i.name) ? h.filter((n) => n !== i.name) : [...h, i.name])))} />
               ))}
             </Appear>
           ) : null}
 
-          <Appear index={2}>
-            <Card tone="lav" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderRadius: 24 }}>
-              <AppText variant="label" style={{ flex: 1, fontSize: 16 }}>Portions</AppText>
-              <Stepper value={servings} onChange={setServings} label="Portions" max={24} />
-            </Card>
-          </Appear>
-
-          {ingredients.length ? (
-            <Appear index={3} style={{ gap: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                <AppText variant="h2" accessibilityRole="header">Ingrédients</AppText>
-                <AppText variant="caption">Coche ce que tu as</AppText>
-              </View>
-              <Card style={{ padding: 0 }}>
-                {ingredients.map((i, k) => (
-                  <IngredientRow key={`${i.name}-${k}`} ingredient={i} first={k === 0} index={k} owned={owned(i)} listed={!owned(i) && recipeItemState(courses, recipe.id, i) === 'a-jour'}
-                    onToggle={() => (isStaple(i) ? togglePantry(i.name) : setHave((h) => (h.includes(i.name) ? h.filter((n) => n !== i.name) : [...h, i.name])))} />
-                ))}
-              </Card>
-            </Appear>
-          ) : null}
-
           {recipe.steps.length ? (
-            <Appear index={4} style={{ gap: 10 }}>
-              <AppText variant="h2" accessibilityRole="header">Préparation</AppText>
+            <Appear index={3}>
+              <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8, marginBottom: 4 }}>Préparation</AppText>
               {recipe.steps.map((s, k) => (
-                <PressableScale key={k} accessibilityLabel={`Étape ${k + 1}. ${s.text}`} accessibilityHint="Ouvre le mode cuisine à cette étape" onPress={() => cook(k)} scaleTo={0.98}>
-                  <Card style={{ flexDirection: 'row', gap: 14, borderRadius: 24 }}>
-                    <View style={{ width: 32, height: 32, borderRadius: 12, backgroundColor: colors.butter, alignItems: 'center', justifyContent: 'center' }}>
-                      <AppText style={{ fontFamily: fonts.black, color: colors.butterInk }}>{k + 1}</AppText>
-                    </View>
-                    <View style={{ flex: 1, gap: 8, paddingTop: 5 }}>
-                      <AppText>{s.text}</AppText>
-                      {s.seconds ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                          <Timer size={15} color={colors.green} strokeWidth={2.5} />
-                          <AppText variant="label" style={{ fontSize: 13, color: colors.green }}>{clock(s.seconds)}</AppText>
-                        </View>
-                      ) : null}
-                    </View>
-                  </Card>
+                <PressableScale key={k} accessibilityLabel={`Étape ${k + 1}. ${s.text}`} accessibilityHint="Ouvre le mode cuisine à cette étape" onPress={() => cook(k)} scaleTo={0.985}
+                  style={{ flexDirection: 'row', gap: 14, paddingVertical: 18, borderTopWidth: k ? 1 : 0, borderColor: colors.hairline }}>
+                  <AppText style={{ fontFamily: fonts.black, fontSize: 32, lineHeight: 34, letterSpacing: -1.2, minWidth: 30, color: colors.green }}>{k + 1}</AppText>
+                  <View style={{ flex: 1, gap: 7, paddingTop: 5 }}>
+                    <AppText style={{ fontSize: 16.5, lineHeight: 24 }}>{s.text}</AppText>
+                    {s.seconds ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Timer size={15} color={colors.muted} strokeWidth={2.5} />
+                        <AppText variant="label" style={{ color: colors.muted }}>{s.seconds % 60 ? clock(s.seconds) : duration(s.seconds / 60)}</AppText>
+                      </View>
+                    ) : null}
+                  </View>
                 </PressableScale>
               ))}
             </Appear>
@@ -192,7 +187,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
         </View>
       </Animated.ScrollView>
 
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64, paddingTop: insets.top, paddingHorizontal: 76, backgroundColor: colors.surface, justifyContent: 'center' }, shadow, bar]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64, paddingTop: insets.top, paddingHorizontal: 76, backgroundColor: colors.bg, borderBottomWidth: 1, borderColor: colors.hairline, justifyContent: 'center' }, bar]}>
         <AppText variant="label" numberOfLines={1} importantForAccessibility="no" style={{ textAlign: 'center', fontSize: 16 }}>{recipe.title}</AppText>
       </Animated.View>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -202,20 +197,22 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
           : <HeartButton id={recipe.id} title={recipe.title} saved={saved} />}
       </View>
 
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-        {added !== null ? (
-          <Animated.View entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(180)} accessibilityLiveRegion="polite" style={{ alignItems: 'center', marginBottom: 10 }}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.matcha, borderRadius: radius.pill, paddingLeft: 10, paddingRight: 18, height: 54 }, shadow]}>
-              <Brocco mood="joy" size={38} label="" />
-              <AppText variant="label" style={{ color: colors.green }}>{added > 1 ? `${added} ingrédients rangés par rayon` : 'C’est dans ta liste'}</AppText>
-            </View>
-          </Animated.View>
-        ) : null}
-        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 4, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
-          <Button key={cart.label} variant="secondary" label={cart.label} icon={cart.icon} disabled={cart.disabled} onPress={cart.onPress} haptic={false} style={{ flex: 1.3, paddingHorizontal: 8 }} />
-          {recipe.steps.length ? <Button label={resumable && resumable.step > 0 ? 'Reprendre' : 'Cuisiner'} icon={Play} onPress={() => cook()} style={{ flex: 1, paddingHorizontal: 10 }} /> : null}
-        </View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 4, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
+        {recipe.ingredients.length ? <Button variant="secondary" label={cart.label} disabled={cart.disabled} onPress={cart.onPress} haptic={false} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
+        {recipe.steps.length ? <Button label={resumable && resumable.step > 0 ? 'Reprendre' : 'Cuisiner'} onPress={() => cook()} style={[{ flex: 1, paddingHorizontal: 8 }, shadow]} /> : null}
       </View>
+
+      <Sheet visible={added !== null} onClose={() => setAdded(null)} label="Ajouté aux courses">
+        <View style={{ alignItems: 'center' }}>
+          <View style={{ marginTop: -104 }}><Object3D name="courses" size={188} /></View>
+          <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{'C’est noté\u00A0!'}</AppText>
+          <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added} ingrédients sont rangés par rayon dans ta liste.`}</AppText>
+          <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 26 }}>
+            <Button label="Voir ma liste" onPress={() => { setAdded(null); router.navigate('/courses'); }} />
+            <Button variant="secondary" label="Rester sur la recette" onPress={() => setAdded(null)} />
+          </View>
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -241,20 +238,20 @@ function IngredientRow({ ingredient, first, index, owned, listed, onToggle }: { 
         pop.set(withSequence(withTiming(0.78, { duration: 80 }), withSpring(1, springs.pop)));
         onToggle();
       }}
-      style={{ minHeight: 54, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 13, borderTopWidth: first ? 0 : 1, borderColor: colors.line }}>
-      <Animated.View style={[{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, box]}>
+      style={{ minHeight: 58, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: first ? 0 : 1, borderColor: colors.hairline }}>
+      <Animated.View style={[{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, box]}>
         <Animated.View style={tick}><Check size={15} color={colors.white} strokeWidth={3.6} /></Animated.View>
       </Animated.View>
       <Animated.View style={[{ flex: 1 }, text]}>
-        <AppText variant="label" style={{ fontSize: 15.5, lineHeight: 21 }}>{ingredient.name}</AppText>
+        <AppText variant="label" style={{ fontSize: 16.5, lineHeight: 22 }}>{ingredient.name}</AppText>
         {owned && isStaple(ingredient) ? <Animated.View entering={FadeIn}><AppText variant="caption" style={{ fontSize: 12 }}>Toujours dans ton placard</AppText></Animated.View> : null}
       </Animated.View>
       {listed ? (
-        <Animated.View entering={ZoomIn.delay(index * 45).springify().damping(12)} exiting={FadeOut.duration(120)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.matcha, alignItems: 'center', justifyContent: 'center' }}>
-          <ShoppingCart size={13} color={colors.green} strokeWidth={2.8} />
+        <Animated.View entering={ZoomIn.delay(index * 40).duration(260)} exiting={FadeOut.duration(120)}>
+          <ShoppingCart size={17} color={colors.green} strokeWidth={2.6} />
         </Animated.View>
       ) : null}
-      {amount ? <Animated.View key={amount} entering={FadeIn.duration(260)}><AppText variant="caption" style={{ fontSize: 14 }}>{amount}</AppText></Animated.View> : null}
+      {amount ? <Animated.View key={amount} entering={FadeIn.duration(260)}><AppText variant="label" style={{ fontSize: 15.5, color: colors.muted }}>{amount}</AppText></Animated.View> : null}
     </Pressable>
   );
 }

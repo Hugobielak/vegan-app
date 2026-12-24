@@ -1,18 +1,22 @@
-import { useDeferredValue, useRef, useState, type ComponentRef } from 'react';
-import { TextInput, View } from 'react-native';
+import { useDeferredValue, useState } from 'react';
+import { View } from 'react-native';
 import { router } from 'expo-router';
-import { ChevronRight, Play, Plus, Search, X } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown, FadeInUp, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { Appear, AppText, Button, Card, IconButton, PressableScale, Screen, TextField } from '@/components/ui';
+import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
+import { Object3D } from '@/components/Object3D';
+import { PhotoShade } from '@/components/PhotoShade';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Filter, type Recipe } from '@/lib/recipes';
-import { colors, radius, shadow } from '@/theme/theme';
+import { colors, lift, radius } from '@/theme/theme';
 
-const layout = LinearTransition.springify().damping(22).stiffness(220);
+const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
+/** Hauteurs des photos, colonne par colonne : la grille respire au lieu de former un damier. */
+const RATIOS = [[0.8, 1, 0.9], [1, 0.82, 0.94]];
 
 const EMPTY: Partial<Record<Filter, { title: string; text: string }>> = {
   gardees: { title: 'Rien de gardé pour l’instant', text: 'Touche le cœur d’une recette pour la retrouver ici.' },
@@ -21,49 +25,43 @@ const EMPTY: Partial<Record<Filter, { title: string; text: string }>> = {
 
 function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
   return (
-    <Animated.View entering={FadeInDown.springify().damping(17)} exiting={FadeOut.duration(150)} layout={layout}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, backgroundColor: colors.ink }, shadow]}>
-        <PressableScale accessibilityLabel={`Reprendre ${recipe.title}`} onPress={() => router.push({ pathname: '/cuisine/[id]', params: { id: recipe.id } })}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
-          <RecipePhoto recipe={recipe} iconSize={24} style={{ width: 52, height: 52, borderRadius: 17 }} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="caption" style={{ color: colors.laser }}>En cours, étape {Math.min(step + 1, recipe.steps.length)} sur {recipe.steps.length}</AppText>
-            <AppText variant="label" numberOfLines={1} style={{ color: colors.white, fontSize: 15.5 }}>{recipe.title}</AppText>
-          </View>
-          <Play size={20} color={colors.white} fill={colors.white} />
-        </PressableScale>
-        <PressableScale accessibilityLabel="Arrêter cette recette" onPress={stopCooking} style={{ width: 46, height: 60, alignItems: 'center', justifyContent: 'center' }}>
-          <X size={18} color={colors.faint} strokeWidth={2.6} />
-        </PressableScale>
-      </View>
+    <Animated.View entering={FadeInDown.duration(380)} exiting={FadeOut.duration(150)} layout={layout} style={[{ flexDirection: 'row', alignItems: 'center', height: 84, borderRadius: 30, backgroundColor: colors.ink }, lift]}>
+      <PressableScale accessibilityLabel={`Reprendre ${recipe.title}`} onPress={() => router.push({ pathname: '/cuisine/[id]', params: { id: recipe.id } })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 10 }}>
+        <RecipePhoto recipe={recipe} iconSize={56} style={{ width: 64, height: 64, borderRadius: 22 }} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="h2" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, color: colors.white }}>{recipe.title}</AppText>
+          <AppText variant="caption" style={{ color: colors.white, opacity: 0.66 }}>Étape {Math.min(step + 1, recipe.steps.length)} sur {recipe.steps.length}</AppText>
+        </View>
+        <Play size={20} color={colors.white} fill={colors.white} />
+      </PressableScale>
+      <PressableScale accessibilityLabel="Arrêter cette recette" onPress={stopCooking} style={{ width: 52, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+        <X size={18} color={colors.white} opacity={0.5} strokeWidth={2.6} />
+      </PressableScale>
     </Animated.View>
   );
 }
 
-/** Pile de photos du jour : elle ouvre les idées à balayer. */
+/** Le moment fort de l'écran : la première idée du jour en grand, les suivantes dépassent derrière. */
 function Ideas({ ideas }: { ideas: Recipe[] }) {
   return (
-    <PressableScale accessibilityLabel="Voir les idées du jour" onPress={() => router.push('/idees')} scaleTo={0.98}
-      style={{ backgroundColor: colors.lav, borderRadius: radius.xl, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <AppText variant="h2" style={{ fontSize: 20, lineHeight: 26 }}>{'On mange quoi\u00A0?'}</AppText>
-        <AppText variant="caption" style={{ color: colors.lavInk }}>{ideas.length} idées du jour à garder ou à passer.</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
-          <AppText variant="label" style={{ color: colors.lavInk }}>Choisir</AppText>
-          <ChevronRight size={16} color={colors.lavInk} strokeWidth={2.8} />
+    <PressableScale accessibilityLabel="Voir les idées du jour" onPress={() => router.push('/idees')} scaleTo={0.98} style={{ height: 306 }}>
+      {ideas.slice(1, 3).reverse().map((r, i) => (
+        <RecipePhoto key={r.id} recipe={r} style={{ position: 'absolute', left: i ? 13 : 28, right: i ? 13 : 28, bottom: i ? 11 : 0, height: 120, borderRadius: radius.xl, opacity: i ? 0.8 : 0.5 }} />
+      ))}
+      <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 22, borderRadius: radius.xl, backgroundColor: colors.photoShade }, lift]}>
+        <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
+          <RecipePhoto recipe={ideas[0]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <PhotoShade from={0.25} />
+          <View style={{ position: 'absolute', left: 22, right: 18, bottom: 20, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
+            <View style={{ flex: 1, gap: 3 }}>
+              <AppText variant="title" style={{ fontSize: 29, lineHeight: 33, letterSpacing: -1, color: colors.white }}>{'On mange quoi\u00A0?'}</AppText>
+              <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{ideas.length} idées pour aujourd’hui</AppText>
+            </View>
+            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowRight size={23} color={colors.ink} strokeWidth={2.6} />
+            </View>
+          </View>
         </View>
-      </View>
-      <View style={{ width: 124, height: 122 }}>
-        {ideas.slice(0, 3).reverse().map((r, i, all) => {
-          const k = all.length - 1 - i;
-          return (
-            <Animated.View key={r.id} entering={FadeInUp.delay(260 + i * 110).springify().damping(14)} style={{ position: 'absolute', top: 6 + k * 4, right: 2 + k * 19 }}>
-              <View style={[{ borderRadius: 24, borderWidth: 4, borderColor: colors.white, transform: [{ rotate: `${6 - k * 9}deg` }, { scale: 1 - k * 0.07 }] }, shadow]}>
-                <RecipePhoto recipe={r} style={{ width: 84, height: 98, borderRadius: 20 }} />
-              </View>
-            </Animated.View>
-          );
-        })}
       </View>
     </PressableScale>
   );
@@ -73,9 +71,7 @@ export default function Carnet() {
   const carnet = useCarnet();
   const cooking = useCooking();
   const [filter, setFilter] = useState<Filter>('tout');
-  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [today] = useState(() => new Date());
 
   const deferred = useDeferredValue(query);
@@ -85,55 +81,64 @@ export default function Carnet() {
   const empty = !deferred ? EMPTY[filter] : undefined;
   const columns = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)];
   const add = () => router.push('/recette/nouvelle');
+  const saved = carnet.saved.length + carnet.mine.length;
 
   return (
-    <Screen>
-      <Appear style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <AppText variant="title" accessibilityRole="header" style={{ flex: 1, fontSize: 30, lineHeight: 38 }}>Mon carnet</AppText>
-        <IconButton icon={searching ? X : Search} label={searching ? 'Fermer la recherche' : 'Chercher une recette'}
-          onPress={() => {
-            setQuery('');
-            setSearching(!searching);
-          }} />
-        <IconButton icon={Plus} label="Ajouter une recette" bg={colors.ink} color={colors.white} onPress={add} />
+    <Screen style={{ gap: 26 }}>
+      <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: 150 }}>
+        <View style={{ flex: 1, paddingBottom: 14, zIndex: 1 }}>
+          <AppText variant="display" accessibilityRole="header">{'Mon\ncarnet'}</AppText>
+          <AppText style={{ color: colors.muted, marginTop: 4 }}>{saved ? `${saved} recette${saved > 1 ? 's' : ''} à toi` : 'Garde ce que tu aimes'}</AppText>
+        </View>
+        <View style={{ marginRight: -22, marginTop: -14, marginLeft: -40 }}><Object3D name="cuisine" size={188} /></View>
       </Appear>
 
-      {searching ? (
-        <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOut.duration(120)}>
-          <TextField ref={input} autoFocus value={query} onChangeText={setQuery} placeholder="Un plat, ou ce qu’il te reste au frigo" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false} />
-        </Animated.View>
-      ) : null}
+      <Appear index={1} style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <TextField value={query} onChangeText={setQuery} placeholder="Un plat, un ingrédient" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false}
+            style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: query ? 50 : 18 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Search size={20} color={colors.muted} strokeWidth={2.5} /></View>
+          {query ? (
+            <PressableScale accessibilityLabel="Effacer la recherche" onPress={() => setQuery('')} style={{ position: 'absolute', right: 4, top: 8, width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+              <X size={18} color={colors.muted} strokeWidth={2.6} />
+            </PressableScale>
+          ) : null}
+        </View>
+        <PressableScale accessibilityLabel="Ajouter une recette" onPress={add} scaleTo={0.92} style={{ width: 62, height: 62, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Plus size={25} color={colors.white} strokeWidth={2.6} />
+        </PressableScale>
+      </Appear>
 
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
-      {!searching && ideas.length > 2 ? (
-        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={1}><Ideas ideas={ideas} /></Appear></Animated.View>
+      {!query && ideas.length > 2 ? (
+        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} /></Appear></Animated.View>
       ) : null}
 
-      <Animated.View layout={layout}><Appear index={2}><FilterBar value={filter} onChange={setFilter} /></Appear></Animated.View>
+      <Animated.View layout={layout}><Appear index={3}><FilterBar value={filter} onChange={setFilter} /></Appear></Animated.View>
 
       {list.length ? (
-        <Animated.View layout={layout} style={{ flexDirection: 'row', gap: 14 }}>
+        <Animated.View layout={layout} style={{ flexDirection: 'row', gap: 16 }}>
           {columns.map((column, c) => (
-            <View key={c} style={{ flex: 1, gap: 20 }}>
+            <View key={c} style={{ flex: 1, gap: 28 }}>
               {column.map((r, i) => (
-                <Animated.View key={r.id} layout={layout} entering={FadeInDown.delay(Math.min(i * 2 + c, 7) * 45).duration(320)} exiting={FadeOut.duration(110)}>
-                  <RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} />
+                <Animated.View key={r.id} layout={layout} entering={FadeInDown.delay(Math.min(i * 2 + c, 7) * 45).duration(380)} exiting={FadeOut.duration(110)}>
+                  <RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} ratio={RATIOS[c][i % 3]} />
                 </Animated.View>
               ))}
             </View>
           ))}
         </Animated.View>
       ) : (
-        <Animated.View key={filter} entering={FadeIn.duration(240)}>
-          <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
-            <Brocco mood={empty ? 'wave' : 'wow'} size={92} label="" playful />
-            <AppText variant="h2" style={{ fontSize: 19, textAlign: 'center' }}>{empty?.title ?? 'Aucune recette trouvée'}</AppText>
-            <AppText variant="caption" style={{ textAlign: 'center' }}>{empty?.text ?? 'Essaie avec un seul ingrédient, ou enlève le filtre.'}</AppText>
-            {filter === 'miennes' ? <Button label="Ajouter une recette" icon={Plus} onPress={add} style={{ marginTop: 8 }} /> : null}
-          </Card>
+        <Animated.View key={filter} entering={FadeIn.duration(300)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Brocco mood={empty ? 'wave' : 'wow'} size={104} label="" playful />
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText variant="h2" style={{ fontSize: 23, lineHeight: 28, letterSpacing: -0.7 }}>{empty?.title ?? 'Aucune recette trouvée'}</AppText>
+            <AppText style={{ color: colors.muted }}>{empty?.text ?? 'Essaie avec un seul ingrédient, ou reviens sur « Tout ».'}</AppText>
+          </View>
         </Animated.View>
       )}
+      {!list.length && filter === 'miennes' && !deferred ? <Button label="Ajouter une recette" onPress={add} /> : null}
     </Screen>
   );
 }
