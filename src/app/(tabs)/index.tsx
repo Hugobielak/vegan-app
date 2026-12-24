@@ -1,58 +1,123 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Link2, ScanBarcode, ShoppingCart, type LucideIcon } from 'lucide-react-native';
-import { AppText, Card, Chip, Screen } from '@/components/ui';
+import { Check, Link2, ScanBarcode, ShoppingCart, type LucideIcon } from 'lucide-react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
+import { Appear, AppText, Button, Card, Chip, PressableScale, Screen } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { colors, radius, tones, type Tone } from '@/theme/theme';
+import { ScanRow } from '@/components/ScanRow';
+import { useAuth } from '@/lib/auth';
+import { remaining, useCourses } from '@/lib/courses';
+import { uniqueByProduct, useScans, weekOf } from '@/lib/scans';
+import { colors, fonts, radius, shadow, tones, type Tone } from '@/theme/theme';
+
+const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 
 function QuickAction({ label, sub, icon: Icon, tone, href }: { label: string; sub: string; icon: LucideIcon; tone: Tone; href: '/scan' | '/carnet' | '/courses' }) {
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate(href)}
-      style={({ pressed }) => ({ flex: 1, minHeight: 104, padding: 12, borderRadius: 24, gap: 10, backgroundColor: tones[tone].bg, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={20} color={tones[tone].fg} strokeWidth={2.2} />
+    <PressableScale onPress={() => router.navigate(href)} style={{ flex: 1, minHeight: 116, padding: 13, borderRadius: 26, justifyContent: 'space-between', backgroundColor: tones[tone].bg }}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.veil, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={21} color={tones[tone].fg} strokeWidth={2.3} />
       </View>
       <View>
-        <AppText variant="label" style={{ fontSize: 14.5 }}>{label}</AppText>
-        <AppText variant="caption" style={{ fontSize: 11.5, color: tones[tone].fg }}>{sub}</AppText>
+        <AppText variant="label" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15 }}>{label}</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, color: tones[tone].fg }}>{sub}</AppText>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 export default function Home() {
-  const done = 3;
+  const { profile } = useAuth();
+  const scans = useScans();
+  const toBuy = remaining(useCourses());
+  const now = new Date();
+  const week = weekOf(scans, now);
+  const products = uniqueByProduct(week.flatMap((d) => d.scans));
+  const vegan = products.filter((s) => s.verdict === 'vegan').length;
+  const latest = uniqueByProduct(scans).slice(0, 3);
+  const name = profile?.first_name;
+  const hello = now.getHours() >= 18 || now.getHours() < 5 ? 'Bonsoir' : 'Bonjour';
+
   return (
     <Screen>
-      <View>
-        <AppText variant="caption" style={{ fontSize: 13 }}>Bonjour</AppText>
-        <AppText variant="title">Prêt à cuisiner&#160;?</AppText>
-      </View>
+      <Appear style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="caption">{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}</AppText>
+          <AppText variant="title" numberOfLines={1} style={{ fontSize: 30, lineHeight: 38 }}>{name ? `${hello} ${name}` : `${hello}\u00A0!`}</AppText>
+        </View>
+        <PressableScale accessibilityLabel="Ouvrir mon profil" onPress={() => router.navigate('/profil')}
+          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.lav, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText style={{ fontFamily: fonts.black, fontSize: 18, lineHeight: 24, color: colors.lavInk }}>{(name ?? 'B').charAt(0).toUpperCase()}</AppText>
+        </PressableScale>
+      </Appear>
 
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 10 }}>
-        <Brocco mood="happy" size={66} label="Brocco" />
-        <View style={{ flex: 1, gap: 8 }}>
-          <AppText variant="label" style={{ fontSize: 14.5, lineHeight: 20 }}>Déjà 3 repas vegan cette semaine. Encore 2 et on bat ton record&#160;!</AppText>
-          <View style={{ flexDirection: 'row', gap: 5 }}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <View key={i} style={{ flex: 1, height: 7, borderRadius: 4, backgroundColor: i < done ? colors.green : colors.line }} />
+      <Appear index={1}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.xl, paddingVertical: 18 }}>
+          <Brocco mood={products.length ? 'happy' : 'wave'} size={84} label="Brocco" playful />
+          <View style={{ flex: 1, gap: 12 }}>
+            <AppText variant="label" style={{ fontSize: 15.5, lineHeight: 21 }}>
+              {products.length === 0
+                ? 'Moi, c’est Brocco. Scanne un produit, je te dis s’il est vegan\u00A0!'
+                : `${plural(products.length, 'produit vérifié', 'produits vérifiés')} cette semaine, dont ${vegan === 0 ? 'aucun' : vegan} vegan.`}
+            </AppText>
+            <View accessible accessibilityLabel={`Scans actifs ${plural(week.filter((d) => d.scans.length).length, 'jour')} cette semaine`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              {week.map((d, i) => (
+                <View key={i} style={{ alignItems: 'center', gap: 4 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.line, borderWidth: d.today ? 2 : 0, borderColor: colors.green }}>
+                    {d.scans.length ? (
+                      <Animated.View entering={ZoomIn.delay(420 + i * 60).springify()} style={{ position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' }}>
+                        <Check size={13} color={colors.white} strokeWidth={3.4} />
+                      </Animated.View>
+                    ) : null}
+                  </View>
+                  <AppText maxFontSizeMultiplier={1} style={{ fontSize: 11, lineHeight: 14, fontFamily: d.today ? fonts.black : fonts.bold, color: d.today ? colors.green : colors.muted }}>{d.letter}</AppText>
+                </View>
+              ))}
+            </View>
+          </View>
+        </Card>
+      </Appear>
+
+      <Appear index={2} style={{ flexDirection: 'row', gap: 10 }}>
+        <QuickAction label="Scanner" sub="Vegan ou pas" icon={ScanBarcode} tone="butter" href="/scan" />
+        <QuickAction label="Courses" sub={toBuy ? plural(toBuy, 'article') : 'Ta liste'} icon={ShoppingCart} tone="matcha" href="/courses" />
+        <QuickAction label="Importer" sub="Bientôt" icon={Link2} tone="lav" href="/carnet" />
+      </Appear>
+
+      <Appear index={3} style={{ gap: 12 }}>
+        <AppText variant="h2">Derniers scans</AppText>
+        {latest.length ? (
+          <Card style={{ padding: 0, paddingVertical: 5 }}>
+            {latest.map((s, i) => (
+              <View key={s.id} style={i ? { borderTopWidth: 1, borderColor: colors.line } : undefined}>
+                <ScanRow scan={s} />
+              </View>
             ))}
+          </Card>
+        ) : (
+          <Card style={{ gap: 14 }}>
+            <AppText variant="caption" style={{ fontSize: 14, lineHeight: 20 }}>Prends un paquet dans ton placard et vise le code-barres. La réponse arrive en deux secondes.</AppText>
+            <Button label="Faire mon premier scan" icon={ScanBarcode} onPress={() => router.navigate('/scan')} />
+          </Card>
+        )}
+      </Appear>
+
+      <Appear index={4} style={{ gap: 12 }}>
+        <AppText variant="h2">Bientôt en cuisine</AppText>
+        <View style={[{ borderRadius: radius.xl, backgroundColor: colors.surface }, shadow]}>
+          <View style={{ height: 268, borderRadius: radius.xl, overflow: 'hidden' }}>
+            <Image source={require('../../../assets/images/plats/bowl.jpg')} style={{ flex: 1 }} contentFit="cover" transition={250} accessibilityLabel="Un bowl de légumes, pois chiches et avocat" />
+            <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, borderRadius: radius.lg, backgroundColor: colors.bar, padding: 16, gap: 6 }}>
+              <Chip label="En préparation" tone="butter" />
+              <AppText variant="h2" style={{ fontSize: 18, lineHeight: 24 }}>Des recettes vegan pas chères</AppText>
+              <AppText variant="caption">Prix par personne, protéines et liste de courses.</AppText>
+            </View>
           </View>
         </View>
-      </Card>
-
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <QuickAction label="Scanner" sub="Vegan ou pas" icon={ScanBarcode} tone="butter" href="/scan" />
-        <QuickAction label="Importer" sub="Lien d'un site" icon={Link2} tone="lav" href="/carnet" />
-        <QuickAction label="Courses" sub="Ta liste" icon={ShoppingCart} tone="matcha" href="/courses" />
-      </View>
-
-      <AppText variant="h2">Ce soir</AppText>
-      <Card style={{ gap: 8, borderRadius: radius.xl }}>
-        <Chip label="15 min · 2,20 € / pers." tone="butter" />
-        <AppText variant="h2" style={{ fontSize: 18 }}>Buddha bowl pois chiches et avocat</AppText>
-        <AppText variant="caption">Les recettes arrivent à l’étape 3.</AppText>
-      </Card>
+      </Appear>
     </Screen>
   );
 }

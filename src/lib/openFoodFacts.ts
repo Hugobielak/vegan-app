@@ -3,6 +3,7 @@
  * API : https://openfoodfacts.github.io/openfoodfacts-server/api/
  */
 import type { ScanVerdict } from './database.types';
+import { readLocal, writeLocal } from './storage';
 
 const API = 'https://world.openfoodfacts.org/api/v2/product';
 const FIELDS = [
@@ -49,15 +50,56 @@ export function isValidBarcode(code: string) {
   return (10 - (sum % 10)) % 10 === check;
 }
 
+const TIMEOUT_MS = 12_000;
+const CACHE_KEY = 'produits.v1';
+const CACHE_MAX = 40;
+const CACHE_FRESH_MS = 24 * 3600 * 1000;
+type CachedProduct = { ean: string; at: number; product: OffProduct };
+
+let cache: CachedProduct[] | null = null;
+const products = () => (cache ??= readLocal<CachedProduct[]>(CACHE_KEY, []));
+
+/** Produit déjà consulté sur ce téléphone (affichage immédiat, vignettes de l'historique). */
+export function cachedProduct(ean: string) {
+  return products().find((c) => c.ean === ean)?.product ?? null;
+}
+
+async function requestProduct(ean: string, signal?: AbortSignal): Promise<OffProduct | null> {
+  // Sans limite de temps, un réseau très lent laisserait l'écran de chargement affiché sans fin.
+  const ctrl = new AbortController();
+  const abort = () => ctrl.abort();
+  const timer = setTimeout(abort, TIMEOUT_MS);
+  signal?.addEventListener('abort', abort);
+  try {
+    const res = await fetch(`${API}/${encodeURIComponent(ean)}?fields=${FIELDS}&lc=fr`, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'VeganApp/1.0 (application mobile)' },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Open Food Facts : ${res.status}`);
+    const json = (await res.json()) as { status?: number; product?: OffProduct };
+    return json.status === 1 && json.product ? json.product : null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}
+
+/** Fiche produit : copie du jour si on l'a, sinon le réseau, sinon la dernière copie connue. */
 export async function fetchProduct(ean: string, signal?: AbortSignal): Promise<OffProduct | null> {
-  const res = await fetch(`${API}/${encodeURIComponent(ean)}?fields=${FIELDS}&lc=fr`, {
-    signal,
-    headers: { 'User-Agent': 'VeganApp/1.0 (application mobile)' },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Open Food Facts : ${res.status}`);
-  const json = (await res.json()) as { status?: number; product?: OffProduct };
-  return json.status === 1 && json.product ? json.product : null;
+  const known = products().find((c) => c.ean === ean);
+  if (known && Date.now() - known.at < CACHE_FRESH_MS) return known.product;
+  try {
+    const product = await requestProduct(ean, signal);
+    if (product) {
+      cache = [{ ean, at: Date.now(), product }, ...products().filter((c) => c.ean !== ean)].slice(0, CACHE_MAX);
+      writeLocal(CACHE_KEY, cache);
+    }
+    return product;
+  } catch (e) {
+    if (known && !signal?.aborted) return known.product;
+    throw e;
+  }
 }
 
 export function productName(p: OffProduct) {
@@ -95,8 +137,10 @@ export function analyzeVegan(p: OffProduct): VeganAnalysis {
 
   let verdict: ScanVerdict;
   if (culprits.length > 0 || tags.includes('en:non-vegan')) {
-    const vegetarian = culprits.every((c) => c.status === 'vegetarien') && !tags.includes('en:non-vegetarian');
-    verdict = vegetarian || labels.includes('en:vegetarian') ? 'vegetarien' : 'non_vegan';
+    // « Végétarien » seulement si une information le prouve : sans ingrédient identifié, on reste sur « pas vegan ».
+    const proven = labels.includes('en:vegetarian') || tags.includes('en:vegetarian') || (culprits.length > 0 && culprits.every((c) => c.status === 'vegetarien'));
+    const contradicted = tags.includes('en:non-vegetarian') || culprits.some((c) => c.status === 'non');
+    verdict = proven && !contradicted ? 'vegetarien' : 'non_vegan';
   } else if (certified || tags.includes('en:vegan')) {
     verdict = 'vegan';
   } else {

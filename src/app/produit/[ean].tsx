@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Info, RefreshCw, ScanBarcode, TriangleAlert } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, IconButton } from '@/components/ui';
+import { Check, ChevronLeft, Info, RefreshCw, ScanBarcode, ShoppingCart, TriangleAlert } from 'lucide-react-native';
+import { Appear, AppText, Button, Card, Chip, IconButton } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
-import { colors, radius, tones, type Tone } from '@/theme/theme';
+import { Confetti } from '@/components/Confetti';
+import { colors, radius, springs, tones, type Tone } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
+import { addItem, hasItem, useCourses } from '@/lib/courses';
+import { haptics } from '@/lib/haptics';
 import { analyzeVegan, fetchProduct, productName, type IngredientStatus, type OffProduct, type VeganAnalysis } from '@/lib/openFoodFacts';
 import { recordScan, VERDICT_TONE } from '@/lib/scans';
 import type { ScanVerdict } from '@/lib/database.types';
@@ -29,7 +33,8 @@ const INGREDIENT_TONE: Record<IngredientStatus, Tone> = { ok: 'surface', doute: 
 
 function subtitle(a: VeganAnalysis) {
   const n = a.ingredients.length;
-  if (a.verdict === 'vegan') return a.certified ? 'Porte un label vegan' : `Vérifié sur ${n} ingrédient${n > 1 ? 's' : ''}`;
+  if (a.verdict === 'vegan') return a.certified || n === 0 ? (a.certified ? 'Porte un label vegan' : 'D’après Open Food Facts') : `Vérifié sur ${n} ingrédient${n > 1 ? 's' : ''}`;
+  if (a.verdict !== 'inconnu' && a.culprits.length === 0) return 'D’après Open Food Facts';
   if (a.verdict === 'inconnu') return a.uncertain ? 'Pas assez d’infos sur ce produit' : 'Certains ingrédients peuvent être d’origine animale';
   return `${a.culprits.length || 1} ingrédient${a.culprits.length > 1 ? 's' : ''} d’origine animale`;
 }
@@ -42,6 +47,7 @@ export default function Produit() {
   const [attempt, setAttempt] = useState(0);
   const recorded = useRef(false);
   const userId = session?.user.id;
+  const courses = useCourses();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -50,6 +56,8 @@ export default function Produit() {
         if (!product) return setState({ kind: 'missing' });
         const analysis = analyzeVegan(product);
         setState({ kind: 'ok', product, analysis });
+        if (analysis.verdict === 'vegan') haptics.success();
+        else haptics.warning();
         if (nouveau === '1' && userId && !recorded.current) {
           recorded.current = true;
           recordScan(userId, ean, productName(product), analysis.verdict);
@@ -67,7 +75,8 @@ export default function Produit() {
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingHorizontal: 20 }}>
         <IconButton icon={ChevronLeft} label="Retour" onPress={back} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 60 }}>
-          <Brocco mood={state.kind === 'loading' ? 'happy' : 'wow'} size={120} label="" />
+          <Brocco mood={state.kind === 'loading' ? 'happy' : 'wow'} size={140} label="" playful />
+          {state.kind === 'loading' ? <LoadingDots /> : null}
           <AppText variant="h2" style={{ textAlign: 'center' }}>
             {state.kind === 'loading' ? 'On vérifie les ingrédients…' : state.kind === 'missing' ? 'Produit introuvable' : 'Pas de connexion'}
           </AppText>
@@ -88,31 +97,45 @@ export default function Produit() {
   }
 
   const { product, analysis } = state;
+  const vegan = analysis.verdict === 'vegan';
+  const name = productName(product);
+  const listed = hasItem(courses, name);
   const meta = [product.brands?.split(',')[0]?.trim(), product.quantity].filter(Boolean).join(' · ');
   const image = product.image_front_small_url || product.image_front_url;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32, gap: 14 }}>
-      <View style={{ backgroundColor: tones[tone].bg, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 56,
+      <View style={{ backgroundColor: tones[tone].bg, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 62, overflow: 'hidden',
         borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, alignItems: 'center', gap: 4 }}>
-        <View style={{ alignSelf: 'stretch' }}>
+        <View style={{ position: 'absolute', width: 340, height: 340, borderRadius: 170, top: insets.top - 6, backgroundColor: colors.veilSoft }} />
+        <View style={{ position: 'absolute', width: 230, height: 230, borderRadius: 115, top: insets.top + 49, backgroundColor: colors.veilSoft }} />
+        <View style={{ alignSelf: 'stretch', zIndex: 1 }}>
           <IconButton icon={ChevronLeft} label="Retour" onPress={back} />
         </View>
-        <Brocco mood={MOOD[analysis.verdict]} size={130} label="" />
-        <AppText variant="title" style={{ color: tones[tone].fg, fontSize: 30, textAlign: 'center' }}>{TITLE[analysis.verdict]}</AppText>
-        <AppText variant="label" style={{ color: tones[tone].fg, opacity: 0.85 }}>{subtitle(analysis)}</AppText>
+        <Reveal shake={analysis.verdict === 'non_vegan'}>
+          <Brocco mood={MOOD[analysis.verdict]} size={150} label="" playful />
+        </Reveal>
+        <Animated.View entering={FadeInDown.delay(160).springify().damping(13)} accessibilityLiveRegion="polite">
+          <AppText variant="title" accessibilityRole="header" style={{ color: tones[tone].fg, fontSize: 32, lineHeight: 40, textAlign: 'center' }}>{TITLE[analysis.verdict]}</AppText>
+        </Animated.View>
+        <Animated.View entering={FadeIn.delay(300)}>
+          <AppText variant="label" style={{ color: tones[tone].fg, fontSize: 14.5, textAlign: 'center' }}>{subtitle(analysis)}</AppText>
+        </Animated.View>
+        {vegan ? <Confetti delay={180} /> : null}
       </View>
 
       <View style={{ paddingHorizontal: 20, gap: 14, marginTop: -40 }}>
+        <Appear index={3}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.butter, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            {image ? <Image source={image} style={{ width: 64, height: 64 }} contentFit="cover" /> : <ScanBarcode size={26} color={colors.butterInk} />}
+          <View style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: image ? colors.bg : colors.butter, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            {image ? <Image source={image} style={{ width: 64, height: 64 }} contentFit="contain" transition={250} /> : <ScanBarcode size={26} color={colors.butterInk} />}
           </View>
           <View style={{ flex: 1, gap: 3 }}>
-            <AppText variant="label" style={{ fontSize: 17 }} numberOfLines={2}>{productName(product)}</AppText>
+            <AppText variant="label" style={{ fontSize: 17 }} numberOfLines={2}>{name}</AppText>
             {meta ? <AppText variant="caption">{meta}</AppText> : null}
           </View>
         </Card>
+        </Appear>
 
         {analysis.culprits.length > 0 ? (
           <Card tone="rose" style={{ flexDirection: 'row', gap: 10 }}>
@@ -132,6 +155,7 @@ export default function Produit() {
           </Card>
         ) : null}
 
+        <Appear index={5}>
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <AppText variant="h2" style={{ fontSize: 18 }}>Ingrédients</AppText>
@@ -140,9 +164,9 @@ export default function Produit() {
           {analysis.ingredients.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {analysis.ingredients.map((i, k) => (
-                <View key={`${i.name}-${k}`} style={i.status === 'ok' ? { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill } : undefined}>
+                <Animated.View key={`${i.name}-${k}`} entering={ZoomIn.delay(380 + Math.min(k, 14) * 35).duration(220)} style={i.status === 'ok' ? { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill } : undefined}>
                   <Chip label={i.name} tone={INGREDIENT_TONE[i.status]} />
-                </View>
+                </Animated.View>
               ))}
             </View>
           ) : (
@@ -151,12 +175,47 @@ export default function Produit() {
             </AppText>
           )}
         </Card>
+        </Appear>
 
-        <Button label="Scanner un autre produit" icon={ScanBarcode} onPress={back} />
+        <Appear index={6} style={{ gap: 10 }}>
+          <Button label="Scanner un autre produit" icon={ScanBarcode} onPress={back} />
+          <Button label={listed ? 'Dans ta liste de courses' : 'Ajouter aux courses'} icon={listed ? Check : ShoppingCart} variant="secondary" disabled={listed} onPress={() => addItem(name)} />
+        </Appear>
         <AppText variant="caption" style={{ textAlign: 'center', fontSize: 11 }}>
           Données Open Food Facts (licence ODbL). Vérifie toujours l’emballage en cas d’allergie.
         </AppText>
       </View>
     </ScrollView>
+  );
+}
+
+/** Arrivée de Brocco : il surgit, et secoue la tête si le produit n'est pas vegan. */
+function Reveal({ shake, children }: { shake: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(reduced ? 1 : 0.4);
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    scale.set(withSpring(1, springs.pop));
+    if (shake) turn.set(withDelay(380, withSequence(withTiming(-7, { duration: 90 }), withRepeat(withTiming(7, { duration: 130 }), 4, true), withTiming(0, { duration: 90 }))));
+  }, [reduced, scale, shake, turn]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }, { rotate: `${turn.get()}deg` }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+function Dot({ delay }: { delay: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withDelay(delay, withRepeat(withTiming(1, { duration: 420, easing: Easing.inOut(Easing.quad) }), -1, true)));
+  }, [delay, t]);
+  const style = useAnimatedStyle(() => ({ opacity: 0.35 + t.get() * 0.65, transform: [{ translateY: -t.get() * 7 }] }));
+  return <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }, style]} />;
+}
+
+function LoadingDots() {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 8 }}>
+      {[0, 140, 280].map((d) => <Dot key={d} delay={d} />)}
+    </View>
   );
 }

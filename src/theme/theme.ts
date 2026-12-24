@@ -17,9 +17,15 @@ export const colors = {
   // Écran caméra
   camera: '#16131C',
   scrim: 'rgba(22, 19, 28, 0.55)',
+  shade: 'rgba(22, 19, 28, 0.32)',
   glass: 'rgba(255, 255, 255, 0.18)',
   laser: '#B7E07A',
   white: '#FFFFFF',
+  // Voiles posés sur les pastels et sur les photos
+  veil: 'rgba(255, 255, 255, 0.72)',
+  veilSoft: 'rgba(255, 255, 255, 0.34)',
+  bar: 'rgba(255, 255, 255, 0.97)',
+  clear: 'transparent',
 } as const;
 
 export const fonts = {
@@ -38,6 +44,13 @@ export const shadow = {
   shadowRadius: 18,
   shadowOffset: { width: 0, height: 8 },
   elevation: 3,
+} as const;
+
+/** Ressorts communs : une seule « main » pour toute l'app. */
+export const springs = {
+  press: { damping: 18, stiffness: 420, mass: 0.6 },
+  soft: { damping: 17, stiffness: 190, mass: 0.8 },
+  pop: { damping: 10, stiffness: 190, mass: 0.7 },
 } as const;
 
 export type Tone = 'butter' | 'matcha' | 'lav' | 'rose' | 'surface';

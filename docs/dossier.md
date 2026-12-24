@@ -25,6 +25,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 | --- | --- |
 | App | Expo SDK 58, TypeScript, Expo Router (routes dans `src/app/`) |
 | Style | Nunito 600 à 900, thème dans `src/theme/theme.ts` |
+| Animations | Reanimated (ressorts communs dans `theme.ts`, `Appear`, `PressableScale`, `Confetti`), vibrations dans `src/lib/haptics.ts` |
 | Icônes | lucide-react-native |
 | Scan | expo-camera + API Open Food Facts (attribution ODbL) |
 | Backend | Supabase (Postgres, Auth Apple/Google/e-mail, Storage, Edge Functions) |
@@ -50,7 +51,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 
 1. Socle et design system (fait).
 2. Supabase, comptes et migrations (fait : `supabase/migrations`, entrée sans compte (connexion anonyme), e-mail facultatif pour la newsletter, profil. Mise en route : `docs/supabase.md`).
-3. Recettes, menu de la semaine, courses.
+3. Recettes, menu de la semaine, courses. Fait : liste de courses manuelle, rangée par rayon et gardée sur le téléphone (`src/lib/courses.ts`). À faire : recettes, menu, synchronisation avec `shopping_items`.
 4. Scan vegan (fait : caméra, analyse Open Food Facts dans `src/lib/openFoodFacts.ts`, fiche produit, historique, 10 scans par jour).
 5. Carnet : ajout manuel et import par lien.
 6. Onboarding, paywall, publication.
