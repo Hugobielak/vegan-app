@@ -32,3 +32,9 @@ Code : `src/lib/verdict.ts` (règles), appelé par `src/lib/openFoodFacts.ts`. L
 Un nom illisible n’est jamais affiché, mais il compte : sans preuve du contraire, le produit reste « à vérifier ». Un ingrédient animal a toujours un nom visible.
 Ce qui suit « peut contenir » ou « may contain » ne compte pas dans le verdict ; ce qui précède, si.
 Mesure du 24 décembre 2026 sur 949 fiches : 113 avaient au moins un texte bizarre, il en reste 18, toutes avec un nom un peu long.
+
+## Ingrédient que la base ne reconnaît pas
+
+Un ingrédient inconnu ne passe que si tous ses mots sont dans `src/data/plantWords.ts`. « Jus de moules » ou « huile de foie de morue » ne passent donc plus grâce à « jus » ou « huile ».
+Quand la base a découpé la liste dans une autre langue, on lit aussi l’étiquette française. Un ingrédient animal vu dans l’une des deux listes suffit pour dire non.
+Sur les 949 fiches : « à vérifier » passe de 113 à 101, et une sauce au parmesan classée vegan à tort est corrigée.

@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ArrowRight, ChevronRight, Clock, Flame, User } from 'lucide-react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInUp, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear, AppText, Button, PressableScale, ProgressBar } from '@/components/ui';
+import { Appear, AppText, Button, Headline, PressableScale, ProgressBar } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { DailyQuiz } from '@/components/DailyQuiz';
@@ -60,8 +60,7 @@ export default function Home() {
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 28 }}>
           <Scene name={evening ? 'soir' : 'jour'} scroll={scroll}>
             <Animated.View entering={FadeInUp.duration(500)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 80 }}>
-              <AppText variant="label" style={{ opacity: 0.72 }}>{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}</AppText>
-              <AppText variant="display" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header" style={{ marginTop: 4 }}>{evening ? 'Bonsoir' : 'Bonjour'}{name ? `\n${name}` : ''}</AppText>
+              <Headline over={`${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`} lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} />
             </Animated.View>
             <PressableScale accessibilityLabel="Mon profil et mes médailles" hitSlop={8} scaleTo={0.9} onPress={() => router.navigate('/profil')}
               style={[{ position: 'absolute', top: insets.top + 14, right: 20, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, shadow]}>
