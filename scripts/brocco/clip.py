@@ -32,11 +32,33 @@ def gaps(im,x):
         if m.sum()<10: continue
         ring=nd.binary_dilation(m,iterations=6)&~nd.binary_dilation(m,iterations=2)
         (keep if black[sl][ring].mean()>.08 else kill)[sl]|=m
+    # trous restés dans l'opacité : le blanc de l'œil, même teinté, touche toujours du noir
+    hl,hn=nd.label(x[...,3]<.5); out=set(np.unique(np.r_[hl[0],hl[-1],hl[:,0],hl[:,-1]])); near=nd.binary_dilation(black,iterations=6)
+    for k in range(1,hn+1):
+        if k not in out:
+            m=hl==k
+            if (near&nd.binary_dilation(m,iterations=2)).sum()>40: keep|=m
     if kill.any(): x[...,3]*=1-cv2.GaussianBlur(nd.binary_dilation(kill,iterations=3).astype(np.float32),(0,0),1.1)
     if keep.any(): k=nd.binary_dilation(keep,iterations=6); x[k,:3]=f[k]; x[k,3]=1
     return x
+POT=None
+def pot(im,x):
+    """La marmite ne bouge pas et sa couleur lavande est proche du blanc : son contour vient de l'image médiane de la vidéo."""
+    global POT
+    if POT is None:
+        m=np.median(np.stack([rd(i) for i in range(0,144,6)]),0).astype(np.uint8); m=cv2.resize(m,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC).astype(np.float32)/255
+        on=(m[...,0]-m[...,1]>.035)&(m[...,2]-m[...,1]>.01); on[:int(on.shape[0]*.672)]=False; on=nd.binary_opening(on,iterations=2)
+        lab,n=nd.label(on); on=lab==1+np.argmax(nd.sum(on,lab,range(1,n+1))); P=np.zeros(on.shape,np.float32)
+        for y in np.where(on.any(1))[0]: q=np.where(on[y])[0]; P[y,q[0]:q[-1]+1]=1
+        # le bord du fond, caché par la main, est rendu par l'enveloppe convexe de la cuve (sans les poignées)
+        c=np.where(P[int(P.shape[0]*.8)])[0]; B=P.copy(); B[:,:c[0]+4]=0; B[:,c[-1]-3:]=0; hull=cv2.convexHull(np.argwhere(B>0)[:,::-1].astype(np.int32)); cv2.fillConvexPoly(P,hull,1)
+        POT=cv2.GaussianBlur(cv2.GaussianBlur(P,(0,0),4).__gt__(.5).astype(np.float32),(0,0),1.1)
+    f=im.astype(np.float32)/255; a=np.maximum(x[...,3],POT); inside=POT>.97; x[inside,:3]=f[inside]
+    edge=(POT>.02)&~inside; idx=nd.distance_transform_edt(~nd.binary_erosion(inside,iterations=2),return_distances=False,return_indices=True); x[edge,:3]=f[idx[0],idx[1]][edge]
+    low=np.arange(a.shape[0])>a.shape[0]*.70; a[low]=POT[low]; x[...,3]=a; return x
 def one(a):
     i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=gaps(im,matte(im))
+    if name=='marmite': x=pot(im,x)
     if geo is None: return x
     cx,by,sc,h=geo; M=np.float32([[sc,0,W/2-cx*sc],[0,sc,h-H+H*225/240-by*sc]])
     y=unpre(cv2.warpAffine(cv2.GaussianBlur(premul(x),(0,0),.55),M,(W,h),flags=cv2.INTER_LINEAR)); return cv2.cvtColor((y*255).round().astype(np.uint8),cv2.COLOR_BGRA2RGBA)

@@ -31,3 +31,7 @@ export function useBadges() {
   });
 }
 export type BadgeState = ReturnType<typeof useBadges>[number];
+
+/** La dernière médaille ouverte ; le même jour, la plus difficile. */
+export const lastWon = (won: Record<string, string>): MedalId | undefined =>
+  BADGES.filter((b) => won[b.id]).reduce<Badge | undefined>((a, b) => (!a || won[b.id] >= won[a.id] ? b : a), undefined)?.id;

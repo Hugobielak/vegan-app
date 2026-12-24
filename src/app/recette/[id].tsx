@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
-  Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
+  Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
 } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
@@ -48,6 +48,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
+  const reduced = useReducedMotion();
   const HERO = Math.round(Math.min(600, height * (recipe.photo ? 0.64 : 0.52)));
   // Sans photo, le fond est beige : le titre s'écrit en encre, sans dégradé.
   const onHero = recipe.photo ? colors.white : colors.ink;
@@ -92,11 +93,14 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   }
 
   const y = useSharedValue(0);
+  // La photo arrive un peu trop près, puis se pose.
+  const settle = useSharedValue(reduced ? 1 : 1.14);
+  useEffect(() => settle.set(withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) })), [settle]);
   const onScroll = useAnimatedScrollHandler((e) => y.set(e.contentOffset.y));
   const photo = useAnimatedStyle(() => ({
     transform: [
       { translateY: interpolate(y.get(), [-HERO, 0, HERO], [-HERO / 2, 0, HERO * 0.42]) },
-      { scale: interpolate(y.get(), [-HERO, 0], [2, 1], Extrapolation.CLAMP) },
+      { scale: interpolate(y.get(), [-HERO, 0], [2, 1], Extrapolation.CLAMP) * settle.get() },
     ],
   }));
   const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [HERO - 130, HERO - 80], [0, 1], Extrapolation.CLAMP) }));
@@ -121,8 +125,8 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       {focused ? <StatusBar style={past || !recipe.photo ? 'dark' : 'light'} /> : null}
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 126 }}>
         <View style={{ height: HERO }}>
-          <Animated.View entering={FadeIn.duration(300)} style={[{ width, height: HERO }, photo]}>
-            <RecipePhoto recipe={recipe} iconSize={Math.min(width * 0.6, HERO * 0.48)} style={{ flex: 1, paddingBottom: recipe.photo ? 0 : HERO * 0.3 }} />
+          <Animated.View style={[{ width, height: HERO }, photo]}>
+            <RecipePhoto instant recipe={recipe} iconSize={Math.min(width * 0.6, HERO * 0.48)} style={{ flex: 1, paddingBottom: recipe.photo ? 0 : HERO * 0.3 }} />
             {recipe.photo ? <PhotoShade from={0.42} /> : null}
           </Animated.View>
           <Appear style={{ position: 'absolute', left: 22, right: 22, bottom: 58, gap: 7 }}>
@@ -206,7 +210,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
         <View style={{ alignItems: 'center' }}>
           <View style={{ marginTop: -124 }}><BagDrop size={208} foods={foodsOf(added ?? [])} /></View>
           <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{'C’est noté\u00A0!'}</AppText>
-          <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added?.length === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added?.length} ingrédients sont rangés par rayon dans ta liste.`}</AppText>
+          <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added?.length === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added?.length} ingrédients, rangés par rayon.`}</AppText>
           <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 26 }}>
             <Button label="Voir ma liste" onPress={() => { setAdded(null); router.navigate('/courses'); }} />
             <Button variant="secondary" label="Rester sur la recette" onPress={() => setAdded(null)} />

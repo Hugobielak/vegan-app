@@ -24,9 +24,14 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Brocco animé
 
 - Une animation par humeur, 24 images par seconde, dans `assets/images/brocco/anim-*.webp`. `Brocco.tsx` choisit la bonne et ne la joue que si l'écran est visible.
-- Le salut, le repos et le saut de joie viennent de vidéos (`scripts/brocco/clip.py`). L'inquiet, la loupe et la toque sont animés à partir d'une image fixe (`scripts/brocco/pose.py`).
+- Le salut, le repos, le saut de joie, l'inquiet et la marmite viennent de vidéos (`scripts/brocco/clip.py`). La loupe et la toque sont animées à partir d'une image fixe (`scripts/brocco/pose.py`).
 - Toucher Brocco déclenche le saut de joie.
 
 ## Médailles
 
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+
+## Accueil
+
+- Trois choses, dans cet ordre : scanner, choisir quoi manger, le défi du jour en une ligne. Le reste (série, collection, derniers produits) vit dans le profil.
+- Le socle de gauche porte la dernière médaille gagnée. Le décor reste vide autour.
