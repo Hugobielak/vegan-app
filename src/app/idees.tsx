@@ -4,17 +4,20 @@ import { router } from 'expo-router';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Heart, X } from 'lucide-react-native';
-import Animated, { Extrapolation, FadeInDown, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Heart, Share2, X } from 'lucide-react-native';
+import Animated, { Easing, Extrapolation, FadeIn, FadeInDown, interpolate, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { PhotoShade } from '@/components/PhotoShade';
+import { CountUp } from '@/components/recettes/CountUp';
+import { MenuPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
 import { addFromRecipe } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import { scale } from '@/lib/quantities';
-import { duration, euros, ideasOfTheDay, inPantry, isStaple, keepRecipe, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { duration, euros, ideasOfTheDay, inPantry, isStaple, keepRecipe, menuPrice, servingsFor, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { colors, lift, shadow, springs } from '@/theme/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -29,6 +32,7 @@ export default function Idees() {
   const [at, setAt] = useState(0);
   const [kept, setKept] = useState<Recipe[]>([]);
   // Ordre donné par les boutons à la carte du dessus : elle part toute seule du bon côté.
+  const household = useAuth().profile?.household_size;
   const [order, setOrder] = useState<boolean | null>(null);
 
   function settle(keep: boolean) {
@@ -48,7 +52,7 @@ export default function Idees() {
       <View style={{ flex: 1, paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 12) + 10, paddingHorizontal: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={X} label="Fermer" onPress={close} />
-          <AppText variant="label" accessibilityRole="header" style={{ flex: 1, fontSize: 16 }}>{at < deck.length ? 'Les idées du jour' : ''}</AppText>
+          <AppText variant="label" accessibilityRole="header" style={{ flex: 1, fontSize: 16 }}>{at < deck.length ? 'Compose ton menu' : ''}</AppText>
           {at < deck.length ? <AppText variant="label" style={{ color: colors.muted }}>{at + 1} / {deck.length}</AppText> : null}
         </View>
 
@@ -59,9 +63,10 @@ export default function Idees() {
                 <SwipeCard key={r.id} recipe={r} depth={all.length - 1 - i} order={i === all.length - 1 ? order : null} width={width} onSettle={settle} />
               ))}
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <RoundButton icon={X} label="Passer" bg={colors.surface} fg={colors.ink} onPress={() => setOrder(false)} />
-              <RoundButton icon={Heart} label="Garder dans le carnet" bg={colors.ink} fg={colors.white} big onPress={() => setOrder(true)} />
+              <Tally recipes={kept} price={menuPrice(kept, household)} />
+              <RoundButton icon={Heart} label="Garder dans le menu" bg={colors.ink} fg={colors.white} big onPress={() => setOrder(true)} />
             </View>
           </>
         ) : <Bilan kept={kept} />}
@@ -83,14 +88,16 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const level = useSharedValue(depth);
+  // De 0 à 1 : la carte gardée rétrécit et file vers le menu, en bas de l'écran.
+  const join = useSharedValue(0);
+  const drop = useWindowDimensions().height * 0.42;
   useEffect(() => {
     level.set(withSpring(depth, springs.soft));
   }, [depth, level]);
   useEffect(() => {
     if (order === null) return;
-    x.set(withTiming((order ? 1 : -1) * width * 1.4, { duration: 340 }, (done) => {
-      if (done) scheduleOnRN(onSettle, order);
-    }));
+    if (order) join.set(withTiming(1, { duration: 420, easing: Easing.in(Easing.cubic) }, (done) => { if (done) scheduleOnRN(onSettle, true); }));
+    else x.set(withTiming(-width * 1.4, { duration: 340 }, (done) => { if (done) scheduleOnRN(onSettle, false); }));
     // L'ordre seul lance le départ : onSettle change à chaque rendu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);
@@ -112,9 +119,8 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
         y.set(withSpring(0, springs.soft));
         return;
       }
-      x.set(withTiming((keep ? 1 : -1) * width * 1.4, { duration: 220 }, (done) => {
-        if (done) scheduleOnRN(onSettle, keep);
-      }));
+      if (keep) join.set(withTiming(1, { duration: 380, easing: Easing.in(Easing.cubic) }, (done) => { if (done) scheduleOnRN(onSettle, true); }));
+      else x.set(withTiming(-width * 1.4, { duration: 220 }, (done) => { if (done) scheduleOnRN(onSettle, false); }));
     },
   });
 
@@ -124,15 +130,15 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   };
 
   const card = useAnimatedStyle(() => ({
-    opacity: interpolate(level.get(), [1, 2], [1, 0.6], Extrapolation.CLAMP),
+    opacity: interpolate(level.get(), [1, 2], [1, 0.6], Extrapolation.CLAMP) * interpolate(join.get(), [0.85, 1], [1, 0], Extrapolation.CLAMP),
     transform: [
-      { translateX: x.get() },
-      { translateY: y.get() + level.get() * 34 },
-      { rotate: `${(x.get() / width) * 13}deg` },
-      { scale: 1 - level.get() * 0.055 },
+      { translateX: x.get() * (1 - join.get()) },
+      { translateY: y.get() + level.get() * 34 + join.get() * drop },
+      { rotate: `${(x.get() / width) * 13 * (1 - join.get())}deg` },
+      { scale: (1 - level.get() * 0.055) * (1 - join.get() * 0.86) },
     ],
   }));
-  const yes = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [20, width * 0.25], [0, 1], Extrapolation.CLAMP) }));
+  const yes = useAnimatedStyle(() => ({ opacity: Math.max(join.get() > 0 ? 1 : 0, interpolate(x.get(), [20, width * 0.25], [0, 1], Extrapolation.CLAMP)) }));
   const no = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-width * 0.25, -20], [1, 0], Extrapolation.CLAMP) }));
 
   const facts = [recipe.minutes ? duration(recipe.minutes) : null, recipe.price !== null ? `${euros(recipe.price)} par personne` : null, recipe.protein !== null ? `${recipe.protein}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
@@ -157,6 +163,29 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   );
 }
 
+/** Le menu qui se compose : les dernières photos gardées, et le prix qui monte. */
+function Tally({ recipes, price }: { recipes: Recipe[]; price: number }) {
+  const n = recipes.length;
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (n) pop.set(withSequence(withTiming(1.14, { duration: 110 }), withSpring(1, springs.pop)));
+  }, [n, pop]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  if (!n) return <AppText variant="label" style={{ flex: 1, textAlign: 'center', color: colors.muted, paddingHorizontal: 10 }}>{'Garde ce qui\nte fait envie'}</AppText>;
+  return (
+    <Animated.View accessible accessibilityLabel={`${n} recette${n > 1 ? 's' : ''} au menu, ${euros(price)} en tout`} style={[{ flex: 1, alignItems: 'center', gap: 3 }, style]}>
+      <View style={{ flexDirection: 'row' }}>
+        {recipes.slice(-4).map((r, i) => (
+          <Animated.View key={r.id} entering={FadeIn.duration(160)} layout={LinearTransition} style={{ marginLeft: i ? -12 : 0, borderWidth: 2.5, borderColor: colors.bg, borderRadius: 14 }}>
+            <RecipePhoto recipe={r} style={{ width: 32, height: 32, borderRadius: 11 }} iconSize={28} />
+          </Animated.View>
+        ))}
+      </View>
+      <CountUp value={price} format={euros} variant="title" style={{ fontSize: 23, lineHeight: 28, letterSpacing: -0.8, fontVariant: ['tabular-nums'] }} />
+    </Animated.View>
+  );
+}
+
 const Stamp = ({ label, bg }: { label: string; bg: string }) => (
   <View style={{ height: 48, borderRadius: 24, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: bg }}>
     <AppText variant="h2" style={{ color: colors.white }}>{label}</AppText>
@@ -174,15 +203,17 @@ function Bilan({ kept }: { kept: Recipe[] }) {
 
   function shop() {
     kept.forEach((r) => {
-      const servings = profile && profile.household_size > 1 && !r.tags.includes('sucre') ? profile.household_size : r.servings;
+      const servings = servingsFor(r, profile?.household_size);
       addFromRecipe(r.id, r.ingredients.filter((i) => !(isStaple(i) && inPantry(pantry, i.name))).map((i) => scale(i, servings / r.servings)));
     });
     haptics.success();
     router.dismissTo('/courses');
   }
 
-  const facts = n ? 'Brocco peut tout mettre dans ta liste de courses. Il additionne les quantités.' : 'Demain, Brocco te propose d’autres idées.';
-  const area = Math.min(height * 0.38, 330);
+  const [sharing, setSharing] = useState(false);
+  const people = profile?.household_size ?? 0;
+  const facts = n ? `Prix estimé${people > 1 ? ` pour ${people} personnes` : ''}. Brocco additionne les quantités dans ta liste de courses.` : 'Demain, Brocco te propose d’autres idées.';
+  const area = Math.min(height - 480, 330);
   const print = Math.min(area * 0.62, 190);
   return (
     <View style={{ flex: 1, justifyContent: 'space-between', gap: 20 }}>
@@ -203,13 +234,20 @@ function Bilan({ kept }: { kept: Recipe[] }) {
         </View>
       ) : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Brocco mood="wave" size={190} label="" playful /></View>}
       <Animated.View entering={FadeInDown.delay(n ? 260 : 0).duration(450)} style={{ gap: 8 }}>
-        <AppText variant="display">{n ? `${n} recette${n > 1 ? 's' : ''}\ngardée${n > 1 ? 's' : ''}` : 'Rien ce soir\u00A0?'}</AppText>
+        <AppText variant="display">{n ? `${n} recette${n > 1 ? 's' : ''} pour` : 'Rien ce soir\u00A0?'}</AppText>
+        {n ? <CountUp value={menuPrice(kept, people)} format={euros} duration={1400} variant="display" style={{ marginTop: -12, fontSize: 62, lineHeight: 70, letterSpacing: -3, color: colors.green, fontVariant: ['tabular-nums'] }} /> : null}
         <AppText style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>{facts}</AppText>
         <View style={{ gap: 10, marginTop: 14 }}>
-          {n ? <Button label="Tout ajouter aux courses" onPress={shop} /> : null}
+          {n ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button label="Tout ajouter aux courses" onPress={shop} style={{ flex: 1, paddingHorizontal: 8 }} />
+              <Button variant="secondary" label="" icon={Share2} accessibilityLabel="Partager mon menu" onPress={() => setSharing(true)} style={{ width: 58, paddingHorizontal: 0, gap: 0 }} />
+            </View>
+          ) : null}
           <Button variant={n ? 'secondary' : 'primary'} label="Retour au carnet" onPress={close} />
         </View>
       </Animated.View>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton menu en affiche" poster={<MenuPoster recipes={kept} price={menuPrice(kept, people)} people={people} />} />
     </View>
   );
 }

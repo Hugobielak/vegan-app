@@ -1,23 +1,29 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, Pause, Play, Plus, RotateCcw, Timer as TimerIcon, X } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { ArrowLeft, Camera, Pause, Play, Plus, RotateCcw, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { PhotoShade } from '@/components/PhotoShade';
+import { Cocotte, COCOTTE_RATIO } from '@/components/recettes/Cocotte';
+import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
+import { DishPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { ShareSheet } from '@/components/ShareSheet';
 import { addMinute, clearTimer, clock, goToStep, markRung, pauseTimer, resumeTimer, secondsLeft, startTimer, stopCooking, useCooking, useNow, type Timer } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
+import { keepPhoto, photoSource } from '@/lib/photos';
 import { formatAmount, scale } from '@/lib/quantities';
-import { findRecipe, ingredientsOfStep, markCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
-import { colors, fonts, radius } from '@/theme/theme';
+import { findRecipe, ingredientsOfStep, markCooked, photographCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
+import { colors, fonts, radius, springs } from '@/theme/theme';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
 
@@ -28,7 +34,7 @@ export default function CuisinePage() {
   const [finished, setFinished] = useState(false);
   const recipe = findRecipe(carnet, id);
   if (!recipe) return <Redirect href="/carnet" />;
-  if (finished) return <Fini recipe={recipe} total={carnet.cooked.length} saved={carnet.saved.includes(recipe.id)} />;
+  if (finished) return <Fini recipe={recipe} total={carnet.cooked.length} shot={carnet.cooked.find((k) => k.id === recipe.id)?.photo ?? null} saved={carnet.saved.includes(recipe.id)} />;
   if (cooking?.recipeId !== id || !recipe.steps.length) return <Redirect href={{ pathname: '/recette/[id]', params: { id } }} />;
   return (
     <Cuisine recipe={recipe} servings={cooking.servings} step={Math.min(cooking.step, recipe.steps.length - 1)} timers={cooking.timers}
@@ -56,12 +62,28 @@ function Segment({ state }: { state: 'fait' | 'ici' | 'apres' }) {
 function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe; servings: number; step: number; timers: Timer[]; onFinish: () => void }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const now = useNow(timers.some((t) => t.endsAt !== null && !t.rung));
   const last = step === recipe.steps.length - 1;
   const ended = timers.find((t) => t.endsAt !== null && secondsLeft(t, now) === 0);
   const others = timers.filter((t) => t.step !== step && t !== ended);
+  const here = timers.find((t) => t.step === step);
+  const seconds = recipe.steps[step].seconds;
+
+  // Tout ce qui a été cité depuis la première étape est dans la cocotte.
+  const poured = recipe.steps.slice(0, step + 1).flatMap((s) => ingredientsOfStep(recipe, s.text)).filter((i, k, all) => all.findIndex((o) => o.name === i.name) === k);
+  const foods = foodsOf(poured);
+  const soup = poured.some((i) => i.unit === 'cl' || i.unit === 'l' || i.unit === 'ml');
+  const hop = useSharedValue(0);
+  const potWidth = Math.min(width - 24, height * 0.4, 400);
+  const touchPot = () => {
+    hop.set(withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withSpring(0, springs.pop)));
+    if (!seconds) return haptics.tap();
+    if (!here) startTimer(step, seconds);
+    else if (here.endsAt !== null) pauseTimer(step);
+    else resumeTimer(step);
+  };
 
   // Au premier affichage (et si l'écran change de taille), se placer sur l'étape en cours.
   const start = useRef(step);
@@ -111,10 +133,14 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
         }}>
         {recipe.steps.map((s, i) => (
           <View key={i} aria-hidden={i !== step} style={{ width }}>
-            <Page recipe={recipe} step={s} index={i} active={i === step} factor={servings / recipe.servings} timer={timers.find((t) => t.step === i)} now={now} />
+            <Page recipe={recipe} step={s} factor={servings / recipe.servings} />
           </View>
         ))}
       </ScrollView>
+
+      <PotTimer label={seconds ? null : 'Remuer la cocotte'} seconds={seconds} timer={here} now={now} step={step} width={potWidth} onPress={touchPot}>
+        <Cocotte width={potWidth} foods={foods} soup={soup} simmering={!!here && here.endsAt !== null} hop={hop} />
+      </PotTimer>
 
       {others.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 10 }}>
@@ -155,13 +181,12 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   );
 }
 
-function Page({ recipe, step, index, active, factor, timer, now }: { recipe: Recipe; step: Step; index: number; active: boolean; factor: number; timer: Timer | undefined; now: number }) {
-  const small = useWindowDimensions().height < 720;
+function Page({ recipe, step, factor }: { recipe: Recipe; step: Step; factor: number }) {
   const used = ingredientsOfStep(recipe, step.text);
-  // Lisible de loin quand c'est court, sans repousser le minuteur hors de l'écran quand c'est long.
+  // Lisible de loin quand c'est court, sans pousser les ingrédients hors de l'écran quand c'est long.
   const size = step.text.length > 190 ? 20 : step.text.length > 110 ? 24 : 29;
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingTop: 18, paddingBottom: 20, gap: 24 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: 20, gap: 20 }}>
       <AppText style={{ fontFamily: fonts.black, fontSize: size, lineHeight: Math.round(size * 1.27), letterSpacing: -size * 0.028 }}>{step.text}</AppText>
       {used.length ? (
         <View>
@@ -176,48 +201,37 @@ function Page({ recipe, step, index, active, factor, timer, now }: { recipe: Rec
           })}
         </View>
       ) : null}
-      {step.seconds ? <TimerRing step={index} seconds={step.seconds} timer={timer} now={now} /> : (
-        <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end', minHeight: small ? 112 : 170 }}>
-          {active ? <Animated.View entering={FadeIn.duration(400)}><Brocco mood="chef" size={small ? 104 : 150} label="" playful /></Animated.View> : null}
-        </View>
-      )}
     </ScrollView>
   );
 }
 
-const RING = 208;
-const R = RING / 2 - 7;
-const LENGTH = 2 * Math.PI * R;
-
-/** Le minuteur, seul au milieu de l'écran : on touche le cadran pour lancer ou mettre en pause. */
-function TimerRing({ step, seconds, timer, now }: { step: number; seconds: number; timer: Timer | undefined; now: number }) {
-  const left = timer ? secondsLeft(timer, now) : seconds;
+/** La cocotte est le minuteur : le temps est écrit dessus, on la touche pour lancer ou mettre en pause. */
+function PotTimer({ label, seconds, timer, now, step, width, onPress, children }: {
+  label: string | null; seconds: number | null; timer: Timer | undefined; now: number; step: number; width: number; onPress: () => void; children: ReactNode;
+}) {
+  const left = timer ? secondsLeft(timer, now) : seconds ?? 0;
   const running = !!timer && timer.endsAt !== null;
-  const ratio = timer ? left / timer.total : 1;
-  const toggle = () => (!timer ? startTimer(step, seconds) : running ? pauseTimer(step) : resumeTimer(step));
   const action = !timer ? 'Lancer le minuteur' : running ? 'Mettre en pause' : 'Reprendre le minuteur';
   const Icon = running ? Pause : Play;
+  const height = width * COCOTTE_RATIO;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <PressableScale accessibilityLabel={`${action}, ${clock(left)}`} onPress={toggle} scaleTo={0.97} style={{ width: RING, height: RING, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={RING} height={RING} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-          <Circle cx={RING / 2} cy={RING / 2} r={R} stroke={colors.line} strokeWidth={10} fill={colors.surface} />
-          <Circle cx={RING / 2} cy={RING / 2} r={R} stroke={colors.green} strokeWidth={10} strokeLinecap="round" fill="none" strokeDasharray={`${LENGTH} ${LENGTH}`} strokeDashoffset={LENGTH * (1 - ratio)} />
-        </Svg>
-        <AppText style={{ fontFamily: fonts.black, fontSize: left >= 3600 ? 38 : 50, lineHeight: 58, letterSpacing: -1.8, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon size={14} color={colors.green} fill={colors.green} />
-          <AppText variant="label" style={{ color: colors.green }}>{!timer ? 'Lancer' : running ? 'Pause' : 'Reprendre'}</AppText>
-        </View>
-      </PressableScale>
-      <View style={{ flexDirection: 'row', gap: 26, height: 40, alignItems: 'center' }}>
-        {timer ? (
-          <>
-            <TextAction icon={Plus} label="1 min" hint="Ajouter une minute" onPress={() => addMinute(step)} />
-            <TextAction icon={RotateCcw} label="Remettre à zéro" hint="Remettre à zéro" onPress={() => clearTimer(step)} />
-          </>
+    <View style={{ alignItems: 'center' }}>
+      <PressableScale accessibilityLabel={label ?? `${action}, ${clock(left)}`} onPress={onPress} haptic={!!seconds} scaleTo={0.98} style={{ width, height }}>
+        {children}
+        {seconds ? (
+          <Animated.View key={step} entering={FadeIn.delay(200).duration(300)} pointerEvents="none"
+            style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: height * 0.47, height: height * 0.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Icon size={width * 0.062} color={colors.ink} fill={colors.ink} />
+            <AppText maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: width * (left >= 3600 ? 0.105 : 0.135), lineHeight: width * 0.16, letterSpacing: -1.6, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
+          </Animated.View>
         ) : null}
-      </View>
+      </PressableScale>
+      {timer ? (
+        <Animated.View entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 26, height: 36, alignItems: 'center', marginTop: -4 }}>
+          <TextAction icon={Plus} label="1 min" hint="Ajouter une minute" onPress={() => addMinute(step)} />
+          <TextAction icon={RotateCcw} label="Remettre à zéro" hint="Remettre à zéro" onPress={() => clearTimer(step)} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -231,30 +245,58 @@ function TextAction({ icon: Icon, label, hint, onPress }: { icon: typeof Play; l
   );
 }
 
-/** Fin de recette : la photo du plat prend tout l'écran. */
-function Fini({ recipe, total, saved }: { recipe: Recipe; total: number; saved: boolean }) {
+/** Fin de recette : la photo du plat prend tout l'écran, puis devient une affiche à partager. */
+function Fini({ recipe, total, saved, shot }: { recipe: Recipe; total: number; saved: boolean; shot: string | null }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // La photo d'une cuisson précédente ne compte pas : on part toujours de la recette.
+  const [taken, setTaken] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mine = taken && shot ? photoSource(shot) : null;
   useEffect(() => haptics.success(), []);
+
+  async function shoot() {
+    setFailed(false);
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+    try {
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      const result = granted ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      const uri = result.canceled ? null : result.assets?.[0]?.uri;
+      if (!uri) return;
+      photographCooked(recipe.id, await keepPhoto(uri));
+      setTaken(true);
+      haptics.success();
+    } catch {
+      setFailed(true);
+    }
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.photoShade }}>
       <StatusBar style="light" />
-      <Animated.View entering={FadeIn.duration(450)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />
+      <Animated.View key={mine ? 'moi' : 'recette'} entering={FadeIn.duration(600)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
         <PhotoShade from={0.2} />
       </Animated.View>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
-        <Animated.View entering={FadeInDown.delay(200).duration(450)} style={{ marginLeft: -8 }}><Brocco mood="joy" size={140} label="" playful /></Animated.View>
+      <View key={mine ? 'salve2' : 'salve1'} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>
+      {recipe.source === 'catalogue' ? <View style={{ position: 'absolute', right: 20, top: insets.top + 10 }}><HeartButton id={recipe.id} title={recipe.title} saved={saved} size={50} /></View> : null}
+      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+        <Animated.View entering={FadeInDown.delay(200).duration(450)} style={{ marginLeft: -8, alignSelf: 'flex-start' }}><Brocco mood={mine ? 'chef' : 'joy'} size={140} label="" playful /></Animated.View>
         <Animated.View entering={FadeInDown.delay(300).duration(450)}>
-          <AppText variant="display" accessibilityRole="header" style={{ fontSize: 50, lineHeight: 52, letterSpacing: -2.2, color: colors.white }}>{'Bon\nappétit\u00A0!'}</AppText>
-          <AppText style={{ color: colors.white, opacity: 0.86, fontSize: 16, lineHeight: 23, marginTop: 8 }}>{total > 1 ? `Déjà ${total} recettes cuisinées avec Brocco.` : 'Ta première recette cuisinée avec Brocco.'}</AppText>
+          <AppText variant="display" accessibilityRole="header" style={{ fontSize: 50, lineHeight: 52, letterSpacing: -2.2, color: colors.white }}>{mine ? 'Quel\nchef\u00A0!' : 'Bon\nappétit\u00A0!'}</AppText>
+          <AppText accessibilityLiveRegion="polite" style={{ color: colors.white, opacity: 0.86, fontSize: 16, lineHeight: 23, marginTop: 8 }}>
+            {failed ? 'La photo n’a pas pu être gardée. Réessaie.' : mine ? 'Ta photo est dans ton carnet.' : total > 1 ? `Déjà ${total} plats cuisinés. Garde un souvenir de celui-ci.` : 'Ton premier plat avec Brocco. Garde un souvenir.'}
+          </AppText>
         </Animated.View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 26 }}>
-          <Button variant="secondary" label="Terminer" onPress={leave} style={{ flex: 1 }} />
-          {recipe.source === 'catalogue' ? <HeartButton id={recipe.id} title={recipe.title} saved={saved} size={58} /> : null}
+        <View style={{ gap: 6, marginTop: 24 }}>
+          <Button variant="secondary" icon={mine ? Share2 : Camera} label={mine ? 'Partager mon plat' : 'Photographier mon plat'} onPress={mine ? () => setSharing(true) : () => void shoot()} />
+          <PressableScale accessibilityLabel="Terminer" onPress={leave} style={{ height: 50, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="label" style={{ fontSize: 16, color: colors.white }}>Terminer</AppText>
+          </PressableScale>
         </View>
       </View>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton plat en affiche" poster={<DishPoster recipe={recipe} photo={mine} />} />
     </View>
   );
 }

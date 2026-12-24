@@ -4,11 +4,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight, Camera, Check, Images, Plus, Timer, X } from 'lucide-react-native';
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { ArrowRight, Camera, Check, Images, Plus, Share2, Timer, X } from 'lucide-react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, interpolateColor, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
+import { Confetti } from '@/components/Confetti';
+import { VeganPoster } from '@/components/recettes/Posters';
 import { Stepper } from '@/components/recettes/Stepper';
+import { ShareSheet } from '@/components/ShareSheet';
 import { clock } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
 import { createStore } from '@/lib/store';
@@ -127,11 +130,21 @@ export default function NouvelleRecette() {
     const to = veganSwap(from);
     return to ? [{ from, to }] : [];
   });
+  // Les remplacements défilent d'abord sous les yeux, puis la recette change.
+  const [turning, setTurning] = useState<{ from: string; to: string }[] | null>(null);
   function veganize() {
     haptics.success();
+    setTurning(swaps);
     change({ ingredients: draft.ingredients.map((line) => { const to = veganSwap(parseIngredient(line).name); return to ? swapped(line, to) : line; }) });
-    setSheet(null);
   }
+
+  // L'affiche s'ouvre quand la première fenêtre est refermée : iPhone n'en montre qu'une à la fois.
+  const [sharing, setSharing] = useState<{ from: string; to: string }[]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
+  const closeVegan = () => {
+    setSheet(null);
+    setTurning(null);
+  };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -242,23 +255,29 @@ export default function NouvelleRecette() {
         <Animated.View style={shaking}><Button label="Enregistrer" haptic={false} onPress={save} /></Animated.View>
       </View>
 
-      <Sheet visible={sheet === 'veganiser'} onClose={() => setSheet(null)} label="Ingrédients à remplacer">
-        <View style={{ marginTop: -116 }}><Brocco mood="worried" size={142} label="" /></View>
-        <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>{'On véganise\u00A0?'}</AppText>
+      <Sheet visible={sheet === 'veganiser'} onClose={closeVegan} label="Ingrédients à remplacer">
+        {turning ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -60, height: 160 }}><Confetti delay={turning.length * 260} /></View> : null}
+        <View style={{ marginTop: -146 }}><Brocco mood={turning ? 'joy' : 'worried'} size={176} label="" /></View>
+        <AppText key={turning ? 'fait' : 'avant'} variant="display" accessibilityLiveRegion="polite">{turning ? 'Véganisée\u00A0!' : 'On véganise\u00A0?'}</AppText>
         <View style={{ marginTop: 14 }}>
-          {swaps.map((w, i) => (
-            <View key={i} accessible accessibilityLabel={`${w.from} devient ${w.to}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, borderTopWidth: i ? 1 : 0, borderColor: colors.hairline }}>
-              <AppText variant="label" numberOfLines={2} style={{ flex: 1, fontSize: 16, lineHeight: 21, color: colors.muted }}>{w.from}</AppText>
-              <ArrowRight size={17} color={colors.green} strokeWidth={2.6} />
-              <AppText variant="label" numberOfLines={2} style={{ flex: 1.2, fontSize: 16, lineHeight: 21 }}>{w.to}</AppText>
-            </View>
-          ))}
+          {(turning ?? swaps).map((w, i) => <SwapRow key={i} from={w.from} to={w.to} index={i} done={!!turning} />)}
         </View>
         <View style={{ gap: 10, marginTop: 20 }}>
-          <Button label="Tout remplacer" haptic={false} onPress={veganize} />
-          <Button variant="secondary" label="Garder ma version" onPress={() => setSheet(null)} />
+          {turning ? (
+            <>
+              <Button label="Partager l’avant-après" icon={Share2} onPress={() => { setSharing(turning); closeVegan(); setTimeout(() => setShareOpen(true), 340); }} />
+              <Button variant="secondary" label="Voir ma recette" onPress={closeVegan} />
+            </>
+          ) : (
+            <>
+              <Button label="Tout remplacer" haptic={false} onPress={veganize} />
+              <Button variant="secondary" label="Garder ma version" onPress={closeVegan} />
+            </>
+          )}
         </View>
       </Sheet>
+
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} title="Ta recette en affiche" poster={<VeganPoster title={draft.title.trim()} swaps={sharing} />} />
 
       <Sheet visible={sheet === 'supprimer'} onClose={() => setSheet(null)} label="Supprimer la recette">
         <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>{'Supprimer cette recette\u00A0?'}</AppText>
@@ -347,6 +366,32 @@ function Lines({ items, text, setText, onChange, render, placeholder, label, num
           {editing === null ? <Plus size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.8} />}
         </PressableScale>
       </View>
+    </View>
+  );
+}
+
+/** L'ingrédient d'origine se barre, son remplaçant arrive avec un tour sur lui-même. */
+function SwapRow({ from, to, index, done }: { from: string; to: string; index: number; done: boolean }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(done ? withDelay(120 + index * 260, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })) : 0);
+  }, [done, index, t]);
+  const line = useAnimatedStyle(() => ({ transformOrigin: 'left', transform: [{ scaleX: t.get() }] }));
+  const old = useAnimatedStyle(() => ({ opacity: 1 - t.get() * 0.45 }));
+  const next = useAnimatedStyle(() => ({
+    color: interpolateColor(t.get(), [0, 1], [colors.ink, colors.green]),
+    transformOrigin: 'left',
+    transform: [{ scale: 1 + Math.sin(t.get() * Math.PI) * 0.12 }],
+  }));
+  return (
+    <View accessible accessibilityLabel={`${from} devient ${to}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, borderTopWidth: index ? 1 : 0, borderColor: colors.hairline }}>
+      <View style={{ flex: 1, alignItems: 'flex-start' }}>
+        <Animated.View style={old}>
+          <AppText variant="label" numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 22 }}>{from}</AppText>
+          <Animated.View style={[{ position: 'absolute', left: -3, right: -3, top: 11, height: 2.5, borderRadius: 2, backgroundColor: colors.roseInk }, line]} />
+        </Animated.View>
+      </View>
+      <Animated.Text numberOfLines={2} style={[{ flex: 1.2, fontFamily: fonts.black, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 }, next]}>{to}</Animated.Text>
     </View>
   );
 }
