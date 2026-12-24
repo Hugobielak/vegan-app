@@ -13,10 +13,12 @@ const POT_X = 191;
 const RIM_Y = 369.5;
 
 export type CookMotion = {
-  /** Image de la planche en cours (avance en continu, à virgule). */
+  /** Image de la planche, à virgule : jusqu'à STIR.rest il cligne des yeux, ensuite il remue. */
   beat: SharedValue<number>;
   /** Élan du corps : négatif, il se tasse ; positif, il se dresse. */
   hop: SharedValue<number>;
+  /** Respiration, qui s'ajoute à l'élan. */
+  breath: SharedValue<number>;
   /** De 0 à 1 : il laisse la place à la recette. */
   leave: SharedValue<number>;
 };
@@ -24,19 +26,19 @@ type Props = { stage: Stage & { back: number }; motion: CookMotion };
 
 const frameOf = (beat: number) => {
   'worklet';
-  return Math.floor(beat) % STIR.frames;
+  return Math.max(0, Math.min(STIR.frames - 1, Math.floor(beat)));
 };
 /** Valeur entre deux images, pour que la cuillère avance à chaque rafraîchissement de l'écran. */
 const between = (list: number[], beat: number) => {
   'worklet';
   const i = frameOf(beat);
-  const next = list[(i + 1) % STIR.frames];
-  return list[i] + (next - list[i]) * (beat - Math.floor(beat));
+  const next = list[Math.min(STIR.frames - 1, i + 1)];
+  return list[i] + (next - list[i]) * Math.min(1, Math.max(0, beat - i));
 };
 const WIDER = 0.05;
 const TALLER = 0.07;
 
-/** Brocco derrière la marmite, une main sur le bord. Une seule planche d'images : il suit l'horloge du mélange, pas la sienne. */
+/** Brocco derrière la marmite, une main sur le bord. Au repos, il respire et cligne des yeux ; il ne remue que pendant le mélange. */
 export function CookBody({ stage, motion }: Props) {
   return <Sheet stage={stage} motion={motion} source={BODY} width={STIR.body} height={STIR.height} />;
 }
@@ -46,12 +48,15 @@ export function CookHand({ stage, motion }: Props) {
   return <Sheet stage={stage} motion={motion} source={HAND} width={STIR.hand} height={STIR.hand} hand />;
 }
 
-function Sheet({ stage, motion: { beat, hop, leave }, source, width, height, hand = false }: Props & { source: ImageSource; width: number; height: number; hand?: boolean }) {
+function Sheet({ stage, motion: { beat, hop, breath, leave }, source, width, height, hand = false }: Props & { source: ImageSource; width: number; height: number; hand?: boolean }) {
   const k = stage.cook;
   const w = width * k;
   const h = height * k;
   // Tout le corps s'étire depuis le bord de la marmite, qui lui sert d'appui.
-  const body = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ scaleX: 1 - hop.get() * WIDER }, { scaleY: 1 + hop.get() * TALLER }] }));
+  const body = useAnimatedStyle(() => {
+    const up = hop.get() + breath.get();
+    return { opacity: 1 - leave.get(), transform: [{ scaleX: 1 - up * WIDER }, { scaleY: 1 + up * TALLER }] };
+  });
   const place = useAnimatedStyle(() => {
     const i = frameOf(beat.get());
     return { transform: [{ translateX: (hand ? HAND_X : BODY_X)[i] * k }, { translateY: hand ? HAND_Y[i] * k : 0 }] };
@@ -72,7 +77,7 @@ function Sheet({ stage, motion: { beat, hop, leave }, source, width, height, han
 }
 
 /** La grande cuillère : tenue par le poing de Brocco, elle trempe dans le bouillon et mène le courant. Le cadre s'arrête à la surface. */
-export function CookSpoon({ stage, motion: { beat, hop, leave }, clock }: Props & { clock: Clock }) {
+export function CookSpoon({ stage, motion: { beat, hop, breath, leave }, clock }: Props & { clock: Clock }) {
   const k = stage.cook;
   const w = stage.food * 0.53;
   const h = w * SPOON_RATIO;
@@ -92,11 +97,11 @@ export function CookSpoon({ stage, motion: { beat, hop, leave }, clock }: Props 
     };
   };
   const surface = useAnimatedStyle(() => {
-    const { x, y } = pose(beat.get(), hop.get(), clock.mix.get());
+    const { x, y } = pose(beat.get(), hop.get() + breath.get(), clock.mix.get());
     return { opacity: 1 - leave.get(), zIndex: 20 + Math.round(((y - stage.cy) / stage.ry) * 12), transform: [{ translateX: x - frame / 2 }, { translateY: y - box }] };
   });
   const body = useAnimatedStyle(() => {
-    const { fx, fy, x, y } = pose(beat.get(), hop.get(), clock.mix.get());
+    const { fx, fy, x, y } = pose(beat.get(), hop.get() + breath.get(), clock.mix.get());
     return { transform: [{ translateX: fx - x }, { translateY: fy - y }, { rotate: `${-Math.atan2(x - fx, y - fy)}rad` }] };
   });
   return (

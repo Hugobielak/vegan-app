@@ -16,6 +16,7 @@ import { Floater, Flyer, FLIGHT_MS, Splash, tintOf, type Flight, type Point } fr
 import { DECOR } from '@/components/melange/layers';
 import { Results } from '@/components/melange/Results';
 import { Shelf } from '@/components/melange/Shelf';
+import { STIR } from '@/components/melange/stirFrames';
 import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, TITLE, type Clock } from '@/components/melange/stage';
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
@@ -26,8 +27,9 @@ import { colors, fonts } from '@/theme/theme';
 
 type Phase = 'choisir' | 'melanger' | 'recettes';
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-/** Images par seconde de Brocco qui remue, comme dans sa vidéo. */
-const STIR_FPS = 24;
+/** Images par seconde de Brocco, comme dans sa vidéo, et secondes entre deux clignements. */
+const COOK_FPS = 24;
+const BLINK_EVERY = 3.6;
 const soft = Easing.inOut(Easing.cubic);
 
 /** Couleur moyenne des aliments choisis, tirée vers le doré. */
@@ -72,15 +74,15 @@ export default function Melange() {
   const rev = useSharedValue(0);
   const closeUp = useSharedValue(0);
   const leave = useSharedValue(0);
-  const beat = useSharedValue(0);
+  const beat = useSharedValue<number>(STIR.rest);
+  const breath = useSharedValue(0);
   const hop = useSharedValue(0);
-  const cook: CookMotion = { beat, hop, leave };
+  const cook: CookMotion = { beat, hop, breath, leave };
   const tilt = useTilt();
   const clock: Clock = { phase: angle, time, mix, whirl };
   const clockwork = useFrameCallback((frame) => {
     const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
     time.set(time.get() + dt);
-    let pace = STIR_FPS;
     let speed = 0.32 + push.get() * 0.9 + rev.get() * 2.4;
     if (mix.get() >= 0) {
       const m = mix.get() + dt;
@@ -88,10 +90,17 @@ export default function Melange() {
       const power = ramp(m, 0.1, 1.1) * (1 - ramp(m, MIX.calm, MIX.end) * 0.85);
       whirl.set(ramp(m, 0.35, 1.25) * (1 - ramp(m, MIX.birth, MIX.end)));
       speed += power * 5.2;
-      pace *= 1 + power * 0.35;
+      // Il remue dès l'appui, et la vidéo dure juste le temps du mélange.
+      beat.set(beat.get() + dt * COOK_FPS * 1.1);
+      breath.set(breath.get() * 0.9);
+    }
+    if (mix.get() < 0) {
+      // Au repos : il respire, et cligne des yeux de temps en temps (les images vont et viennent).
+      const at = (time.get() % BLINK_EVERY) * COOK_FPS;
+      beat.set(Math.min(STIR.rest, Math.abs(at - STIR.rest)));
+      breath.set(Math.sin(time.get() * 1.9) * 0.14);
     }
     angle.set(angle.get() + dt * speed);
-    beat.set(beat.get() + dt * pace);
     // Les aliments suivent le courant, un peu en retard sur lui.
     drift.set(drift.get() + dt * (mix.get() >= 0 ? speed * 0.8 : speed * 0.4));
   }, false);
