@@ -1,14 +1,16 @@
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Check, Link2, ScanBarcode, ShoppingCart, type LucideIcon } from 'lucide-react-native';
+import { Check, Flame, Link2, ScanBarcode, ShoppingCart, User, type LucideIcon } from 'lucide-react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Appear, AppText, Button, Card, Chip, PressableScale, Screen } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
+import { DailyQuiz } from '@/components/DailyQuiz';
 import { ScanRow } from '@/components/ScanRow';
 import { useAuth } from '@/lib/auth';
 import { remaining, useCourses } from '@/lib/courses';
-import { uniqueByProduct, useScans, weekOf } from '@/lib/scans';
+import { streakOf, useHabits, weekOf } from '@/lib/habits';
+import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { colors, fonts, radius, shadow, tones, type Tone } from '@/theme/theme';
 
 const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -32,13 +34,15 @@ function QuickAction({ label, sub, icon: Icon, tone, href }: { label: string; su
 export default function Home() {
   const { profile } = useAuth();
   const scans = useScans();
+  const { days } = useHabits();
+  useScanSync();
   const toBuy = remaining(useCourses());
   const now = new Date();
-  const week = weekOf(scans, now);
-  const products = uniqueByProduct(week.flatMap((d) => d.scans));
-  const vegan = products.filter((s) => s.verdict === 'vegan').length;
+  const week = weekOf(days, now);
+  const streak = streakOf(days, now);
+  const activeToday = week.some((d) => d.today && d.active);
   const latest = uniqueByProduct(scans).slice(0, 3);
-  const name = profile?.first_name;
+  const name = profile.first_name;
   const hello = now.getHours() >= 18 || now.getHours() < 5 ? 'Bonsoir' : 'Bonjour';
 
   return (
@@ -46,28 +50,43 @@ export default function Home() {
       <Appear style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <AppText variant="caption">{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}</AppText>
-          <AppText variant="title" numberOfLines={1} style={{ fontSize: 30, lineHeight: 38 }}>{name ? `${hello} ${name}` : `${hello}\u00A0!`}</AppText>
+          <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 30, lineHeight: 38 }}>{name ? `${hello} ${name}` : `${hello}\u00A0!`}</AppText>
         </View>
+        {streak > 0 ? (
+          <Animated.View key={streak} entering={ZoomIn.springify()} accessible accessibilityLabel={`Série de ${plural(streak, 'jour')}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 40, paddingHorizontal: 13, borderRadius: 20, backgroundColor: colors.rose }}>
+            <Flame size={17} color={colors.roseInk} strokeWidth={2.6} />
+            <AppText variant="label" style={{ fontSize: 15.5, color: colors.roseInk }}>{streak}</AppText>
+          </Animated.View>
+        ) : null}
         <PressableScale accessibilityLabel="Ouvrir mon profil" onPress={() => router.navigate('/profil')}
           style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.lav, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText style={{ fontFamily: fonts.black, fontSize: 18, lineHeight: 24, color: colors.lavInk }}>{(name ?? 'B').charAt(0).toUpperCase()}</AppText>
+          {name ? (
+            <AppText style={{ fontFamily: fonts.black, fontSize: 18, lineHeight: 24, color: colors.lavInk }}>{name.charAt(0).toUpperCase()}</AppText>
+          ) : (
+            <User size={21} color={colors.lavInk} strokeWidth={2.4} />
+          )}
         </PressableScale>
       </Appear>
 
       <Appear index={1}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.xl, paddingVertical: 18 }}>
-          <Brocco mood={products.length ? 'happy' : 'wave'} size={84} label="Brocco" playful />
+          <Brocco mood={activeToday ? 'happy' : 'wave'} size={84} label="Brocco" playful />
           <View style={{ flex: 1, gap: 12 }}>
             <AppText variant="label" style={{ fontSize: 15.5, lineHeight: 21 }}>
-              {products.length === 0
-                ? 'Moi, c’est Brocco. Scanne un produit, je te dis s’il est vegan\u00A0!'
-                : `${plural(products.length, 'produit vérifié', 'produits vérifiés')} cette semaine, dont ${vegan === 0 ? 'aucun' : vegan} vegan.`}
+              {streak === 0
+                ? 'Un scan ou un défi, et ta série démarre\u00A0!'
+                : !activeToday
+                  ? 'Content de te revoir\u00A0! Le défi du jour t’attend.'
+                  : streak === 1
+                    ? 'C’est lancé\u00A0! Reviens demain, je garde ta place.'
+                    : `${streak} jours actifs. Un jour manqué ne casse pas ta série.`}
             </AppText>
-            <View accessible accessibilityLabel={`Scans actifs ${plural(week.filter((d) => d.scans.length).length, 'jour')} cette semaine`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View accessible accessibilityLabel={`${plural(week.filter((d) => d.active).length, 'jour actif', 'jours actifs')} cette semaine`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               {week.map((d, i) => (
                 <View key={i} style={{ alignItems: 'center', gap: 4 }}>
                   <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.line, borderWidth: d.today ? 2 : 0, borderColor: colors.green }}>
-                    {d.scans.length ? (
+                    {d.active ? (
                       <Animated.View entering={ZoomIn.delay(420 + i * 60).springify()} style={{ position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' }}>
                         <Check size={13} color={colors.white} strokeWidth={3.4} />
                       </Animated.View>
@@ -81,13 +100,15 @@ export default function Home() {
         </Card>
       </Appear>
 
-      <Appear index={2} style={{ flexDirection: 'row', gap: 10 }}>
+      <Appear index={2}><DailyQuiz /></Appear>
+
+      <Appear index={3} style={{ flexDirection: 'row', gap: 10 }}>
         <QuickAction label="Scanner" sub="Vegan ou pas" icon={ScanBarcode} tone="butter" href="/scan" />
         <QuickAction label="Courses" sub={toBuy ? plural(toBuy, 'article') : 'Ta liste'} icon={ShoppingCart} tone="matcha" href="/courses" />
         <QuickAction label="Importer" sub="Bientôt" icon={Link2} tone="lav" href="/carnet" />
       </Appear>
 
-      <Appear index={3} style={{ gap: 12 }}>
+      <Appear index={4} style={{ gap: 12 }}>
         <AppText variant="h2">Derniers scans</AppText>
         {latest.length ? (
           <Card style={{ padding: 0, paddingVertical: 5 }}>
@@ -105,7 +126,7 @@ export default function Home() {
         )}
       </Appear>
 
-      <Appear index={4} style={{ gap: 12 }}>
+      <Appear index={5} style={{ gap: 12 }}>
         <AppText variant="h2">Bientôt en cuisine</AppText>
         <View style={[{ borderRadius: radius.xl, backgroundColor: colors.surface }, shadow]}>
           <View style={{ height: 268, borderRadius: radius.xl, overflow: 'hidden' }}>

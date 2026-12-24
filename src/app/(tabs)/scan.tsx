@@ -14,7 +14,8 @@ import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { colors, radius, shadow, springs } from '@/theme/theme';
 import { isValidBarcode } from '@/lib/openFoodFacts';
 import { haptics } from '@/lib/haptics';
-import { getScanQuota, uniqueByProduct, useScans, VERDICT_LABEL, VERDICT_TONE, type Quota } from '@/lib/scans';
+import { useAuth } from '@/lib/auth';
+import { quotaOf, uniqueByProduct, useScans, useScanSync, VERDICT_LABEL, VERDICT_TONE } from '@/lib/scans';
 
 const FRAME = 268;
 /** Temps laissé au cadre pour se refermer sur le code avant d'ouvrir la fiche. */
@@ -28,21 +29,21 @@ export default function ScanScreen() {
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [quota, setQuota] = useState<Quota | null>(null);
-  const history = uniqueByProduct(useScans()).slice(0, 8);
+  const { profile } = useAuth();
+  const scans = useScans();
+  useScanSync();
+  const quota = quotaOf(scans, profile.premium);
+  const history = uniqueByProduct(scans).slice(0, 8);
   const { height } = useWindowDimensions();
   const locked = useRef(false);
   const [found, setFound] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // À chaque retour sur l'onglet : on déverrouille le scanner et on recharge le quota.
+  // À chaque retour sur l'onglet : on déverrouille le scanner.
   useFocusEffect(
     useCallback(() => {
       locked.current = false;
-      let alive = true;
-      getScanQuota().then((q) => alive && setQuota(q));
       return () => {
-        alive = false;
         setTorch(false);
         setFound(false);
         if (timer.current) clearTimeout(timer.current);
@@ -50,7 +51,7 @@ export default function ScanScreen() {
     }, []),
   );
 
-  const outOfScans = quota?.scansLeft === 0;
+  const outOfScans = quota.scansLeft === 0;
 
   function open(ean: string) {
     if (locked.current) return;
@@ -107,7 +108,7 @@ export default function ScanScreen() {
         <IconButton icon={X} label="Fermer le scanner" bg={colors.glass} color={colors.white} onPress={() => router.navigate('/')} />
         <View style={{ backgroundColor: colors.glass, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 }}>
           <AppText variant="label" style={{ color: colors.white, fontSize: 13 }}>
-            {quota?.premium ? 'Scans illimités' : quota?.scansLeft === 1 ? '1 scan gratuit restant' : `${quota?.scansLeft ?? '…'} scans gratuits restants`}
+            {quota.premium ? 'Scans illimités' : quota.scansLeft === 1 ? '1 scan gratuit restant' : `${quota.scansLeft} scans gratuits restants`}
           </AppText>
         </View>
         <IconButton icon={torch ? FlashlightOff : Flashlight} label={torch ? 'Éteindre la lampe' : 'Allumer la lampe'} disabled={!granted || outOfScans}

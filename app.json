@@ -42,7 +42,15 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#2F6B45",
+          "defaultChannel": "defi"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -18,11 +18,12 @@ export function ProductThumb({ ean, verdict, size = 48 }: { ean: string; verdict
   const image = p?.image_front_small_url || p?.image_front_url;
   const tone = tones[VERDICT_TONE[verdict]];
   const Icon = ICON[verdict];
-  const badge = image ? 20 : size * 0.5;
   return (
     <View style={{ width: size, height: size }}>
-      <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: image ? colors.bg : tone.bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-        {image ? <Image source={image} style={{ width: size, height: size }} contentFit="contain" transition={200} /> : <Icon size={badge} color={tone.fg} strokeWidth={2.6} />}
+      <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: tone.bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        {/* L'icône reste dessous : elle dépanne si la photo ne charge pas. */}
+        <Icon size={size * 0.5} color={tone.fg} strokeWidth={2.6} />
+        {image ? <Image source={image} style={{ position: 'absolute', width: size, height: size }} contentFit="cover" transition={200} /> : null}
       </View>
       {image ? (
         <View style={{ position: 'absolute', right: -5, bottom: -4, width: 21, height: 21, borderRadius: 11, backgroundColor: tone.bg, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
