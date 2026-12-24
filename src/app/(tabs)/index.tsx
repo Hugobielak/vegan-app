@@ -1,35 +1,31 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowRight, ChevronRight, Clock, Flame, User } from 'lucide-react-native';
+import { ArrowRight, User } from 'lucide-react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInUp, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear, AppText, Button, PressableScale, ProgressBar } from '@/components/ui';
+import { Appear, AppText, PressableScale, Sheet } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { DailyQuiz } from '@/components/DailyQuiz';
+import { IdeaPager } from '@/components/IdeaPager';
 import { Medal } from '@/components/Medal';
-import { MixEntry } from '@/components/melange/MixEntry';
 import { MotionContext } from '@/components/motion';
 import { Object3D } from '@/components/Object3D';
-import { PhotoShade } from '@/components/PhotoShade';
-import { ProductShelf } from '@/components/ProductShelf';
-import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Scene, useSceneSize } from '@/components/Scene';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
-import { useBadges } from '@/lib/badges';
+import { lastWon } from '@/lib/badges';
 import { isFresh, useCooking } from '@/lib/cooking';
-import { streakOf, useHabits, weekOf } from '@/lib/habits';
-import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
-import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
-import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
+import { dayKey, streakOf, useHabits, weekOf } from '@/lib/habits';
+import { findRecipe, ideasOfTheDay, useCarnet } from '@/lib/recipes';
+import { useScanSync } from '@/lib/scans';
+import { colors, fonts, lift, shadow } from '@/theme/theme';
 
 const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
-const BROCCO = 172;
+const TROPHY = 88;
 
 export default function Home() {
   const focused = useIsFocused();
@@ -37,7 +33,6 @@ export default function Home() {
   const scene = useSceneSize();
   const { profile } = useAuth();
   const { days } = useHabits();
-  const scans = uniqueByProduct(useScans()).slice(0, 8);
   useScanSync();
   const carnet = useCarnet();
   const cooking = useCooking();
@@ -48,10 +43,11 @@ export default function Home() {
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
-  const tonight = inProgress ?? ideasOfTheDay(carnet, now, 1)[0];
+  const ideas = [...(inProgress ? [inProgress] : []), ...ideasOfTheDay(carnet, now, 5).filter((r) => r.id !== inProgress?.id)];
   const name = profile.first_name;
   // Le dessus du socle vert, dans le décor.
   const feet = scene.at(0.632, 0.775);
+  const brocco = Math.min(204, scene.width * 0.487);
 
   return (
     <MotionContext.Provider value={focused}>
@@ -67,37 +63,21 @@ export default function Home() {
               style={[{ position: 'absolute', top: insets.top + 14, right: 20, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, shadow]}>
               {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 20, lineHeight: 26 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={21} color={colors.ink} strokeWidth={2.3} />}
             </PressableScale>
-            <NewMedal {...scene.at(0.215, 0.615)} />
-            <Animated.View entering={FadeIn.delay(150).duration(500)} style={{ position: 'absolute', left: feet.x - BROCCO / 2, top: feet.y - BROCCO * 1.2 * 0.94 }}>
-              <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={BROCCO} playful />
+            <Trophy {...scene.at(0.215, 0.66)} />
+            <Animated.View entering={FadeIn.delay(150).duration(500)} style={{ position: 'absolute', left: feet.x - brocco / 2, top: feet.y - brocco * 1.2 * 0.94 }}>
+              <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={brocco} playful />
             </Animated.View>
           </Scene>
 
-          <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 38 }}>
+          <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 30 }}>
             <Appear index={1} style={{ marginTop: -30 }}><ScanBar /></Appear>
 
-            {tonight ? (
-              <Appear index={2} style={{ gap: 14 }}>
-                <SectionTitle title={inProgress ? 'Tu en étais là' : evening ? 'Ce soir' : 'Aujourd’hui'} action="Autres idées" onPress={() => router.push('/idees')} />
-                <Tonight recipe={tonight} resume={!!inProgress} />
-              </Appear>
-            ) : null}
-
-            <Appear index={3}><MixEntry /></Appear>
-
-            <Appear index={4}><DailyQuiz /></Appear>
-
-            <Appear index={5} style={{ gap: 26 }}><Week streak={streak} days={days} now={now} /><NextMedal /></Appear>
-
-            <Appear index={6} style={{ gap: 4 }}>
-              <SectionTitle title="Tes derniers produits" />
-              {scans.length ? <ProductShelf scans={scans} /> : (
-                <View style={{ gap: 16, paddingTop: 4 }}>
-                  <AppText style={{ color: colors.muted }}>Prends un paquet dans ton placard : il s’affichera ici, avec son verdict.</AppText>
-                  <Button label="Faire mon premier scan" onPress={() => router.navigate('/scan')} />
-                </View>
-              )}
+            <Appear index={2} style={{ gap: 14 }}>
+              <SectionTitle title={inProgress ? 'Tu en étais là' : evening ? 'Ce soir' : 'Aujourd’hui'} action="Tout voir" onPress={() => router.navigate('/carnet')} />
+              <IdeaPager recipes={ideas} resumeId={inProgress?.id} />
             </Appear>
+
+            <Appear index={3}><QuizRow streak={streak} /></Appear>
           </View>
         </Animated.ScrollView>
       </View>
@@ -123,69 +103,18 @@ function ScanBar() {
       style={[{ height: 84, borderRadius: 30, backgroundColor: colors.ink, paddingLeft: 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
       <View style={{ position: 'absolute', left: -4, bottom: 0 }}><Object3D name="scan" size={124} /></View>
       <View style={{ flex: 1 }}>
-        <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25, color: colors.white }}>Scanner un produit</AppText>
-        <AppText variant="caption" style={{ color: colors.white, opacity: 0.66 }}>Vegan ou pas, tout de suite</AppText>
+        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 19, lineHeight: 25, color: colors.white }}>Scanner un produit</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.white, opacity: 0.66 }}>Vegan ou pas, tout de suite</AppText>
       </View>
       <ArrowRight size={22} color={colors.white} strokeWidth={2.4} />
     </PressableScale>
   );
 }
 
-function Tonight({ recipe, resume }: { recipe: Recipe; resume: boolean }) {
-  const facts = [recipe.price !== null ? `${euros(recipe.price)} / pers.` : null, recipe.protein !== null ? `${Math.round(recipe.protein)}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
-  return (
-    <PressableScale accessibilityLabel={`${resume ? 'Reprendre' : 'Voir'} ${recipe.title}`} scaleTo={0.98}
-      onPress={() => router.push({ pathname: resume ? '/cuisine/[id]' : '/recette/[id]', params: { id: recipe.id } })}
-      style={[{ height: 420, borderRadius: radius.xl, backgroundColor: colors.photoShade }, lift]}>
-      <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
-        <RecipePhoto recipe={recipe} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} iconSize={90} />
-        <PhotoShade />
-        {recipe.minutes ? (
-          <View style={{ position: 'absolute', top: 18, left: 18, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: colors.bar }}>
-            <Clock size={15} color={colors.ink} strokeWidth={2.6} />
-            <AppText variant="label">{duration(recipe.minutes)}</AppText>
-          </View>
-        ) : null}
-        <View style={{ position: 'absolute', left: 22, right: 18, bottom: 22, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
-          <View style={{ flex: 1, gap: 7 }}>
-            <AppText variant="title" numberOfLines={3} style={{ fontSize: 29, lineHeight: 33, letterSpacing: -1, color: colors.white }}>{recipe.title}</AppText>
-            {facts ? <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{facts}</AppText> : null}
-          </View>
-          <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowRight size={23} color={colors.ink} strokeWidth={2.6} />
-          </View>
-        </View>
-      </View>
-    </PressableScale>
-  );
-}
-
-function Week({ streak, days, now }: { streak: number; days: string[]; now: Date }) {
-  const week = weekOf(days, now);
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      {streak ? <Object3D name="flamme" size={92} /> : <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}><Flame size={54} color={colors.line} fill={colors.line} /></View>}
-      <View style={{ flex: 1, gap: 11 }}>
-        <View>
-          <AppText variant="h2" style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.7 }}>{streak ? plural(streak, 'jour actif', 'jours actifs') : 'Lance ta série'}</AppText>
-          <AppText variant="caption">{streak ? 'Un jour manqué ne casse rien.' : 'Un scan ou un défi suffit.'}</AppText>
-        </View>
-        <View accessible accessibilityLabel={`${plural(week.filter((d) => d.active).length, 'jour actif', 'jours actifs')} cette semaine`} style={{ flexDirection: 'row', gap: 6 }}>
-          {week.map((d, i) => (
-            <View key={i} style={{ flex: 1, gap: 5, alignItems: 'center' }}>
-              <View style={{ alignSelf: 'stretch', height: 7, borderRadius: 4, backgroundColor: d.active ? colors.green : colors.line }} />
-              <AppText maxFontSizeMultiplier={1} style={{ fontSize: 11, lineHeight: 14, fontFamily: d.today ? fonts.black : fonts.bold, color: d.today ? colors.ink : colors.faint }}>{d.letter}</AppText>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Une médaille attend sur le socle, à côté de Brocco, et c'est toi qui l'ouvres. */
-function NewMedal({ x, y }: { x: number; y: number }) {
+/** Le socle porte la dernière médaille gagnée. Une nouvelle tourne sur elle-même jusqu'à ce qu'on l'ouvre. */
+function Trophy({ x, y }: { x: number; y: number }) {
   const { fresh, reveal } = useFreshBadges();
+  const { badges } = useHabits();
   const moving = useContext(MotionContext);
   const reduced = useReducedMotion();
   const t = useSharedValue(0);
@@ -193,39 +122,45 @@ function NewMedal({ x, y }: { x: number; y: number }) {
   useEffect(() => {
     if (!play) return;
     t.set(withRepeat(withSequence(withDelay(1500, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) })), withTiming(0, { duration: 0 })), -1));
-    return () => cancelAnimation(t);
+    return () => {
+      cancelAnimation(t);
+      t.set(withTiming(0, { duration: 200 }));
+    };
   }, [play, t]);
   const spin = useAnimatedStyle(() => ({ transform: [{ perspective: 500 }, { rotateY: `${t.get() * 360}deg` }] }));
-  if (!fresh.length) return null;
-  const last = fresh[fresh.length - 1];
+  const last = fresh.at(-1)?.id ?? lastWon(badges);
+  if (!last) return null;
   return (
-    <Animated.View entering={FadeIn.delay(500).duration(420)} style={{ position: 'absolute', top: y - 92, left: x - 62 }}>
-      <PressableScale accessibilityLabel={`Découvrir ma médaille ${last.title}`} onPress={reveal} hitSlop={8} scaleTo={0.94} style={{ width: 124, alignItems: 'center' }}>
-        <Animated.View style={spin}><Medal id={last.id} won size={104} /></Animated.View>
-        <View style={[{ marginTop: -6, height: 34, borderRadius: 17, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: colors.surface }, shadow]}>
-          <AppText variant="label" maxFontSizeMultiplier={1.1}>{fresh.length > 1 ? `${fresh.length} à ouvrir` : 'À ouvrir'}</AppText>
-        </View>
+    <Animated.View entering={FadeIn.delay(400).duration(420)} style={{ position: 'absolute', top: y - TROPHY * 0.93, left: x - TROPHY / 2 }}>
+      <PressableScale accessibilityLabel={fresh.length ? 'Découvrir ma nouvelle médaille' : 'Voir mes médailles'} onPress={() => (fresh.length ? reveal() : router.navigate('/profil'))} hitSlop={8} scaleTo={0.94} style={{ width: TROPHY, alignItems: 'center' }}>
+        <Animated.View style={spin}><Medal id={last} won size={TROPHY} /></Animated.View>
+        {fresh.length ? (
+          <Animated.View entering={FadeIn} style={[{ position: 'absolute', top: TROPHY + 4, height: 34, borderRadius: 17, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: colors.surface }, shadow]}>
+            <AppText variant="label" numberOfLines={1} maxFontSizeMultiplier={1.1}>{fresh.length > 1 ? `${fresh.length} à ouvrir` : 'À ouvrir'}</AppText>
+          </Animated.View>
+        ) : null}
       </PressableScale>
     </Animated.View>
   );
 }
 
-/** La médaille la plus proche d'être gagnée, avec ce qu'il reste à faire. */
-function NextMedal() {
-  const next = useBadges().filter((b) => !b.earned && !b.reached).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
-  if (!next) return null;
+/** Le défi du jour tient en une ligne ; la question s'ouvre dans une fenêtre. */
+function QuizRow({ streak }: { streak: number }) {
+  const { lastQuiz } = useHabits();
+  const [open, setOpen] = useState(false);
+  const played = lastQuiz?.day === dayKey();
   return (
-    <PressableScale accessibilityLabel={`Prochaine médaille : ${next.title}, ${next.how}, ${next.value} sur ${next.goal}`} onPress={() => router.navigate('/profil')} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <View style={{ width: 92, alignItems: 'center' }}><Medal id={next.id} won={false} size={84} /></View>
-      <View style={{ flex: 1, gap: 9 }}>
-        <View>
-          <AppText variant="caption">Prochaine médaille</AppText>
-          <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{next.title}</AppText>
+    <>
+      <PressableScale accessibilityLabel={played ? 'Revoir le défi du jour' : 'Jouer au défi du jour'} onPress={() => setOpen(true)} scaleTo={0.98}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 88, borderRadius: 30, backgroundColor: colors.lav, paddingLeft: 92, paddingRight: 20 }}>
+        <View style={{ position: 'absolute', left: -6, bottom: -4 }}><Object3D name={played ? 'flamme' : 'question'} size={104} /></View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{played ? 'Défi relevé' : 'Le défi du jour'}</AppText>
+          <AppText variant="caption" style={{ color: colors.lavInk }}>{streak > 1 ? `${streak} jours de suite` : played ? 'Le prochain arrive demain' : 'Une question, dix secondes'}</AppText>
         </View>
-        {next.goal > 1 ? <ProgressBar value={next.value / next.goal} track={colors.line} label="Avancement" /> : null}
-        <AppText variant="caption">{next.how}{next.goal > 1 ? ` · ${next.value} sur ${next.goal}` : ''}</AppText>
-      </View>
-      <ChevronRight size={20} color={colors.faint} strokeWidth={2.4} />
-    </PressableScale>
+        <ArrowRight size={22} color={colors.ink} strokeWidth={2.4} />
+      </PressableScale>
+      <Sheet visible={open} onClose={() => setOpen(false)} label="Le défi du jour"><DailyQuiz /></Sheet>
+    </>
   );
 }

@@ -1,10 +1,10 @@
 import numpy as np,cv2,glob,sys,os
 from scipy import ndimage as nd
-def matte(im,kind=''):
+def matte(im,kind='',seuil=.16):
     f=im.astype(np.float32)/255; W=1.0
     H,Wd=f.shape[:2]; s=H/1408
     mx=f.max(2);mn=f.min(2);sat=mx-mn
-    core=(sat>0.16)|(mx<0.42)
+    core=(sat>seuil)|(mx<0.42)
     if kind=='chef':
         # toque : blanche sur blanc, on la délimite par ses gris les plus légers
         y=int(330*s); bg=(mn>0.987)

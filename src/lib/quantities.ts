@@ -52,6 +52,7 @@ function number(q: number, unit: string | null) {
   const part = q - whole;
   if (unit !== 'kg' && unit !== 'l' && unit !== 'cl' && unit !== 'dl') {
     const near = Object.entries(FRACTIONS).find(([, v]) => Math.abs(part - v) < 0.045);
+    if (!whole && part < 0.18) return 'un peu';
     if (near) return whole ? `${whole}${NB}${near[0]}` : near[0];
   }
   if (unit === 'kg' || unit === 'l') return String(Math.round(q * 20) / 20 || 0.05).replace('.', ',');
