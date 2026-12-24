@@ -53,11 +53,11 @@ function Ideas({ ideas }: { ideas: Recipe[] }) {
           <ChevronRight size={16} color={colors.lavInk} strokeWidth={2.8} />
         </View>
       </View>
-      <View style={{ width: 142, height: 122 }}>
+      <View style={{ width: 124, height: 122 }}>
         {ideas.slice(0, 3).reverse().map((r, i, all) => {
           const k = all.length - 1 - i;
           return (
-            <Animated.View key={r.id} entering={FadeInUp.delay(260 + i * 110).springify().damping(14)} style={{ position: 'absolute', top: 6 + k * 4, right: 6 + k * 24 }}>
+            <Animated.View key={r.id} entering={FadeInUp.delay(260 + i * 110).springify().damping(14)} style={{ position: 'absolute', top: 6 + k * 4, right: 2 + k * 19 }}>
               <View style={[{ borderRadius: 24, borderWidth: 4, borderColor: colors.white, transform: [{ rotate: `${6 - k * 9}deg` }, { scale: 1 - k * 0.07 }] }, shadow]}>
                 <RecipePhoto recipe={r} style={{ width: 84, height: 98, borderRadius: 20 }} />
               </View>

@@ -140,16 +140,18 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
 
 function Page({ recipe, step, index, active, factor, timer, now }: { recipe: Recipe; step: Step; index: number; active: boolean; factor: number; timer: Timer | undefined; now: number }) {
   const used = ingredientsOfStep(recipe, step.text);
+  // Lisible de loin quand c'est court, sans repousser le minuteur hors de l'écran quand c'est long.
+  const size = step.text.length > 190 ? 19 : step.text.length > 110 ? 22 : 26;
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 26, gap: 22 }}>
-      <AppText style={{ fontFamily: fonts.heavy, fontSize: 26, lineHeight: 36, letterSpacing: -0.4 }}>{step.text}</AppText>
+      <AppText style={{ fontFamily: fonts.heavy, fontSize: size, lineHeight: Math.round(size * 1.38), letterSpacing: -0.4 }}>{step.text}</AppText>
       {used.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {used.map((i, k) => {
             const amount = formatAmount(scale(i, factor));
             return (
-              <View key={k} style={[{ flexDirection: 'row', gap: 6, borderRadius: radius.pill, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 }, shadow]}>
-                <AppText variant="label">{i.name}</AppText>
+              <View key={k} style={[{ flexDirection: 'row', gap: 6, maxWidth: '100%', borderRadius: 20, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 }, shadow]}>
+                <AppText variant="label" style={{ flexShrink: 1 }}>{i.name}</AppText>
                 {amount ? <AppText variant="label" style={{ color: colors.green }}>{amount}</AppText> : null}
               </View>
             );
@@ -189,7 +191,7 @@ function TimerCard({ step, seconds, timer, now }: { step: number; seconds: numbe
           {done ? null : <Circle cx={RING / 2} cy={RING / 2} r={R} stroke={colors.green} strokeWidth={12} strokeLinecap="round" fill="none" strokeDasharray={`${LENGTH} ${LENGTH}`} strokeDashoffset={LENGTH * (1 - ratio)} />}
         </Svg>
         {done ? <Animated.View entering={ZoomIn.springify().damping(11)}><Brocco mood="joy" size={92} label="" /></Animated.View> : (
-          <AppText style={{ fontFamily: fonts.black, fontSize: 38, lineHeight: 48, letterSpacing: -1, color: colors.green, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
+          <AppText style={{ fontFamily: fonts.black, fontSize: left >= 3600 ? 31 : 38, lineHeight: 48, letterSpacing: -1, color: colors.green, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
         )}
       </Animated.View>
       {done ? <AppText variant="h2" accessibilityLiveRegion="assertive" style={{ color: colors.roseInk }}>{'C’est prêt\u00A0!'}</AppText> : null}
@@ -226,7 +228,7 @@ function Fini({ recipe, total, saved }: { recipe: Recipe; total: number; saved: 
           <AppText variant="title" accessibilityRole="header" style={{ fontSize: 34, lineHeight: 42, color: colors.green, textAlign: 'center' }}>{'Bon appétit\u00A0!'}</AppText>
         </Animated.View>
         <AppText variant="label" style={{ color: colors.green, textAlign: 'center', paddingHorizontal: 30, fontSize: 15 }}>
-          {total > 1 ? `Ta ${total}e recette cuisinée avec Brocco.` : 'Ta première recette cuisinée avec Brocco.'}
+          {total > 1 ? `Déjà ${total} recettes cuisinées avec Brocco.` : 'Ta première recette cuisinée avec Brocco.'}
         </AppText>
         <Confetti delay={260} />
       </View>
