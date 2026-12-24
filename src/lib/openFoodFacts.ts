@@ -2,6 +2,7 @@
  * Open Food Facts : données sous licence ODbL, attribution « Source : Open Food Facts » obligatoire.
  * API : https://openfoodfacts.github.io/openfoodfacts-server/api/
  */
+import { ingredientLabel, productLabel } from './label';
 import { readLocal, writeLocal } from './storage';
 import { judge, type VeganAnalysis } from './verdict';
 
@@ -105,12 +106,8 @@ export async function fetchProduct(ean: string, signal?: AbortSignal): Promise<O
 }
 
 export function productName(p: OffProduct) {
-  return p.product_name_fr || p.product_name || 'Produit sans nom';
-}
-
-function clean(text = '') {
-  const t = text.replace(/[_*]/g, '').replace(/\s+/g, ' ').trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const brand = productLabel(p.brands?.split(',')[0]);
+  return productLabel(p.product_name_fr) || productLabel(p.product_name) || (brand ? `Produit ${brand}` : 'Produit sans nom');
 }
 
 // Open Food Facts nomme les additifs par leur code. Voici ceux dont l'origine compte ici, ou très courants.
@@ -139,5 +136,11 @@ export const inSentence = (name: string) => (/^E\d/.test(name) ? name : name ===
 /** Décide si un produit est vegan, avec des noms d'ingrédients en français. */
 export function analyzeVegan(p: OffProduct): VeganAnalysis {
   const french = frenchNames(p);
-  return judge(p, (i) => clean(french(i) ?? i.text));
+  const foreign = !!p.ingredients_lc && p.ingredients_lc !== 'fr';
+  return judge(p, (i, status) => {
+    const name = french(i);
+    if (!name && foreign && status === 'note') return 'Arômes';
+    // Un mot étranger sans traduction ne dit rien à la personne : on ne le montre que s'il compte pour le verdict.
+    return !name && foreign && status === 'ok' ? '' : ingredientLabel(name ?? i.text);
+  });
 }

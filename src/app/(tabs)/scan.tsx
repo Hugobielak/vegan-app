@@ -11,6 +11,7 @@ import { Image } from 'expo-image';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { MotionContext } from '@/components/motion';
 import { Seal } from '@/components/Object3D';
+import { productLabel } from '@/lib/label';
 import { openProduct } from '@/lib/openProduct';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { colors, radius, springs } from '@/theme/theme';
@@ -186,7 +187,7 @@ function Notice({ mood, title, text, children }: { mood: BroccoMood; title: stri
 function Recent({ scan }: { scan: Scan }) {
   const p = cachedProduct(scan.ean);
   const image = p?.image_front_small_url || p?.image_front_url;
-  const name = scan.product_name ?? scan.ean;
+  const name = productLabel(scan.product_name ?? '') || scan.ean;
   return (
     <PressableScale accessibilityLabel={`${name}, ${VERDICT_LABEL[scan.verdict]}`} onPress={() => openProduct(scan.ean)}>
       <View style={{ width: 66, height: 78, borderRadius: 18, padding: 3, backgroundColor: colors.white }}>

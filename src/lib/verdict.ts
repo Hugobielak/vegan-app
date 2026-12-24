@@ -14,6 +14,8 @@ export type VeganAnalysis = {
   verdict: ScanVerdict;
   /** Vrai si la fiche n'a pas de liste d'ingrédients. */
   uncertain: boolean;
+  /** Une partie de la liste ne se lit pas (autre alphabet, photo floue) : elle peut cacher quelque chose. */
+  unreadable: boolean;
   /** Le produit porte un label vegan (V-Label, Vegan Society…). */
   certified: boolean;
   ingredients: AnalyzedIngredient[];
@@ -50,6 +52,10 @@ const ANIMAL_TASTE = /\b(beurre|butter|fromage|cheese|cheddar|miel|honey|bacon|l
 const RANK: Record<IngredientStatus, number> = { ok: 0, note: 1, doute: 2, vegetarien: 3, non: 4 };
 const worse = (a: IngredientStatus, b: IngredientStatus) => (RANK[b] > RANK[a] ? b : a);
 
+/** Mentions de traces ou de public : elles ne font pas partie de la recette. */
+const NOTICE = /\b(traces?|peuvent contenir|peut contenir|may contain|suitable for|convient aux?)\b/;
+const isNotice = (i: OffIngredient) => i.vegan !== 'no' && plain(i.text).search(NOTICE) === 0;
+
 function statusOf(i: OffIngredient, animalTaste: boolean): IngredientStatus {
   if (i.vegan === 'no') return i.vegetarian === 'yes' ? 'vegetarien' : 'non';
   const id = i.id ?? '';
@@ -60,7 +66,12 @@ function statusOf(i: OffIngredient, animalTaste: boolean): IngredientStatus {
   if (FLAVOUR.test(id) || /^aromes?\b/.test(text)) return animalTaste || ANIMAL_TASTE.test(plain(id)) || ANIMAL_TASTE.test(text) ? 'doute' : 'note';
   if (i.vegan === 'maybe') return CLEAR.test(id) || /\b(origine )?vegetale?s?\b/.test(text) || nested ? 'ok' : 'doute';
   // Ingrédient non reconnu : on lit les mots.
-  if (/trace|peut contenir|peuvent contenir/.test(text)) return 'ok';
+  const notice = text.search(NOTICE);
+  if (notice >= 0) {
+    // Ce qui suit « peut contenir » ne compte pas ; ce qui précède, si.
+    const before = text.slice(0, notice).replace(PLANT_MILK, ' ');
+    return MEAT.test(before) ? 'non' : DAIRY.test(before) ? 'vegetarien' : 'ok';
+  }
   if (/acides? gras|fatty acid|glycerides?|stearate/.test(text)) return 'doute';
   const rest = text.replace(PLANT_MILK, ' ').replace(/\bsans [a-z]+/g, ' ');
   if (/\b(saveur|gout)\b/.test(rest) && (MEAT.test(rest) || DAIRY.test(rest))) return 'doute';
@@ -74,8 +85,12 @@ const SINGLE = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:bee
 const SUGARS = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:beet-sugars', 'en:lump-sugar', 'en:brown-sugars'];
 const ANIMAL_ALLERGENS = ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs'];
 
-/** Décide si un produit est vegan. `nameOf` donne le nom à afficher pour un ingrédient. */
-export function judge(p: OffProduct, nameOf: (i: OffIngredient) => string): VeganAnalysis {
+/** Quand le nom ne se lit pas (phrase de l'emballage), on garde au moins ce qui pose problème. */
+const FAMILIES: [RegExp, string][] = [[/lait|milk|lact|whey/, 'Lait'], [/beurre|butter/, 'Beurre'], [/creme|cream/, 'Crème'], [/fromage|cheese/, 'Fromage'], [/oeuf|egg|ovalb/, 'Œuf'], [/miel|honey/, 'Miel'], [/porc|pork|lard|jambon/, 'Porc'], [/veau|boeuf|beef/, 'Bœuf ou veau'], [/poulet|volaille|dinde|canard|chicken/, 'Volaille'], [/poisson|fish|thon|saumon/, 'Poisson'], [/gelatin/, 'Gélatine']];
+const animalIn = (text: string) => FAMILIES.find(([r]) => r.test(plain(text)))?.[1] ?? 'Ingrédient d’origine animale';
+
+/** Décide si un produit est vegan. `nameOf` donne le nom à afficher pour un ingrédient, vide s'il est illisible. */
+export function judge(p: OffProduct, nameOf: (i: OffIngredient, status: IngredientStatus) => string): VeganAnalysis {
   const labels = p.labels_tags ?? [];
   const tags = p.ingredients_analysis_tags ?? [];
   const categories = p.categories_tags ?? [];
@@ -84,12 +99,29 @@ export function judge(p: OffProduct, nameOf: (i: OffIngredient) => string): Vega
   const certified = labels.includes('en:vegan');
 
   const doubts: AnalyzedIngredient[] = [];
+  let unreadable = false;
   const read = (i: OffIngredient): IngredientStatus => {
+    if (isNotice(i)) return 'ok';
     const own = statusOf(i, animalTaste);
-    if (own === 'doute' && i.text) doubts.push({ name: nameOf(i), status: own });
+    if (own === 'doute' && i.text) {
+      const name = nameOf(i, own);
+      if (name) doubts.push({ name, status: own });
+      else unreadable = true;
+    }
     return (i.ingredients ?? []).map(read).reduce(worse, own);
   };
-  const ingredients = (p.ingredients ?? []).filter((i) => i.text).map((i) => ({ name: nameOf(i), status: read(i) }));
+  // Le vrai fautif est parfois rangé sous un mot général : « Colorant » devient « Colorant (carmin) ».
+  const guilty = (i: OffIngredient, status: IngredientStatus): string => {
+    const own = nameOf(i, status);
+    if (statusOf(i, animalTaste) === status) return own || animalIn(i.text ?? '');
+    const inner = (i.ingredients ?? []).find((c) => read(c) === status);
+    const name = inner ? guilty(inner, status) : '';
+    return own && name && !name.includes('(') && own.length + name.length < 40 ? `${own} (${name.toLowerCase().replace(/^e(\d)/, 'E$1')})` : name || own;
+  };
+  const ingredients = (p.ingredients ?? []).filter((i) => i.text).map((i) => {
+    const status = read(i);
+    return { name: status === 'non' || status === 'vegetarien' ? guilty(i, status) : nameOf(i, status), status };
+  });
   if (ingredients.length && !doubts.some((d) => /\bD3?$/i.test(d.name)) && VITAMIN_D.test(p.ingredients_text_fr || p.ingredients_text || '')) doubts.push({ name: 'Vitamine D', status: 'doute' });
   const culprits = ingredients.filter((i) => i.status === 'non' || i.status === 'vegetarien');
   const uncertain = !ingredients.length && !certified;
@@ -102,16 +134,19 @@ export function judge(p: OffProduct, nameOf: (i: OffIngredient) => string): Vega
     verdict = proven && !contradicted ? 'vegetarien' : 'non_vegan';
   } else if (certified) {
     verdict = 'vegan';
-  } else if (!ingredients.length) {
+  } else if (!ingredients.some((i) => i.name)) {
+    // Rien de lisible : seules les familles à un ingrédient (eau, sucre, sel…) passent.
     verdict = categories.some((c) => SINGLE.includes(c)) && !DAIRY.test(title) && !MEAT.test(title) ? 'vegan' : 'inconnu';
   } else {
     // Du lait ou de l'œuf dans les allergènes, mais pas dans la liste : la fiche se contredit, on ne tranche pas.
     // Les simples traces, elles, sont souvent recopiées par erreur dans les allergènes.
     const traces = /trace|peut contenir|peuvent contenir|may contain/.test(plain(p.ingredients_text_fr || p.ingredients_text || ''));
     const allergen = !traces && !tags.includes('en:vegan') && (p.allergens_tags ?? []).some((a) => ANIMAL_ALLERGENS.includes(a));
-    verdict = doubts.length || allergen ? 'inconnu' : 'vegan';
+    verdict = doubts.length || unreadable || allergen ? 'inconnu' : 'vegan';
   }
 
   const note = verdict !== 'vegan' || certified ? null : ingredients.some((i) => i.status === 'note') ? 'aromes' : categories.some((c) => SUGARS.includes(c)) ? 'sucre' : null;
-  return { verdict, uncertain, certified, ingredients, culprits, doubts: verdict === 'inconnu' ? doubts : [], note };
+  // On n'affiche ni l'illisible, ni deux fois le même nom.
+  const shown = ingredients.filter((i, k) => i.name && ingredients.findIndex((o) => o.name.toLowerCase() === i.name.toLowerCase() && o.status === i.status) === k);
+  return { verdict, uncertain, certified, unreadable: unreadable && verdict === 'inconnu', ingredients: shown, culprits: shown.filter((i) => i.status === 'non' || i.status === 'vegetarien'), doubts: verdict === 'inconnu' ? doubts : [], note };
 }
