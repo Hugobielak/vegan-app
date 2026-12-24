@@ -101,6 +101,7 @@ export default function Melange() {
   const camera = useAnimatedStyle(() => ({ transformOrigin: 'top', transform: [{ scale: 1 + (zoom - 1) * closeUp.get() }] }));
   const back = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.get() * 4 }] }));
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: closeUp.get() * (height - stage.panel + 20) }] }));
+  const action = useAnimatedStyle(() => ({ opacity: 1 - closeUp.get(), transform: [{ translateY: closeUp.get() * 260 }] }));
   // Brocco regarde dans la marmite à chaque plongeon, puis se baisse quand la recette sort.
   const watch = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ translateY: dip.get() * 5 + leave.get() * 70 }, { scaleY: 1 - dip.get() * 0.02 }] }));
 
@@ -199,8 +200,9 @@ export default function Melange() {
 
         {/* Le frigo */}
         <Animated.View style={[{ position: 'absolute', top: stage.panel, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden' }, panel]}>
-          {phase === 'choisir' ? (
-            <Animated.View entering={FadeIn.duration(360)} exiting={FadeOut.duration(260)} style={{ flex: 1 }}>
+          {/* Il reste plein pendant qu'il descend, et n'est vidé qu'une fois sorti de l'écran. */}
+          {phase !== 'recettes' ? (
+            <Animated.View entering={FadeIn.duration(360)} pointerEvents={phase === 'choisir' ? 'auto' : 'none'} style={{ flex: 1 }}>
               <Shelf chosen={chosen} friends={friends} full={full} bottom={dock + (n ? 84 : 10)} onToggle={toggle} />
             </Animated.View>
           ) : null}
@@ -230,8 +232,9 @@ export default function Melange() {
           <IconButton icon={X} label="Fermer" onPress={close} />
         </View>
 
-        {phase === 'choisir' && n ? (
-          <Animated.View entering={FadeInDown.duration(300)} exiting={FadeOutDown.duration(200)} style={{ position: 'absolute', left: 20, right: 20, bottom: dock }}>
+        {phase !== 'recettes' && n ? (
+          <Animated.View entering={FadeInDown.duration(300)} exiting={FadeOutDown.duration(200)} pointerEvents={phase === 'choisir' ? 'auto' : 'none'} style={{ position: 'absolute', left: 20, right: 20, bottom: dock }}>
+            <Animated.View style={action}>
             {/* Rester appuyé accélère le courant. */}
             <Button label={`Mélanger ${n > 1 ? `ces ${n} aliments` : FOODS[chosen[0]].label.toLowerCase()}`} haptic={false} onPress={launch}
               onPressIn={() => {
@@ -239,6 +242,7 @@ export default function Melange() {
                 rev.set(withTiming(1, { duration: 900, easing: Easing.in(Easing.quad) }));
               }}
               onPressOut={() => rev.set(withTiming(0, { duration: 700 }))} />
+            </Animated.View>
           </Animated.View>
         ) : null}
       </View>
