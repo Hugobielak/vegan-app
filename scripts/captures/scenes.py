@@ -10,14 +10,14 @@ cheval(lambda p: aliment('chou-fleur', p, .56, (.3, .1, 0)), 'idees', 'cuisine',
 cheval(lambda p: aliment('tomate', p, .4, (.5, .25, 0)), 'cuisine', 'courses', -.9, 1.1)
 
 def viseur(p):  # quatre coins blancs, une brique jaune et le trait du scan
-    v = empty(p, (R(5), R(5), R(-10)))
-    coin = mat('#FFFFFF', .3, 0, sss=0, coat=.6, emit=.35); d, r_, g = .65, .26, .066
+    v = empty(p, (R(2), R(4), R(-4)))
+    coin = mat('#FFFFFF', .3, 0, sss=0, coat=.6, emit=.35); d, r_, g = .62, .25, .058
     for sx in (-1, 1):
         for sz in (-1, 1):
-            for b in ((sx*d, -.12, sz*.2), (sx*.2, -.12, sz*d)): ball(b, g, coin, v)
-            tube([(sx*d, -.12, sz*.2)] * 2 + [(sx*(d-r_*(1-math.cos(q))), -.12, sz*(d-r_+r_*math.sin(q))) for q in [k*pi/16 for k in range(9)]] + [(sx*.2, -.12, sz*d)] * 2, g, coin, v)
-    o = objet('scan', (0, -.3, -.53), .4, (0, R(-4), R(16)), {"w=mat('#FBF4E6'": "w=mat('#FFC83D'"}); o.parent = v
-    plaque(arrondi(.98, .045, .022), .04, mat('#3DFF7C', .3, 0, sss=0, emit=2.5), v, -.8, 0); DERNIER.append(v)
+            for b in ((sx*d, -.45, sz*.2), (sx*.2, -.45, sz*d)): ball(b, g, coin, v)
+            tube([(sx*d, -.45, sz*.2)] * 2 + [(sx*(d-r_*(1-math.cos(q))), -.45, sz*(d-r_+r_*math.sin(q))) for q in [k*pi/16 for k in range(9)]] + [(sx*.2, -.45, sz*d)] * 2, g, coin, v)
+    o = objet('scan', (.012, -.3, -.51), .37, (0, 0, R(14)), {"w=mat('#FBF4E6'": "w=mat('#FFC83D'"}); o.parent = v
+    plaque(arrondi(.98, .045, .022), .04, mat('#3DFF7C', .3, 0, sss=0, emit=2.5), v, -.58, 0); DERNIER.append(v)
 cheval(viseur, 'scan', 'melange', -.9, -.36, -.4)
 
 if scene == 'scan':
