@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<!-- Bannière Google Play, 1024 × 500. Le bord et le centre restent lisibles si Google y pose un bouton de lecture. -->
+<style>
+  @font-face { font-family: Nunito; font-weight: 900; src: url(/node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1024px; height: 500px; position: relative; overflow: hidden; background: #CFE8BF; font: 900 74px/1.04 Nunito; letter-spacing: -2px; color: #2A2633; }
+  body > * { position: absolute; }
+  .tel { width: 300px; border: 9px solid #0E0C12; border-radius: 48px; box-shadow: 12px 12px 0 rgba(42, 38, 51, .15); }
+</style>
+<h1 style="font-size:inherit;left:56px;top:128px;white-space:nowrap">Scanne.<br>Mélange.<br>Régale-toi.</h1>
+<img src="/scripts/captures/assiettes/smoothie-bowl-kiwi.webp" style="right:-120px;top:210px;width:360px;border-radius:50%;box-shadow:12px 12px 0 rgba(42,38,51,.13)">
+<img class="tel" src="/ecrans/verdict.png" style="left:680px;top:44px;rotate:6deg">
+<img src="/assets/images/brocco/joy.webp" style="left:470px;top:176px;width:250px">
+<script>document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode()))).then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });</script>

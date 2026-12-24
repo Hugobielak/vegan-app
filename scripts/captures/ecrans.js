@@ -23,7 +23,9 @@ const PRODUCT = {
   ingredients: ['Eau', 'Avoine', 'Huile de tournesol', 'Sel marin'].map((text) => ({ text, vegan: 'yes', vegetarian: 'yes' })),
 };
 
-const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return new Intl.DateTimeFormat('fr-CA').format(d); };
+/** Date et heure fixes : mêmes captures à toute heure, et accord avec la barre d'état dessinée par stores.html (19:41). */
+const NOW = new Date('2027-05-13T19:41:00+02:00').getTime();
+const day = (n) => { const d = new Date(NOW); d.setDate(d.getDate() - n); return new Intl.DateTimeFormat('fr-CA').format(d); };
 const item = (name, quantity, aisle, checked = false) => ({ id: name, name, quantity, aisle, checked });
 const STORAGE = {
   'habitudes.v1': { onboarded: true, days: [3, 2, 1, 0].map(day), lastQuiz: null, quizPlayed: 6, quizRight: 5, listsDone: 1, badges: { scan1: day(3), quiz1: day(3), liste1: day(1), serie3: day(0) }, reminder: null, reminderAsked: true },
@@ -34,10 +36,10 @@ const STORAGE = {
   ],
 };
 
-/** Nom, adresse, et attente avant la photo (fin des animations), bouton à toucher. */
+/** Nom, adresse, et attente avant la photo (fin des animations), textes à toucher l'un après l'autre. */
 const SCREENS = [
-  ['accueil', '/', 3500], ['verdict', `/produit/${EAN}`, 3500], ['idees', '/idees', 2500], ['melange', '/melange', 4500],
-  ['carnet', '/carnet', 2500], ['recette', '/recette/curry-chou-fleur', 2500], ['cuisine', '/recette/curry-chou-fleur', 2500, 'Cuisiner'], ['courses', '/courses', 2500],
+  ['accueil', '/', 3500], ['verdict', `/produit/${EAN}`, 3500], ['idees', '/idees', 2500], ['melange', '/melange', 3000, ['Tomate', 'Carotte', 'Oignon', 'Ail']],
+  ['carnet', '/carnet', 2500], ['recette', '/recette/curry-chou-fleur', 2500], ['cuisine', '/recette/curry-chou-fleur', 2500, ['Cuisiner']], ['courses', '/courses', 2500],
 ];
 
 const INSETS = { top: 62, right: 0, bottom: 34, left: 0 };
@@ -57,21 +59,26 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-async function shoot(browser, base, [name, url, wait, press]) {
+async function shoot(browser, base, [name, url, wait, presses = []]) {
   const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   await context.route((u) => u.origin !== base, (route) =>
     route.request().url().includes(`/product/${EAN}`)
       ? route.fulfill({ json: { status: 1, code: EAN, product: PRODUCT }, headers: { 'access-control-allow-origin': '*' } })
       : route.abort());
   await context.addInitScript((data) => { for (const [k, v] of Object.entries(data)) localStorage.setItem(k, JSON.stringify(v)); }, STORAGE);
+  await context.addInitScript((now) => {
+    const Real = Date, shift = now - Real.now();
+    window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
+  }, NOW);
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error(name, e.message));
   await page.goto(base + url);
   await page.waitForTimeout(wait);
-  if (press) {
-    await page.getByText(press, { exact: true }).last().click();
-    await page.waitForTimeout(wait);
+  for (const text of presses) {
+    await page.getByText(text, { exact: true }).last().click();
+    await page.waitForTimeout(1200);
   }
+  if (presses.length) await page.waitForTimeout(wait);
   await page.screenshot({ path: path.join(out, `${name}.png`) });
   await context.close();
   console.log(name);

@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  @font-face { font-family: Nunito; font-weight: 900; src: url(/node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+  @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+  @font-face { font-family: Nunito; font-weight: 700; src: url(/node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Nunito; color: #2A2633; overflow: hidden; }
+  #scene { position: relative; overflow: hidden; }
+  #scene > * { position: absolute; }
+  h1 { font-weight: 900; font-size: 150px; line-height: 1.04; letter-spacing: -4px; white-space: nowrap; }
+  .coche { display: flex; align-items: center; gap: 34px; margin-bottom: 14px; }
+  .coche i { width: 84px; height: 84px; border-radius: 26px; background: #2F6B45; display: grid; place-items: center; }
+  .tel { width: 1010px; height: 2133px; border-radius: 158px; background: #0E0C12; padding: 26px; box-shadow: 34px 34px 0 rgba(42, 38, 51, .15); }
+  .tel::after { content: ''; position: absolute; inset: 7px; border-radius: 151px; border: 3px solid rgba(255, 255, 255, .16); }
+  .ecran { position: relative; width: 958px; height: 2081px; border-radius: 132px; overflow: hidden; }
+  .ecran img { width: 100%; display: block; }
+  .ile { position: absolute; top: 34px; left: 50%; translate: -50%; width: 272px; height: 80px; border-radius: 40px; background: #000; }
+  .android .ile { width: 54px; height: 54px; top: 40px; }
+  .heure { position: absolute; top: 44px; left: 96px; font-weight: 800; font-size: 42px; }
+  .etat { position: absolute; top: 54px; right: 84px; display: flex; gap: 14px; }
+  .blanc { color: #fff; }
+  .carte { display: flex; align-items: center; background: #fff; border-radius: 60px; box-shadow: 26px 26px 0 rgba(42, 38, 51, .13); }
+  .puce { display: flex; align-items: center; gap: 22px; padding: 26px 46px 26px 32px; border-radius: 99px; font-weight: 900; font-size: 52px; white-space: nowrap; box-shadow: 14px 14px 0 rgba(42, 38, 51, .13); }
+</style>
+<div id="scene"></div>
+<script>
+  // ?style=clair|couleurs  &format=ios|android  : voir stores.js
+  const q = new URLSearchParams(location.search);
+  const couleurs = q.get('style') === 'couleurs', android = q.get('format') === 'android', ecrans = q.get('ecrans');
+  // Google Play refuse plus haut que 2 fois la largeur : la page est plus large, puis réduite.
+  const W = android ? 1434 : 1320, H = 2868, N = 8;
+  const scene = document.getElementById('scene');
+  scene.style.cssText = `width:${W * N}px;height:${H}px;background:#F6EFE4`;
+  if (android) scene.className = 'android';
+
+  const add = (html, css) => { const d = document.createElement('div'); d.innerHTML = html; d.style.cssText = css; scene.append(d); return d; };
+  /** x compté depuis le milieu de la capture n (à partir de 1). */
+  const X = (n, x) => (n - 0.5) * W + x;
+  const IMG = '/assets/images/';
+  const image = (src, n, x, y, w, rot = 0, extra = '') => add(`<img src="${src}" style="width:100%;display:block">`, `left:${X(n, x) - w / 2}px;top:${y}px;width:${w}px;rotate:${rot}deg;${extra}`);
+  const assiette = (nom, n, x, y, w, rot = 0) => image(`assiettes/${nom}.webp`, n, x, y, w, rot, 'border-radius:50%;box-shadow:30px 34px 0 rgba(42,38,51,.13)');
+  const titre = (n, y, html) => add(`<h1>${html}</h1>`, `left:${X(n, -550)}px;top:${y}px`);
+  const etat = `<svg width="62" height="42" viewBox="0 0 62 42" fill="currentColor"><rect x="0" y="26" width="11" height="14" rx="3"/><rect x="16" y="18" width="11" height="22" rx="3"/><rect x="32" y="10" width="11" height="30" rx="3"/><rect x="48" y="1" width="11" height="39" rx="3"/></svg>
+    <svg width="78" height="42" viewBox="0 0 78 42" fill="none" stroke="currentColor"><rect x="2" y="4" width="66" height="34" rx="11" stroke-width="3" opacity=".5"/><rect x="8" y="10" width="54" height="22" rx="6" fill="currentColor" stroke="none"/><path d="M73 16v10" stroke-width="5" stroke-linecap="round"/></svg>`;
+  const tel = (nom, n, x, y, blanc) => add(`<div class="tel"><div class="ecran"><img src="${ecrans}/${nom}.png"><div class="${blanc ? 'blanc' : ''}"><div class="heure">19:41</div><div class="etat">${etat}</div></div><div class="ile"></div></div></div>`, `left:${X(n, x) - 505}px;top:${y}px`);
+  const check = (s, c = '#fff') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>`;
+  const puce = (texte, fond, encre, n, x, y) => add(`<div class="puce" style="background:${fond};color:${encre}">${check(54, encre)}${texte}</div>`, `left:${X(n, x)}px;top:${y}px`);
+
+  const HAUT = 612, BAS = 130, TITRE = 168, TITRE_BAS = 2404;
+  if (couleurs) ['#CFE8BF', '#CFE8BF', '#FFD79A', '#DDD2F7', '#DDD2F7', '#FBCFC4', '#FBCFC4', '#CFE8BF'].forEach((c, i) => add('', `left:${i * W}px;top:0;width:${W}px;height:${H}px;background:${c}`));
+
+  // 1 et 2 : la promesse, puis le scan. Le téléphone passe d'une capture à l'autre.
+  add(['Scan vegan', 'Recettes', 'Courses'].map((t) => `<h1 class="coche"><i>${check(62)}</i>${t}</h1>`).join(''), `left:${X(1, -550)}px;top:140px`);
+  assiette('smoothie-bowl-kiwi', 1, -480, 1500, 940, -8);
+  tel('accueil', 1, 460, 690);
+  image(IMG + 'brocco/joy.webp', 1, -345, 960, 560);
+  titre(2, TITRE, 'Vegan<br>ou pas ?');
+  add('', `left:${X(2, 60) - 460}px;top:760px;width:920px;height:1160px;border-radius:120px;background:#fff;box-shadow:34px 34px 0 rgba(42,38,51,.13)`);
+  image('carton.webp', 2, 60, 846, 542);
+  add(`<svg width="800" height="1000" viewBox="0 0 800 1000" fill="none" stroke="#5DB83A" stroke-width="34" stroke-linecap="round"><path d="M17 220V117a100 100 0 0 1 100-100h103M580 17h103a100 100 0 0 1 100 100v103M783 780v103a100 100 0 0 1-100 100H580M220 983H117a100 100 0 0 1-100-100V780"/></svg>`, `left:${X(2, 60) - 400}px;top:840px`);
+  add(`<div class="carte" style="padding:36px 60px 36px 36px;gap:34px"><img src="${IMG}objets/sceau-vegan.webp" style="width:270px"><div><div style="font-weight:900;font-size:98px;letter-spacing:-3px;color:#2F6B45;white-space:nowrap">100 % vegan !</div><div style="font-weight:700;font-size:50px;color:#67626F">Boisson à l’avoine</div></div></div>`, `left:${X(2, -500)}px;top:2060px`);
+
+  // 3 : le mélangeur, avec les aliments qui débordent.
+  const A = (nom, x, y, w, rot, n = 3) => image(`${IMG}aliments/${nom}.webp`, n, x, y, w, rot);
+  titre(3, TITRE, 'Réveille<br>ton frigo');
+  A('avocat', 400, 180, 380, 14);
+  tel('melange', 3, 0, HAUT);
+  A('poivron', -540, 1130, 340, -14); A('champignon', 488, 1560, 330, 12); A('aubergine', -530, 2220, 360, 10);
+
+  // 4 et 5
+  assiette('bowl-quinoa-avocat', 5, -W / 2, 1080, 1040, 10);
+  tel('verdict', 4, 0, BAS);
+  puce('Label vegan', '#2F6B45', '#fff', 4, 165, 640); puce('0 ingrédient animal', '#fff', '#2F6B45', 4, -30, 1640);
+  titre(4, TITRE_BAS, 'Les ingrédients<br>au crible');
+  titre(5, TITRE, 'On mange quoi<br>ce soir ?');
+  tel('idees', 5, 0, HAUT);
+
+  // 6 et 7
+  assiette('veloute-courge', 7, -W / 2, 1420, 780, 0);
+  tel('recette', 6, 0, BAS, true);
+  titre(6, TITRE_BAS, '133 recettes<br>100 % vegan');
+  titre(7, TITRE, 'Cuisine<br>pas à pas');
+  image(IMG + 'brocco/chef.webp', 7, 375, 92, 450);
+  tel('cuisine', 7, 0, HAUT);
+
+  // 8
+  tel('courses', 8, 0, BAS);
+  A('carotte', -545, 1330, 340, -18, 8); A('tomate', 545, 1640, 330, 12, 8);
+  titre(8, TITRE_BAS, 'Tes courses<br>en un geste');
+  document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode()))).then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
+</script>
