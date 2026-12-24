@@ -160,7 +160,7 @@ function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: Car
                   <AppText variant="label" style={{ color: colors.white }}>{duration(recipe.minutes)}</AppText>
                 </View>
               ) : null}
-              <AppText variant="title" numberOfLines={3} style={{ fontSize: 26, lineHeight: 30, letterSpacing: -0.9, color: colors.white }}>{recipe.title}</AppText>
+              <AppText variant="title" numberOfLines={3} style={{ fontSize: recipe.title.length > 26 ? 21 : 25, lineHeight: recipe.title.length > 26 ? 26 : 30, color: colors.white }}>{recipe.title}</AppText>
               {facts ? <AppText variant="caption" numberOfLines={1} style={{ color: colors.white, opacity: 0.84 }}>{facts}</AppText> : null}
             </View>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
