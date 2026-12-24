@@ -26,7 +26,8 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Brocco animé
 
 - Une animation par humeur, 24 images par seconde, dans `assets/images/brocco/anim-*.webp`. `Brocco.tsx` choisit la bonne et ne la joue que si l'écran est visible.
-- Toutes viennent de vidéos (`scripts/brocco/clip.py`), sauf la toque, animée à partir d'une image fixe (`scripts/brocco/pose.py`).
+- Toutes viennent de vidéos (`scripts/brocco/clip.py`).
+- Nouveau scan : Brocco attend sous sa cloche pendant la lecture, puis la soulève (`src/components/Serve.tsx`). Le produit sort de l’assiette, le sceau tombe, la fiche prend le relais. Un toucher passe la scène.
 - Toucher Brocco déclenche le saut de joie.
 
 ## Médailles

@@ -8,6 +8,7 @@ export const colors = {
   line: '#EFEAE3',
   butter: '#FFEBC1',
   butterInk: '#8A6100',
+  honey: '#F0A94B',
   matcha: '#DCEFD0',
   green: '#2F6B45',
   lav: '#ECE6FA',
