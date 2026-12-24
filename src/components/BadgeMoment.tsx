@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { AppText, Button, PressableScale, Sheet } from '@/components/ui';
+import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { Medal, type MedalId } from '@/components/Medal';
 import { useBadges, type BadgeState } from '@/lib/badges';
@@ -22,6 +23,7 @@ export const useFreshBadges = () => useContext(BadgeContext);
  */
 export function BadgeMoment({ children }: { children: ReactNode }) {
   const fresh = useBadges().filter((b) => b.reached && !b.earned);
+  const { height } = useWindowDimensions();
   const [open, setOpen] = useState<BadgeState[] | null>(null);
   const reveal = () => {
     if (!fresh.length) return;
@@ -39,9 +41,10 @@ export function BadgeMoment({ children }: { children: ReactNode }) {
   return (
     <BadgeContext.Provider value={{ fresh, reveal }}>
       {children}
-    <Sheet visible={!!open} onClose={close} label="Badge gagné" crown={main ? { size: 204, node: <View><Flip id={main.id} /><Confetti delay={620} /></View> } : undefined}>
+    <Sheet visible={!!open} onClose={close} label="Badge gagné" crown={main ? { size: 34, node: <Brocco mood="proud" size={height < 700 ? 116 : 208} label="" /> } : undefined}>
       {main ? (
         <View style={{ alignItems: 'center' }}>
+          <View><Flip id={main.id} /><Confetti delay={620} /></View>
           <Animated.View entering={FadeInDown.delay(420).duration(380)} style={{ alignItems: 'center', marginTop: 10 }}>
             <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{main.title}</AppText>
             <AppText style={{ textAlign: 'center', marginTop: 6, color: colors.muted }}>{main.done}</AppText>
@@ -73,5 +76,5 @@ function Flip({ id }: { id: MedalId }) {
     return () => clearTimeout(buzz);
   }, [reduced, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ perspective: 900 }, { rotateY: `${(1 - t.get()) * -270}deg` }, { scale: 0.72 + t.get() * 0.28 }] }));
-  return <Animated.View style={style}><Medal id={id} won size={204} /></Animated.View>;
+  return <Animated.View style={style}><Medal id={id} won size={136} /></Animated.View>;
 }

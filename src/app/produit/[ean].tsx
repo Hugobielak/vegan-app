@@ -1,22 +1,28 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Animated, { Easing, FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { View, type ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, Share2, ShoppingCart } from 'lucide-react-native';
 import { Appear, AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
+import { Food3D } from '@/components/Food3D';
 import { Seal } from '@/components/Object3D';
 import { ShareSheet, StoryBrocco } from '@/components/ShareSheet';
-import { BURST_MS, VerdictBurst } from '@/components/VerdictBurst';
+import { PRINT, Print } from '@/components/Print';
+import { RecipeCard } from '@/components/recettes/RecipeCard';
+import { Serve } from '@/components/Serve';
+import { Sieve } from '@/components/Sieve';
 import { Scene, SCENES, useSceneSize } from '@/components/Scene';
-import { colors, lift, springs, tones, type Tone } from '@/theme/theme';
+import { colors, fonts, lift, springs, tones, type Tone } from '@/theme/theme';
 import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
-import { analyzeVegan, fetchProduct, inSentence, productName, type IngredientStatus, type OffProduct, type VeganAnalysis } from '@/lib/openFoodFacts';
+import { analyzeVegan, fetchProduct, inSentence, productName, type OffProduct } from '@/lib/openFoodFacts';
+import type { IngredientStatus, VeganAnalysis } from '@/lib/verdict';
+import { recipesWith } from '@/lib/pairings';
+import { timesCooked, useCarnet } from '@/lib/recipes';
 import { recordScan } from '@/lib/scans';
 import type { ScanVerdict } from '@/lib/database.types';
 
@@ -33,78 +39,127 @@ const TITLE: Record<ScanVerdict, string> = {
   inconnu: 'À vérifier',
 };
 const MOOD: Record<ScanVerdict, BroccoMood> = { vegan: 'joy', vegetarien: 'worried', non_vegan: 'worried', inconnu: 'wow' };
-const INGREDIENT_TONE: Record<IngredientStatus, Tone> = { ok: 'surface', doute: 'lav', vegetarien: 'butter', non: 'rose' };
+const INGREDIENT_TONE: Record<IngredientStatus, Tone> = { ok: 'surface', note: 'surface', doute: 'lav', vegetarien: 'butter', non: 'rose' };
+
+/** « 100 % vegan » est réservé aux listes sans aucune inconnue ; avec un arôme non précisé, on dit simplement « Vegan ». */
+const headline = (a: VeganAnalysis) => (a.verdict === 'vegan' && a.note === 'aromes' ? 'Vegan' : TITLE[a.verdict]);
 
 function subtitle(a: VeganAnalysis) {
-  const n = a.ingredients.length;
-  if (a.verdict === 'vegan') return a.certified || n === 0 ? (a.certified ? 'Porte un label vegan' : 'D’après Open Food Facts') : `Vérifié sur ${n} ingrédient${n > 1 ? 's' : ''}`;
-  if (a.verdict !== 'inconnu' && a.culprits.length === 0) return 'D’après Open Food Facts';
-  if (a.verdict === 'inconnu') return a.uncertain ? 'Pas assez d’infos sur ce produit' : 'Certains ingrédients peuvent être d’origine animale';
-  return `${a.culprits.length || 1} ingrédient${a.culprits.length > 1 ? 's' : ''} d’origine animale`;
+  if (a.verdict === 'vegan') return a.certified ? 'Porte un label vegan' : a.uncertain ? 'Rien d’animal dans ce type de produit' : 'Aucun ingrédient animal dans la liste';
+  if (a.verdict === 'inconnu') return a.uncertain ? 'Sa liste d’ingrédients n’est pas renseignée' : '';
+  if (a.culprits.length === 0) return 'D’après Open Food Facts';
+  return `${a.culprits.length} ingrédient${a.culprits.length > 1 ? 's' : ''} d’origine animale`;
 }
+
+/** Ce qu'il faut regarder sur le paquet, en une phrase. */
+function whatToCheck(a: VeganAnalysis) {
+  if (a.uncertain) return 'Lis la liste sur le paquet, ou cherche un logo vegan.';
+  const names = [...new Set(a.doubts.map((d) => inSentence(d.name)))];
+  if (!names.length) return 'La fiche signale du lait, de l’œuf ou du poisson parmi les allergènes, mais pas dans la liste. Regarde le paquet.';
+  if (names.length === 1 && /^vitamine d/i.test(names[0])) return 'Un seul doute\u00A0: la vitamine D. Elle vient souvent de la laine de mouton, et le paquet ne le dit pas toujours.';
+  const list = names.length > 3 ? `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres` : names.join(', ').replace(/, ([^,]*)$/, ' et $1');
+  return `Un seul doute\u00A0: ${list}. Cherche «\u00A0origine végétale\u00A0» ou un logo vegan sur le paquet.`.replace('Un seul doute', names.length > 1 ? 'À regarder' : 'Un seul doute');
+}
+
+const NOTES = {
+  aromes: 'L’origine exacte des arômes n’est pas écrite sur l’emballage. En cas de doute, le fabricant peut te répondre.',
+  sucre: 'Certains sucres étaient filtrés au charbon d’os. D’après des professionnels interrogés en 2023, ce n’est plus le cas en Europe.',
+};
 
 export default function Produit() {
   const { ean, nouveau } = useLocalSearchParams<{ ean: string; nouveau?: string }>();
-  const insets = useSafeAreaInsets();
   const scene = useSceneSize();
-  const still = useSharedValue(0);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const recorded = useRef(false);
+  // Un nouveau scan a droit à sa révélation ; un produit rouvert s'affiche tout de suite.
+  const reduced = useReducedMotion();
+  const [serving, setServing] = useState(nouveau === '1' && !reduced);
 
   useEffect(() => {
     const ctrl = new AbortController();
     fetchProduct(ean, ctrl.signal)
       .then((product) => {
-        if (!product) return setState({ kind: 'missing' });
+        if (!product) {
+          setServing(false);
+          return setState({ kind: 'missing' });
+        }
         const analysis = analyzeVegan(product);
         setState({ kind: 'ok', product, analysis });
-        // Un nouveau scan vibre quand le sceau tombe, dans VerdictBurst.
-        if (nouveau !== '1') (analysis.verdict === 'vegan' ? haptics.success : haptics.warning)();
+        // Un nouveau scan vibre quand le sceau tombe, dans Serve.
+        if (nouveau !== '1' || reduced) (analysis.verdict === 'vegan' ? haptics.success : haptics.warning)();
         if (nouveau === '1' && !recorded.current) {
           recorded.current = true;
           recordScan(ean, productName(product), analysis.verdict);
         }
       })
-      .catch(() => !ctrl.signal.aborted && setState({ kind: 'error' }));
+      .catch(() => {
+        if (ctrl.signal.aborted) return;
+        setServing(false);
+        setState({ kind: 'error' });
+      });
     return () => ctrl.abort();
-  }, [ean, nouveau, attempt]);
+  }, [ean, nouveau, attempt, reduced]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/scan'));
 
-  if (state.kind !== 'ok') {
-    // Même décor et même place que le verdict : la fiche se remplit sans changer d'écran.
-    const floor = scene.at(0.5, 0.775);
-    const copy = {
-      loading: { title: 'On regarde…', text: 'Lecture de la liste des ingrédients.' },
-      missing: { title: 'Produit inconnu', text: `Le code ${ean} n’est pas encore dans Open Food Facts. Regarde la liste d’ingrédients sur l’emballage.` },
-      error: { title: 'Pas de connexion', text: 'Vérifie ta connexion Internet, puis réessaie.' },
-    }[state.kind];
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Scene name="inconnu" scroll={still}>
-          <View style={{ position: 'absolute', left: floor.x - 98, top: floor.y + 6 - 196 * 1.2 * 0.94 }}>
-            <Brocco mood={state.kind === 'loading' || state.kind === 'missing' ? 'wow' : 'worried'} size={196} label="" />
-          </View>
-        </Scene>
-        <View style={{ flex: 1, marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 10 }}>
-          <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" adjustsFontSizeToFit numberOfLines={1}>{copy.title}</AppText>
-          <AppText style={{ color: colors.muted }}>{copy.text}</AppText>
-          {state.kind === 'loading' ? <LoadingDots /> : (
-            <Button style={{ marginTop: 18 }} label={state.kind === 'error' ? 'Réessayer' : 'Scanner un autre produit'} icon={state.kind === 'error' ? RefreshCw : ScanBarcode}
-              onPress={state.kind === 'error' ? () => { setState({ kind: 'loading' }); setAttempt((n) => n + 1); } : back} />
-          )}
-        </View>
-        <View style={{ position: 'absolute', top: insets.top + 10, left: 18 }}><IconButton icon={ChevronLeft} label="Retour" onPress={back} /></View>
-      </View>
-    );
-  }
-  return <Fiche product={state.product} analysis={state.analysis} fresh={nouveau === '1'} onBack={back} />;
+  const ok = state.kind === 'ok' ? state : null;
+  const place = layout(scene, !!(ok && photoOf(ok.product)));
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {state.kind === 'ok' ? <Fiche product={state.product} analysis={state.analysis} fresh={nouveau === '1' && !reduced} serving={serving} onBack={back} /> : serving ? null : <Waiting ean={ean} kind={state.kind} onBack={back} onRetry={() => { setState({ kind: 'loading' }); setAttempt((n) => n + 1); }} />}
+      {serving ? (
+        <Serve served={ok && { verdict: ok.analysis.verdict, title: headline(ok.analysis), name: productName(ok.product), image: photoOf(ok.product) }}
+          print={place.print} seal={place.seal} onBack={back} onDone={() => setServing(false)} />
+      ) : null}
+    </View>
+  );
 }
 
-const PRINT = { width: 158, height: 196 };
+const photoOf = (p: OffProduct) => p.image_front_url || p.image_front_small_url;
 
-function Fiche({ product, analysis, fresh, onBack }: { product: OffProduct; analysis: VeganAnalysis; fresh: boolean; onBack: () => void }) {
+/** Place de chaque chose sur le podium, partagée par la fiche et par la révélation (centres). */
+function layout(scene: ReturnType<typeof useSceneSize>, image: boolean) {
+  const floor = scene.at(0.5, 0.775);
+  return {
+    floor,
+    print: { x: floor.x - PRINT.width / 2 + 30, y: floor.y - PRINT.height / 2 + 4 },
+    seal: image ? { x: floor.x - 110, y: floor.y - 170, size: 104 } : { x: floor.x - 94, y: floor.y - 176, size: 112 },
+  };
+}
+
+function Waiting({ ean, kind, onBack, onRetry }: { ean: string; kind: 'loading' | 'missing' | 'error'; onBack: () => void; onRetry: () => void }) {
+  const insets = useSafeAreaInsets();
+  const scene = useSceneSize();
+  const still = useSharedValue(0);
+  // Même décor et même place que le verdict : la fiche se remplit sans changer d'écran.
+  const floor = scene.at(0.5, 0.775);
+  const copy = {
+    loading: { title: 'On regarde…', text: 'Lecture de la liste des ingrédients.' },
+    missing: { title: 'Produit inconnu', text: `Le code ${ean} n’est pas encore dans Open Food Facts. Regarde la liste d’ingrédients sur l’emballage.` },
+    error: { title: 'Pas de connexion', text: 'Vérifie ta connexion Internet, puis réessaie.' },
+  }[kind];
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Scene name="inconnu" scroll={still}>
+        <View style={{ position: 'absolute', left: floor.x - 98, top: floor.y + 6 - 196 * 1.2 * 0.94 }}>
+          <Brocco mood={kind === 'loading' || kind === 'missing' ? 'wow' : 'worried'} size={196} label="" />
+        </View>
+      </Scene>
+      <View style={{ flex: 1, marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 10 }}>
+        <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" adjustsFontSizeToFit numberOfLines={1}>{copy.title}</AppText>
+        <AppText style={{ color: colors.muted }}>{copy.text}</AppText>
+        {kind === 'loading' ? <LoadingDots /> : (
+          <Button style={{ marginTop: 18 }} label={kind === 'error' ? 'Réessayer' : 'Scanner un autre produit'} icon={kind === 'error' ? RefreshCw : ScanBarcode}
+            onPress={kind === 'error' ? onRetry : onBack} />
+        )}
+      </View>
+      <View style={{ position: 'absolute', top: insets.top + 10, left: 18 }}><IconButton icon={ChevronLeft} label="Retour" onPress={onBack} /></View>
+    </View>
+  );
+}
+
+function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProduct; analysis: VeganAnalysis; /** Nouveau scan : la révélation a déjà tout amené en place. */ fresh: boolean; serving: boolean; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const scene = useSceneSize();
   const courses = useCourses();
@@ -117,45 +172,48 @@ function Fiche({ product, analysis, fresh, onBack }: { product: OffProduct; anal
   const swap = verdict === 'non_vegan' || verdict === 'vegetarien' ? alternativeFor(product) : null;
   const swapListed = !!swap && hasItem(courses, swap.item);
   const meta = [product.brands?.split(',')[0]?.trim(), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
-  const image = product.image_front_url || product.image_front_small_url;
+  const image = photoOf(product);
+  const carnet = useCarnet();
+  const cook = recipesWith(carnet, swap ? null : product, swap?.item ?? name);
   // Le titre ne prend la couleur que si la nouvelle est tranchée.
   const ink = vegan ? colors.green : verdict === 'non_vegan' ? colors.roseInk : colors.ink;
   // Le dessus du podium, dans le décor.
-  const floor = scene.at(0.5, 0.775);
+  const { floor, print, seal } = layout(scene, !!image);
   const mascot = image ? 138 : 196;
-  const seal = image ? { x: floor.x - 110, y: floor.y - 170, size: 104 } : { x: floor.x - 94, y: floor.y - 176, size: 112 };
-  // Un nouveau scan a droit à sa révélation ; un produit rouvert s'affiche tout de suite.
-  const reduced = useReducedMotion();
-  const [burst, setBurst] = useState(fresh && !reduced);
-  const [late] = useState(fresh && !reduced ? BURST_MS - 200 : 0);
   const [sharing, setSharing] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <Scene name={verdict} scroll={scroll}>
-          {image ? (
-            <View style={{ position: 'absolute', left: floor.x - PRINT.width + 30, top: floor.y - PRINT.height + 4 }}>
-              <Print uri={image} label={name} />
+          {image && !serving ? (
+            <View style={{ position: 'absolute', left: print.x - PRINT.width / 2, top: print.y - PRINT.height / 2 }}>
+              <Print uri={image} label={name} still={fresh} />
             </View>
           ) : null}
           <View style={{ position: 'absolute', left: image ? floor.x + 14 : floor.x - mascot / 2, top: floor.y + (image ? 14 : 6) - mascot * 1.2 * 0.94 }}>
             <Reveal shake={verdict === 'non_vegan'}><Brocco mood={MOOD[verdict]} size={mascot} label="" playful /></Reveal>
           </View>
-          {burst ? null : <Stamp verdict={verdict} still={late > 0} style={{ position: 'absolute', left: seal.x - seal.size / 2, top: seal.y - seal.size / 2 }} size={seal.size} />}
-          {vegan ? <Confetti delay={late || 420} /> : null}
+          {serving ? null : <Stamp verdict={verdict} still={fresh} style={{ position: 'absolute', left: seal.x - seal.size / 2, top: seal.y - seal.size / 2 }} size={seal.size} />}
+          {vegan && !fresh ? <Confetti delay={420} /> : null}
         </Scene>
 
         <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 30 }}>
           <View accessibilityLiveRegion="polite">
-            <Animated.View entering={FadeInDown.delay(late + 180).duration(420)}>
-              <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={{ color: ink }}>{TITLE[verdict]}</AppText>
+            <Animated.View entering={fresh ? undefined : FadeInDown.delay(180).duration(420)}>
+              <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={{ color: ink }}>{headline(analysis)}</AppText>
             </Animated.View>
-            <Animated.View entering={FadeInDown.delay(late + 260).duration(420)} style={{ marginTop: 14 }}>
+            <Animated.View entering={fresh ? undefined : FadeInDown.delay(260).duration(420)} style={{ marginTop: 14 }}>
               <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{name}</AppText>
               <AppText style={{ color: colors.muted }}>{[meta, subtitle(analysis)].filter(Boolean).join('. ')}</AppText>
             </Animated.View>
           </View>
+
+          {verdict === 'inconnu' ? (
+            <Appear index={5} style={{ borderRadius: 28, backgroundColor: colors.lav, padding: 20 }}>
+              <AppText style={{ fontFamily: fonts.bold, fontSize: 16.5, lineHeight: 24 }}>{whatToCheck(analysis)}</AppText>
+            </Appear>
+          ) : null}
 
           {analysis.culprits.length > 0 ? (
             <Appear index={5} style={{ gap: 2 }}>
@@ -185,15 +243,24 @@ function Fiche({ product, analysis, fresh, onBack }: { product: OffProduct; anal
           ) : null}
 
           <Appear index={7} style={{ gap: 10 }}>
-            <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>Dans le détail</AppText>
+            <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>{analysis.ingredients.length > 1 ? `${analysis.ingredients.length} ingrédients au crible` : 'Dans le détail'}</AppText>
+            {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={!serving} /> : null}
             <Ingredients analysis={analysis} fallback={product.ingredients_text_fr || product.ingredients_text} />
-            {!vegan && analysis.doubts.length > 0 ? (
-              <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>
-                <Mark tone="lav">En violet</Mark>{'\u00A0'}: l’origine n’est pas précisée sur l’emballage, elle peut être animale ou végétale. Le fabricant peut te le confirmer.
-              </AppText>
-            ) : null}
+            {analysis.note ? <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>{NOTES[analysis.note]}</AppText> : null}
             <AppText variant="caption" style={{ fontSize: 11.5, lineHeight: 16, color: colors.faint }}>Données Open Food Facts (licence ODbL). En cas d’allergie, vérifie toujours l’emballage.</AppText>
           </Appear>
+
+          {cook ? (
+            <Appear index={8} style={{ gap: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <AppText variant="h2" accessibilityRole="header" style={{ flex: 1, fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>{swap ? 'Et avec, tu cuisines' : 'Avec ça, tu cuisines'}</AppText>
+                <Food3D id={cook.food} size={52} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                {cook.recipes.map((r) => <View key={r.id} style={{ flex: 1 }}><RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} ratio={0.86} /></View>)}
+              </View>
+            </Appear>
+          ) : null}
         </View>
       </Animated.ScrollView>
 
@@ -208,23 +275,13 @@ function Fiche({ product, analysis, fresh, onBack }: { product: OffProduct; anal
         </PressableScale>
       </View>
 
-      {burst ? <VerdictBurst verdict={verdict} title={TITLE[verdict]} from={floor} to={seal} onDone={() => setBurst(false)} /> : null}
 
-      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Partager le verdict" scene={SCENES[verdict]} ink={ink} headline={TITLE[verdict]} name={name}>
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Partager le verdict" scene={SCENES[verdict]} ink={ink} headline={headline(analysis)} name={name}>
         {image ? <View style={{ position: 'absolute', left: 26, top: 196 }}><Print uri={image} label={name} /></View> : null}
         <View style={{ position: 'absolute', left: image ? 4 : 34, top: image ? 168 : 180, transform: [{ rotate: '-10deg' }] }}><Seal verdict={verdict} size={84} /></View>
         <StoryBrocco mood={MOOD[verdict] === 'joy' ? 'joy' : MOOD[verdict] === 'wow' ? 'wow' : 'worried'} left={image ? 156 : 60} size={image ? 104 : 150} />
       </ShareSheet>
     </View>
-  );
-}
-
-/** La photo du produit, comme un tirage posé debout sur le podium. */
-function Print({ uri, label }: { uri: string; label: string }) {
-  return (
-    <Animated.View entering={FadeInDown.duration(480)} style={[{ ...PRINT, borderRadius: 24, padding: 7, backgroundColor: colors.white, transform: [{ rotate: '-4deg' }] }, lift]}>
-      <Image source={uri} accessibilityLabel={label} style={{ flex: 1, borderRadius: 18, backgroundColor: colors.line }} contentFit="cover" transition={250} />
-    </Animated.View>
   );
 }
 

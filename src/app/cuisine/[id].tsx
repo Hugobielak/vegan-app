@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -7,12 +8,13 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, Camera, Pause, Play, Plus, RotateCcw, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { PhotoShade } from '@/components/PhotoShade';
-import { Cocotte, COCOTTE_RATIO } from '@/components/recettes/Cocotte';
+import { Marmite, MARMITE_MOUTH, MARMITE_RATIO } from '@/components/recettes/Marmite';
 import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
 import { DishPoster } from '@/components/recettes/Posters';
@@ -23,7 +25,7 @@ import { haptics } from '@/lib/haptics';
 import { keepPhoto, photoSource } from '@/lib/photos';
 import { formatAmount, scale } from '@/lib/quantities';
 import { findRecipe, ingredientsOfStep, markCooked, photographCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
-import { colors, fonts, radius, springs } from '@/theme/theme';
+import { colors, fonts, lift, radius } from '@/theme/theme';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
 
@@ -32,13 +34,15 @@ export default function CuisinePage() {
   const carnet = useCarnet();
   const cooking = useCooking();
   const [finished, setFinished] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const recipe = findRecipe(carnet, id);
   if (!recipe) return <Redirect href="/carnet" />;
-  if (finished) return <Fini recipe={recipe} total={carnet.cooked.length} shot={carnet.cooked.find((k) => k.id === recipe.id)?.photo ?? null} saved={carnet.saved.includes(recipe.id)} />;
+  if (finished) return <Fini revealed={revealed} recipe={recipe} total={carnet.cooked.length} shot={carnet.cooked.find((k) => k.id === recipe.id)?.photo ?? null} saved={carnet.saved.includes(recipe.id)} />;
   if (cooking?.recipeId !== id || !recipe.steps.length) return <Redirect href={{ pathname: '/recette/[id]', params: { id } }} />;
   return (
     <Cuisine recipe={recipe} servings={cooking.servings} step={Math.min(cooking.step, recipe.steps.length - 1)} timers={cooking.timers}
-      onFinish={() => {
+      onFinish={(byMix) => {
+        setRevealed(byMix);
         markCooked(recipe.id);
         setFinished(true);
         stopCooking();
@@ -59,8 +63,9 @@ function Segment({ state }: { state: 'fait' | 'ici' | 'apres' }) {
   );
 }
 
-function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe; servings: number; step: number; timers: Timer[]; onFinish: () => void }) {
+function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe; servings: number; step: number; timers: Timer[]; onFinish: (byMix: boolean) => void }) {
   useKeepAwake();
+  const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -74,11 +79,66 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   // Tout ce qui a été cité depuis la première étape est dans la cocotte.
   const poured = recipe.steps.slice(0, step + 1).flatMap((s) => ingredientsOfStep(recipe, s.text)).filter((i, k, all) => all.findIndex((o) => o.name === i.name) === k);
   const foods = foodsOf(poured);
-  const soup = poured.some((i) => i.unit === 'cl' || i.unit === 'l' || i.unit === 'ml');
-  const hop = useSharedValue(0);
-  const potWidth = Math.min(width - 24, height * 0.4, 400);
+  const spin = useSharedValue(0);
+  const mix = useSharedValue(0);
+  const potWidth = Math.min(width - 32, height * (height < 720 ? 0.37 : 0.41), 400);
+  /** Trajet de la marmite jusqu'au centre de l'écran, mesuré au début du final. */
+  const travel = useSharedValue(0);
+  const potRef = useRef<ComponentRef<typeof View>>(null);
+  const [mixing, setMixing] = useState(false);
+  const finale = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => finale.current.forEach(clearTimeout), []);
+  const centre = height * 0.52;
+  const grow = Math.min(1.3, (width - 8) / potWidth) - 1;
+
+  // Chaque nouvelle étape donne un tour de cuillère à ce qui est déjà dans la marmite.
+  useEffect(() => {
+    if (step) spin.set(withTiming(2.4, { duration: 260 }));
+  }, [spin, step]);
+  // Remuer au doigt ne doit pas lancer ni arrêter le minuteur : on ignore le toucher qui suit.
+  const stirredAt = useRef(0);
+  const markStir = () => {
+    stirredAt.current = Date.now();
+  };
+  const stir = usePanGesture({
+    activeOffsetX: [-8, 8],
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(markStir);
+    },
+    onDeactivate: () => {
+      'worklet';
+      scheduleOnRN(markStir);
+    },
+    onUpdate: (e) => {
+      'worklet';
+      spin.set(Math.max(-6, Math.min(6, -e.velocityX / 110)));
+    },
+  });
+
+  /** Le grand final : tout tourne, se mélange, et le plat sort du tourbillon. */
+  function finish() {
+    if (mixing) return;
+    if (reduced) return onFinish(false);
+    potRef.current?.measureInWindow((_x, y) => {
+      travel.set(centre - (y + potWidth * MARMITE_MOUTH));
+      setMixing(true);
+      mix.set(withTiming(1, { duration: MIX_MS, easing: Easing.linear }));
+      finale.current = [
+        ...[0, 420, 780, 1080, 1330, 1540, 1720, 1880, 2020, 2140].map((t) => setTimeout(haptics.select, t)),
+        setTimeout(() => onFinish(true), MIX_MS + 60),
+      ];
+    });
+  }
+  const calm = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, mix.get() * 7) }));
+  const rise = useAnimatedStyle(() => {
+    const k = Math.min(1, mix.get() / 0.3);
+    const e = k * k * (3 - 2 * k);
+    return { transformOrigin: [potWidth / 2, potWidth * MARMITE_MOUTH, 0], transform: [{ translateY: travel.get() * e }, { scale: 1 + grow * (e * 0.75 + mix.get() * 0.25) }] };
+  });
   const touchPot = () => {
-    hop.set(withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withSpring(0, springs.pop)));
+    if (Date.now() - stirredAt.current < 350) return;
+    spin.set(withTiming(3.2, { duration: 160 }));
     if (!seconds) return haptics.tap();
     if (!here) startTimer(step, seconds);
     else if (here.endsAt !== null) pauseTimer(step);
@@ -109,8 +169,8 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 10 }}>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 10, gap: 14 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 10 }}>
+      <Animated.View style={[{ paddingHorizontal: 20, paddingBottom: 10, gap: 14 }, calm]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={X} label="Quitter, je reprendrai plus tard" onPress={leave} />
           <View style={{ flex: 1 }}>
@@ -121,8 +181,9 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
         <View accessibilityRole="progressbar" accessibilityLabel="Avancement" accessibilityValue={{ min: 1, max: recipe.steps.length, now: step + 1 }} style={{ flexDirection: 'row', gap: 5 }}>
           {recipe.steps.map((_, i) => <Segment key={i} state={i < step ? 'fait' : i === step ? 'ici' : 'apres'} />)}
         </View>
-      </View>
+      </Animated.View>
 
+      <Animated.View style={[{ flex: 1 }, calm]}>
       <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
         onMomentumScrollEnd={(e) => {
           const to = Math.round(e.nativeEvent.contentOffset.x / width);
@@ -137,13 +198,20 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
           </View>
         ))}
       </ScrollView>
+      </Animated.View>
 
-      <PotTimer label={seconds ? null : 'Remuer la cocotte'} seconds={seconds} timer={here} now={now} step={step} width={potWidth} onPress={touchPot}>
-        <Cocotte width={potWidth} foods={foods} soup={soup} simmering={!!here && here.endsAt !== null} hop={hop} />
-      </PotTimer>
+      <View ref={potRef} style={{ alignSelf: 'center', zIndex: 1 }}>
+      <GestureDetector gesture={stir}>
+        <Animated.View style={rise}>
+          <PotTimer label={seconds ? null : 'Remuer la marmite'} seconds={mixing ? null : seconds} timer={mixing ? undefined : here} now={now} step={step} width={potWidth} onPress={touchPot}>
+            <Marmite width={potWidth} foods={foods} filled={poured.length > 0 || step > 0} stirring={last} finale={mixing} simmering={!!here && here.endsAt !== null} spin={spin} mix={mix} />
+          </PotTimer>
+        </Animated.View>
+      </GestureDetector>
+      </View>
 
       {others.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 10 }}>
+        <Animated.View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 10 }, calm]}>
           {others.map((t) => {
             const left = secondsLeft(t, now);
             return (
@@ -156,13 +224,15 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
               </Animated.View>
             );
           })}
-        </View>
+        </Animated.View>
       ) : null}
 
-      <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+      <Animated.View style={[{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 12) + 8 }, calm]}>
         <Button variant="secondary" label="" icon={ArrowLeft} accessibilityLabel="Étape précédente" disabled={step === 0} onPress={() => go(step - 1)} style={{ width: 64, height: 64, paddingHorizontal: 0, gap: 0 }} />
-        <Button label={last ? 'C’est prêt\u00A0!' : 'Étape suivante'} onPress={() => (last ? onFinish() : go(step + 1))} style={{ flex: 1, height: 64 }} />
-      </View>
+        <Button label={last ? 'C’est prêt\u00A0!' : 'Étape suivante'} onPress={() => (last ? finish() : go(step + 1))} style={{ flex: 1, height: 64 }} />
+      </Animated.View>
+
+      {mixing ? <Reveal recipe={recipe} mix={mix} centre={centre} onSkip={() => onFinish(false)} /> : null}
 
       <Sheet visible={!!ended} onClose={() => ended && clearTimer(ended.step)} label="Minuteur terminé">
         {ended ? (
@@ -177,7 +247,41 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
           </View>
         ) : null}
       </Sheet>
-    </View>
+    </GestureHandlerRootView>
+  );
+}
+
+/** Durée du grand final. */
+const MIX_MS = 3000;
+
+/** Le plat sort du tourbillon et prend tout l'écran. Toucher l'écran passe directement à la fin. */
+function Reveal({ recipe, mix, centre, onSkip }: { recipe: Recipe; mix: SharedValue<number>; centre: number; onSkip: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const full = Math.hypot(width / 2, Math.max(centre, height - centre)) * 2 + 8;
+  const title = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, mix.get() * 6 - 0.8)) * (1 - Math.min(1, Math.max(0, (mix.get() - 0.7) * 10))) }));
+  const size = useDerivedValue(() => {
+    const k = Math.min(1, Math.max(0, (mix.get() - 0.72) / 0.28));
+    return full * k * k * (3 - 2 * k);
+  });
+  // Un disque qui s'ouvre sur la photo, elle-même immobile : aucun saut avec l'écran de fin.
+  const disc = useAnimatedStyle(() => ({ width: size.get(), height: size.get(), borderRadius: size.get() / 2, left: width / 2 - size.get() / 2, top: centre - size.get() / 2 }));
+  // Le bord de l'assiette, qui disparaît quand la photo remplit l'écran.
+  const plate = useAnimatedStyle(() => {
+    const d = size.get() * 1.09;
+    return { opacity: size.get() > 0 ? 1 : 0, width: d, height: d, borderRadius: d / 2, left: width / 2 - d / 2, top: centre - d / 2 };
+  });
+  const photo = useAnimatedStyle(() => ({ left: size.get() / 2 - width / 2, top: size.get() / 2 - centre }));
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Passer l’animation" onPress={onSkip} style={[StyleSheet.absoluteFill, { zIndex: 2 }]}>
+      <Animated.View style={[{ position: 'absolute', left: 22, right: 22, top: insets.top + 28 }, title]}>
+        <AppText variant="display" accessibilityLiveRegion="polite" style={{ fontSize: 46, lineHeight: 48, letterSpacing: -2 }}>{'On mélange\ntout\u00A0!'}</AppText>
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', backgroundColor: colors.white }, lift, plate]} />
+      <Animated.View style={[{ position: 'absolute', overflow: 'hidden' }, disc]}>
+        <Animated.View style={[{ position: 'absolute', width, height }, photo]}><RecipePhoto instant recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} /></Animated.View>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -213,16 +317,16 @@ function PotTimer({ label, seconds, timer, now, step, width, onPress, children }
   const running = !!timer && timer.endsAt !== null;
   const action = !timer ? 'Lancer le minuteur' : running ? 'Mettre en pause' : 'Reprendre le minuteur';
   const Icon = running ? Pause : Play;
-  const height = width * COCOTTE_RATIO;
+  const height = width * MARMITE_RATIO;
   return (
     <View style={{ alignItems: 'center' }}>
       <PressableScale accessibilityLabel={label ?? `${action}, ${clock(left)}`} onPress={onPress} haptic={!!seconds} scaleTo={0.98} style={{ width, height }}>
         {children}
         {seconds ? (
           <Animated.View key={step} entering={FadeIn.delay(200).duration(300)} pointerEvents="none"
-            style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: height * 0.47, height: height * 0.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: height * 0.55, height: height * 0.32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Icon size={width * 0.062} color={colors.ink} fill={colors.ink} />
-            <AppText maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: width * (left >= 3600 ? 0.105 : 0.135), lineHeight: width * 0.16, letterSpacing: -1.6, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
+            <AppText maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: width * (left >= 3600 ? 0.115 : 0.145), lineHeight: width * 0.17, letterSpacing: -1.6, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
           </Animated.View>
         ) : null}
       </PressableScale>
@@ -246,7 +350,7 @@ function TextAction({ icon: Icon, label, hint, onPress }: { icon: typeof Play; l
 }
 
 /** Fin de recette : la photo du plat prend tout l'écran, puis devient une affiche à partager. */
-function Fini({ recipe, total, saved, shot }: { recipe: Recipe; total: number; saved: boolean; shot: string | null }) {
+function Fini({ recipe, total, saved, shot, revealed }: { revealed: boolean; recipe: Recipe; total: number; saved: boolean; shot: string | null }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // La photo d'une cuisson précédente ne compte pas : on part toujours de la recette.
@@ -275,8 +379,8 @@ function Fini({ recipe, total, saved, shot }: { recipe: Recipe; total: number; s
   return (
     <View style={{ flex: 1, backgroundColor: colors.photoShade }}>
       <StatusBar style="light" />
-      <Animated.View key={mine ? 'moi' : 'recette'} entering={FadeIn.duration(600)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
+      <Animated.View key={mine ? 'moi' : 'recette'} entering={revealed && !mine ? undefined : FadeIn.duration(600)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto instant recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
         <PhotoShade from={0.2} />
       </Animated.View>
       <View key={mine ? 'salve2' : 'salve1'} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>

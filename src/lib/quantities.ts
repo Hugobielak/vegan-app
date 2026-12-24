@@ -11,7 +11,7 @@ const UNITS: [string, string][] = [
   ['kg', 'kilos?|kg'], ['mg', 'mg'], ['g', 'grammes?|gr|g'],
   ['ml', 'ml'], ['cl', 'cl'], ['dl', 'dl'], ['l', 'litres?|l'],
   ['boîte', 'bo[iî]tes?'], ['sachet', 'sachets?'], ['paquet', 'paquets?'], ['bouteille', 'bouteilles?'], ['pot', 'pots?'], ['brique', 'briques?'],
-  ['botte', 'bottes?'], ['bouquet', 'bouquets?'], ['gousse', 'gousses?'], ['tranche', 'tranches?'], ['tige', 'tiges?'], ['morceau', 'morceaux?'],
+  ['botte', 'bottes?'], ['bouquet', 'bouquets?'], ['gousse', 'gousses?'], ['tranche', 'tranches?'], ['tige', 'tiges?'], ['branche', 'branches?'], ['feuille', 'feuilles?'], ['morceau', 'morceaux?'],
   ['poignée', 'poign[ée]es?'], ['pincée', 'pinc[ée]es?'], ['verre', 'verres?'], ['tasse', 'tasses?'],
 ];
 const UNIT_RES = UNITS.map(([unit, re]) => [unit, new RegExp(`^(?:${re})(?=\\s|$|\\d)`, 'i')] as const);

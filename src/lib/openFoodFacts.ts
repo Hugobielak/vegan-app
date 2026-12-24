@@ -2,8 +2,8 @@
  * Open Food Facts : données sous licence ODbL, attribution « Source : Open Food Facts » obligatoire.
  * API : https://openfoodfacts.github.io/openfoodfacts-server/api/
  */
-import type { ScanVerdict } from './database.types';
 import { readLocal, writeLocal } from './storage';
+import { judge, type VeganAnalysis } from './verdict';
 
 const API = 'https://world.openfoodfacts.org/api/v2/product';
 const FIELDS = [
@@ -33,19 +33,6 @@ export type OffProduct = {
   ingredients_tags_fr?: string[];
   /** Langue de la liste d'ingrédients enregistrée. */
   ingredients_lc?: string;
-};
-
-export type IngredientStatus = 'ok' | 'non' | 'doute' | 'vegetarien';
-export type AnalyzedIngredient = { name: string; status: IngredientStatus };
-export type VeganAnalysis = {
-  verdict: ScanVerdict;
-  /** Vrai si le verdict repose sur peu d'informations (pas de liste d'ingrédients). */
-  uncertain: boolean;
-  /** Le produit porte un label vegan (V-Label, Vegan Society…). */
-  certified: boolean;
-  ingredients: AnalyzedIngredient[];
-  culprits: AnalyzedIngredient[];
-  doubts: AnalyzedIngredient[];
 };
 
 /** Code EAN-8, EAN-13, UPC-A ou UPC-E valide (somme de contrôle). */
@@ -118,12 +105,6 @@ function clean(text = '') {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-function statusOf(i: OffIngredient): IngredientStatus {
-  if (i.vegan === 'no') return i.vegetarian === 'yes' ? 'vegetarien' : 'non';
-  if (i.vegan === 'maybe') return 'doute';
-  return 'ok';
-}
-
 // Open Food Facts nomme les additifs par leur code. Voici ceux dont l'origine compte ici, ou très courants.
 const ADDITIVES: Record<string, string> = {
   e101: 'Riboflavine (E101)', e101i: 'Riboflavine (E101)', e120: 'Carmin (E120)', e270: 'Acide lactique (E270)', e300: 'Vitamine C (E300)', e322: 'Lécithines (E322)', e322i: 'Lécithine (E322)',
@@ -147,37 +128,8 @@ function frenchNames(p: OffProduct) {
 /** Nom dans une phrase : minuscule au début, sans abîmer « E322 ». */
 export const inSentence = (name: string) => (/^E\d/.test(name) ? name : name === name.toUpperCase() ? name.toLowerCase() : name.charAt(0).toLowerCase() + name.slice(1));
 
-/** Ingrédients de premier niveau, en remontant le pire statut des sous-ingrédients. */
-function flatten(list: OffIngredient[] = [], french: (i: OffIngredient) => string | undefined): AnalyzedIngredient[] {
-  const rank: Record<IngredientStatus, number> = { ok: 0, doute: 1, vegetarien: 2, non: 3 };
-  const worst = (i: OffIngredient): IngredientStatus =>
-    [statusOf(i), ...(i.ingredients ?? []).map(worst)].reduce((a, b) => (rank[b] > rank[a] ? b : a), 'ok' as IngredientStatus);
-  return list.filter((i) => i.text).map((i) => ({ name: clean(french(i) ?? i.text), status: worst(i) }));
-}
-
-/** Décide si un produit est vegan à partir des labels et de l'analyse d'ingrédients d'Open Food Facts. */
+/** Décide si un produit est vegan, avec des noms d'ingrédients en français. */
 export function analyzeVegan(p: OffProduct): VeganAnalysis {
-  const labels = p.labels_tags ?? [];
-  const tags = p.ingredients_analysis_tags ?? [];
-  const ingredients = flatten(p.ingredients, frenchNames(p));
-  const culprits = ingredients.filter((i) => i.status === 'non' || i.status === 'vegetarien');
-  const doubts = ingredients.filter((i) => i.status === 'doute');
-  const certified = labels.includes('en:vegan');
-  const hasIngredients = ingredients.length > 0;
-
-  let verdict: ScanVerdict;
-  if (culprits.length > 0 || tags.includes('en:non-vegan')) {
-    // « Végétarien » seulement si une information le prouve : sans ingrédient identifié, on reste sur « pas vegan ».
-    const proven = labels.includes('en:vegetarian') || tags.includes('en:vegetarian') || (culprits.length > 0 && culprits.every((c) => c.status === 'vegetarien'));
-    const contradicted = tags.includes('en:non-vegetarian') || culprits.some((c) => c.status === 'non');
-    verdict = proven && !contradicted ? 'vegetarien' : 'non_vegan';
-  } else if (certified || tags.includes('en:vegan')) {
-    verdict = 'vegan';
-  } else {
-    verdict = 'inconnu';
-  }
-  // Un label vegan l'emporte sur un « peut-être » de l'analyse automatique.
-  if (certified && culprits.length === 0) verdict = 'vegan';
-
-  return { verdict, uncertain: !hasIngredients && !certified, certified, ingredients, culprits, doubts };
+  const french = frenchNames(p);
+  return judge(p, (i) => clean(french(i) ?? i.text));
 }

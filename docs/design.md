@@ -18,15 +18,26 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Le mélangeur (`/melange`)
 
 - Les aliments de `Food3D.tsx` existent en deux images, endormi et réveillé. Pour en changer un, remplacer `assets/images/aliments/nom.webp` et `nom-dodo.webp` (carré, fond transparent). Leur `tint`, qui colore la soupe, est la seule couleur écrite hors du thème avec celles de `Brocco.tsx`.
-- Tout le déroulé du mélange est dans `components/melange/stage.ts`. Une seule horloge fait bouger la ronde, la marmite et la vapeur ; elle s'arrête quand l'écran est caché.
-- Scripts : `aliment.py`, `marmite.py`, `studio.py melange`, puis `post_aliments.py` et `post_marmite.py`.
+- Un nouvel aliment : le modéliser dans `scripts/3d/aliment.py`, lancer `post_aliments.py`, l'ajouter à `LIST` et à un rayon de `FAMILIES` dans `Food3D.tsx`. Il doit mener à au moins trois recettes du catalogue.
+- La marmite ne bouge jamais. Le décor, le bord avant, le liquide et la cuillère sortent de la même caméra (`bol.py`, puis `post_bol.py`) et se superposent au pixel près ; leurs places sont dans `components/melange/stage.ts`.
+- Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
+- Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. La cuillère vient de `cuillere.py`, les dés et les gouttes de `de.py`.
+- Proportions : `post_aliments.py` met tous les aliments à la même surface et écrit leurs tailles dans `foodSizes.ts`. S'en servir (`sizeOf`) pour les poser ou les plonger, jamais une marge fixe.
+- Fluidité : le relief tient en deux bandes d'images (`Relief.tsx`), les recettes sont préparées avant la fin du mélange, et `foodsOf` garde ses résultats en mémoire. Ne pas ajouter une vue animée par image.
 
 ## Brocco animé
 
 - Une animation par humeur, 24 images par seconde, dans `assets/images/brocco/anim-*.webp`. `Brocco.tsx` choisit la bonne et ne la joue que si l'écran est visible.
-- Le salut, le repos, le saut de joie, l'inquiet et la marmite viennent de vidéos (`scripts/brocco/clip.py`). La loupe et la toque sont animées à partir d'une image fixe (`scripts/brocco/pose.py`).
+- Toutes viennent de vidéos (`scripts/brocco/clip.py`).
+- Nouveau scan : Brocco attend sous sa cloche pendant la lecture, puis la soulève (`src/components/Serve.tsx`). Le produit sort de l’assiette, le sceau tombe, la fiche prend le relais. Un toucher passe la scène.
 - Toucher Brocco déclenche le saut de joie.
 
 ## Médailles
 
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+
+## Le mode cuisine (`/cuisine/[id]`)
+
+- La marmite (`components/recettes/Marmite.tsx`) garde ce qui a été ajouté depuis la première étape. Elle sert aussi de minuteur, et on peut la remuer au doigt.
+- À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
+- Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.

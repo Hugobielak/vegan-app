@@ -3,6 +3,7 @@ import sys; from detourage import *
 from PIL import Image
 from multiprocessing import Pool
 W,H=420,504; TOP=72; name,src,start,ext=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
+if name=='cloche': W=600  # la cloche levée dépasse sur la droite
 rd=lambda i:np.clip(cv2.imread(f'{src}/{i+1:03d}.png').astype(np.float32)*(255/252.5),0,255).astype(np.uint8)
 top=lambda im:np.where(im.min(2)<150)[0].min()
 def extend(i,ref):
@@ -38,9 +39,59 @@ def gaps(im,x):
         if k not in out:
             m=hl==k
             if (near&nd.binary_dilation(m,iterations=2)).sum()>40: keep|=m
+    glass=np.ones(lab.shape,np.float32)
+    if name=='medaille':
+        gold=(f[...,2]-f[...,0]>.09)&(f[...,2]>f[...,1]-.01)&(f[...,2]>.6); gl,gn=nd.label(gold)
+        if gn: gold=gl==1+np.argmax(nd.sum(gold,gl,range(1,gn+1))); gold=nd.binary_fill_holes(nd.binary_closing(nd.binary_opening(gold,iterations=2),iterations=8)); keep|=nd.binary_erosion(gold,iterations=6); kill&=~nd.binary_dilation(gold,iterations=6)
+    if name=='loupe':
+        # l'intérieur du cercle noir de la loupe : tout y est plein, sauf le blanc du fond, à demi transparent
+        rim=np.zeros(lab.shape,np.uint8); ink=(mx<.36)&(mx-f.min(2)<.1); bk,bn2=nd.label(ink); sizes=nd.sum(ink,bk,range(1,bn2+1)); best=None; ring_=None
+        for q in np.argsort(-sizes)[:6]:
+            c=bk==q+1; h=nd.binary_fill_holes(nd.binary_closing(np.pad(c,20),iterations=9))[20:-20,20:-20]&~c; h=nd.binary_opening(h,iterations=6)
+            if h.sum()>5000 and (best is None or h.sum()>best.sum()): best=h; ring_=c
+        lens=nd.binary_dilation(best,iterations=5) if best is not None else np.zeros(lab.shape,bool)
+        keep|=lens; kill&=~lens
+        if best is not None:
+            # sous la loupe, un blanc qui ne touche pas une pupille est un trou entre le bras et le corps
+            ly,lx=np.where(best); cy,cx,h=ly.mean(),lx.mean(),np.ptp(ly); pupil=nd.binary_dilation(black&~nd.binary_dilation(ring_,iterations=4),iterations=8)
+            wl,wn=nd.label((f.min(2)>.72)&~lens); bgl=wl[2,2]
+            for k,sl in enumerate(nd.find_objects(wl)):
+                m=wl[sl]==k+1; y0,xm=sl[0].start,(sl[1].start+sl[1].stop)/2
+                if k+1!=bgl and m.sum()>=60 and (sl[0].start+sl[0].stop)/2>cy+.25*h and abs(xm-cx)<h*1.2 and (pupil[sl]&m).sum()<.12*m.sum(): kill[sl]|=m; keep[sl]&=~nd.binary_dilation(m,iterations=2)
+        if kill.any(): x[...,3]*=1-cv2.GaussianBlur(nd.binary_dilation(kill&~lens,iterations=3).astype(np.float32),(0,0),1.1)
+        # le verre laisse voir le décor : plus la zone blanche est grande, plus elle est transparente ; le blanc des yeux, petit, reste plein
+        gl,gn=nd.label((f.min(2)>.8)&lens)
+        for k,sl in enumerate(nd.find_objects(gl)): m=gl[sl]==k+1; glass[sl][m]=1-.35*np.clip((m.sum()-1200)/2500,0,1)
+        glass=cv2.GaussianBlur(glass,(0,0),1.5)
     if kill.any(): x[...,3]*=1-cv2.GaussianBlur(nd.binary_dilation(kill,iterations=3).astype(np.float32),(0,0),1.1)
-    if keep.any(): k=nd.binary_dilation(keep,iterations=6); x[k,:3]=f[k]; x[k,3]=1
+    if keep.any(): k=nd.binary_dilation(keep,iterations=6); k&=~nd.binary_dilation(kill,iterations=4); x[k,:3]=f[k]; x[k,3]=1; x[...,3]*=glass
     return x
+def outline(im):
+    """Toque, assiette et cloche sont blanches ou grises sur blanc : la silhouette vient des gris les plus légers, et les pieds de leur couleur, à cause de l'ombre au sol."""
+    f=np.clip(im.astype(np.float32)/255,0,1); n0=im.shape[0]; b=cv2.GaussianBlur(f,(0,0),1.6); mn=b.min(2); sat=f.max(2)-f.min(2); y=np.arange(n0)[:,None]/n0
+    colour=nd.binary_opening((sat>.16)|(f.max(2)<.42),iterations=1); low=.835 if name=='cloche' else .80
+    # le blanc et le gris, sans le mince liseré flou autour des parties colorées
+    pale=nd.binary_opening((mn<.978)&~colour&(y<low),iterations=4)
+    if name=='gouter': wide=cv2.GaussianBlur(f,(0,0),2.6).min(2); pale|=nd.binary_opening((wide<.9885)&~nd.binary_dilation(colour,iterations=3)&(y<.24),iterations=5)
+    lab,n=nd.label(pale); sz=nd.sum(pale,lab,range(n+1)); pale=(sz>3000)[lab]&pale
+    if name=='gouter':
+        # le dessus de la toque se confond avec le fond : on complète son arrondi
+        lab,n=nd.label(pale&(y<.3)); hat=lab==1+np.argmax(nd.sum(pale,lab,range(1,n+1))); hy=np.where(hat.any(1))[0]; hull=np.zeros(hat.shape,np.uint8)
+        cv2.fillConvexPoly(hull,cv2.convexHull(np.argwhere(hat)[:,::-1].astype(np.int32)),1); hull[int(hy[0]+.5*(hy[-1]-hy[0])):]=0; pale|=hull>0
+        # et le bandeau, dont le côté éclairé se confond aussi
+        band=hat.copy(); band[:int(hy[0]+.62*(hy[-1]-hy[0]))]=False; hull[:]=0; cv2.fillConvexPoly(hull,cv2.convexHull(np.argwhere(band)[:,::-1].astype(np.int32)),1); pale|=(hull>0)&~colour
+    core=nd.binary_closing(np.pad(colour|pale,9),iterations=3)[9:-9,9:-9]
+    lab,n=nd.label(core); core=lab==1+np.argmax(nd.sum(core,lab,range(1,n+1)))
+    hl,hn=nd.label(nd.binary_fill_holes(core)&~core); black=nd.binary_opening((f.max(2)<.27)&(sat<.12),iterations=2)
+    for k,sl in enumerate(nd.find_objects(hl)):
+        sl=tuple(slice(max(0,q.start-10),q.stop+10) for q in sl); m=hl[sl]==k+1; ring=nd.binary_dilation(m,iterations=7)&~nd.binary_dilation(m,iterations=3)
+        # vrai trou (entre un bras et la tête) : blanc pur, bordé de vert, sans pupille à côté
+        gap=m.sum()>150 and np.median(mn[sl][m])>.97 and (sat[sl][ring]>.2).mean()>.3 and black[sl][ring].mean()<.06
+        if not gap: core[sl]|=m
+    inner=nd.binary_erosion(core,iterations=3); outer=nd.binary_dilation(core,iterations=2)
+    idx=nd.distance_transform_edt(~inner,return_distances=False,return_indices=True); F=f[idx[0],idx[1]]; d=1-F
+    a=np.clip(((1-f)*d).sum(2)/np.maximum((d*d).sum(2),1e-3),0,1); soft=cv2.GaussianBlur(core.astype(np.float32),(0,0),1.1); a=np.where((d.max(2)<.45)|(F.max(2)-F.min(2)<.1),soft,a)
+    A=np.where(inner,1,np.where(outer,a,0)).astype(np.float32); return np.dstack([np.where((A<.98)[...,None],F,f),A])
 POT=None
 def pot(im,x):
     """La marmite ne bouge pas et sa couleur lavande est proche du blanc : son contour vient de l'image médiane de la vidéo."""
@@ -57,7 +108,7 @@ def pot(im,x):
     edge=(POT>.02)&~inside; idx=nd.distance_transform_edt(~nd.binary_erosion(inside,iterations=2),return_distances=False,return_indices=True); x[edge,:3]=f[idx[0],idx[1]][edge]
     low=np.arange(a.shape[0])>a.shape[0]*.70; a[low]=POT[low]; x[...,3]=a; return x
 def one(a):
-    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=gaps(im,matte(im))
+    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=im if im.shape[1]==1120 else cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=outline(im) if name in('cloche','gouter') else gaps(im,matte(im))
     if name=='marmite': x=pot(im,x)
     if geo is None: return x
     cx,by,sc,h=geo; M=np.float32([[sc,0,W/2-cx*sc],[0,sc,h-H+H*225/240-by*sc]])
@@ -67,7 +118,13 @@ if __name__=='__main__':
     cut=[i for i in range(144) if ext and top(rd(i))<4]; ref={i:min((min(cut)-1,max(cut)+1),key=lambda q:abs(q-i)) for i in cut}; print(cut)
     order=[(start+j)%144 for j in range(144)]
     with Pool(2) as p: fr=p.map(one,[(i,ref.get(i),geo) for i in order])
-    I=[Image.fromarray(f) for f in fr]; I[0].save(f'/tmp/an/{name}.webp',save_all=True,append_images=I[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
+    I=[Image.fromarray(f) for f in fr]
+    if name=='cloche':
+        # l'attente, en aller-retour, puis l'ouverture, un peu plus vive, qui s'arrête sur l'assiette vide
+        a=I[0:26]+I[24:0:-1]; o=I[36:92]
+        a[0].save('/tmp/an/cloche-attente.webp',save_all=True,append_images=a[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
+        o[0].save('/tmp/an/cloche-ouvre.webp',save_all=True,append_images=o[1:],duration=[28]*(len(o)-1)+[60000],loop=1,quality=76,method=4,minimize_size=True)
+    if name!='cloche': I[0].save(f'/tmp/an/{name}.webp',save_all=True,append_images=I[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
     pick=[order.index(q) for q in ([14,20,26,30,33,34,36,38,41,44,45,50] if ext else range(0,144,12))]
     m=Image.new('RGBA',(W*6,h*2),'#5A46A0')
     for j,q in enumerate(pick): m.alpha_composite(I[q],(j%6*W,j//6*h))

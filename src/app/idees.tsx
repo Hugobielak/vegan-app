@@ -141,7 +141,7 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   const yes = useAnimatedStyle(() => ({ opacity: Math.max(join.get() > 0 ? 1 : 0, interpolate(x.get(), [20, width * 0.25], [0, 1], Extrapolation.CLAMP)) }));
   const no = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-width * 0.25, -20], [1, 0], Extrapolation.CLAMP) }));
 
-  const facts = [recipe.minutes ? duration(recipe.minutes) : null, recipe.price !== null ? `${euros(recipe.price)} par personne` : null, recipe.protein !== null ? `${recipe.protein}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
+  const facts = [recipe.minutes ? duration(recipe.minutes) : null, recipe.price !== null ? `${euros(recipe.price)}/pers.` : null, recipe.protein !== null ? `${recipe.protein}\u00A0g prot.` : null].filter(Boolean).join('  ·  ');
   return (
     <GestureDetector gesture={pan}>
       <Animated.View aria-hidden={depth > 0} pointerEvents={depth ? 'none' : 'auto'}

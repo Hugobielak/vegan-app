@@ -1,34 +1,56 @@
 import type { SharedValue } from 'react-native-reanimated';
 
-/** Déroulé du mélange, en secondes. Tout se cale dessus : images, vibrations et arrivée des recettes. */
-export const MIX = { swirl: 0.85, dive: 0.5, spread: 0.75, lid: 2.05, clang: 2.3, pop: 3.25 } as const;
+/** Déroulé du mélange, en secondes. Tout se cale dessus : images, vibrations et arrivée de la recette. */
+export const MIX = { spoon: 0.15, sink: 0.95, spread: 0.95, dip: 0.6, calm: 2.35, birth: 2.75, end: 4.1 } as const;
 export const MAX_FOODS = 8;
-/** Pendant le mélange, la caméra s'approche de la marmite. */
-export const ZOOM = 1.34;
-export const FLYER = 66;
+/** Largeur d'un aliment dans la marmite, en part de la largeur du décor. */
+const FLOAT = 0.168;
 
-/** Moment où le n-ième aliment plonge. */
-export const diveAt = (i: number, n: number) => {
-  'worklet';
-  return MIX.swirl + (n > 1 ? (i / (n - 1)) * MIX.spread : 0);
-};
-
-/** Places dans l'image de la marmite (carrée), de 0 à 1 : elles viennent du rendu 3D. */
-export const POT = { base: 0.68, broth: 0.447, brothWidth: 0.578, brothFlat: 0.332, rim: 0.307 } as const;
+/**
+ * Places dans le décor (scripts/3d/bol.py), en part de sa largeur et de sa hauteur.
+ * Le décor, le bord avant et le liquide viennent de la même caméra : ils se superposent au pixel près.
+ */
+export const RATIO = 1.62;
+export const BOWL = {
+  x: 0.5, y: 0.471, rx: 0.2681, ry: 0.0819, back: 0.3424, front: 0.514, foot: 0.65, panel: 0.685,
+  rim: [0.2124, 0.4225, 0.7876, 0.6545], liquid: [0.2238, 0.387, 0.7762, 0.5558],
+} as const;
 
 export type Stage = {
-  /** Centre de la ronde et ouverture de la marmite, à l'écran. */
-  cx: number; cy: number; rx: number; ry: number; mouth: number;
-  /** Marmite : côté de l'image et coin haut. */
-  pot: number; potLeft: number; potTop: number;
+  width: number; height: number; left: number;
+  /** Centre et rayons du liquide, à l'écran. */
+  cx: number; cy: number; rx: number; ry: number; food: number;
+  /** La caméra s'approche jusque-là pendant le mélange. */
+  zoom: number;
 };
 
-/** Ce qui bouge en continu, calculé une seule fois par image sur le fil d'interface. */
+export function makeStage(screenW: number, screenH: number, inset: number): Stage & { panel: number; back: number } {
+  const k = 1 + (inset * 0.8) / (screenW * RATIO * BOWL.y);
+  const width = screenW * k;
+  const height = width * RATIO;
+  return {
+    width, height, left: (screenW - width) / 2, cx: screenW / 2, cy: height * BOWL.y, rx: width * BOWL.rx, ry: height * BOWL.ry, food: width * FLOAT,
+    zoom: Math.max(1.24, screenH / height + 0.01), panel: height * BOWL.panel, back: height * BOWL.back,
+  };
+}
+
+/** Moment où le n-ième aliment est avalé par le tourbillon. */
+export const sinkAt = (i: number, n: number) => {
+  'worklet';
+  return MIX.sink + (n > 1 ? (i / (n - 1)) * MIX.spread : MIX.spread * 0.4);
+};
+
+/** Montée douce de 0 à 1 entre a et b. */
+export const ramp = (x: number, a: number, b: number) => {
+  'worklet';
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
+/** Ce qui avance en continu, calculé une seule fois par image sur le fil d'interface. */
 export type Clock = {
-  /** Angle de la ronde, temps écoulé, et temps depuis le début du mélange (-1 : pas commencé). */
+  /** Angle du courant, temps écoulé, et temps depuis le début du mélange (-1 : pas commencé). */
   phase: SharedValue<number>; time: SharedValue<number>; mix: SharedValue<number>;
-  /** 0 à 1 : plus il y a d'aliments, plus ça bouge. */
-  energy: SharedValue<number>;
-  /** Coup donné à chaque toucher. */
-  beat: SharedValue<number>;
+  /** Force du tourbillon, de 0 à 1. */
+  whirl: SharedValue<number>;
 };

@@ -28,7 +28,7 @@ function ItemRow({ item, first }: { item: CourseItem; first: boolean }) {
 
   return (
     <Animated.View layout={layout} entering={FadeIn.duration(240)} exiting={FadeOut.duration(150)}
-      style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderColor: colors.hairline, marginRight: -14 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderColor: colors.hairline }}>
       <Pressable accessibilityRole="checkbox" aria-checked={item.checked} accessibilityLabel={item.quantity ? `${item.name}, ${item.quantity}` : item.name}
         onPress={() => {
           haptics.select();
@@ -45,7 +45,7 @@ function ItemRow({ item, first }: { item: CourseItem; first: boolean }) {
         </Animated.View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Retirer ${item.name}`} onPress={() => { haptics.tap(); removeItem(item.id); }}
-        style={{ width: 46, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ width: 46, minHeight: 54, marginRight: -14, alignItems: 'center', justifyContent: 'center' }}>
         <X size={16} color={colors.faint} strokeWidth={2.4} />
       </Pressable>
     </Animated.View>
