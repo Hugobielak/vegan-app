@@ -28,10 +28,11 @@ def groupe(code, loc, rot, k, **var):
         if o.parent is None: o.parent = e
     DERNIER.append(e); return e
 def aliment(nom, loc, k, rot=(.25, 0, 0)): return groupe(_outils + _corps, loc, rot, k, name=nom)
-def objet(nom, loc, k, rot=(0, 0, 0)):
+def objet(nom, loc, k, rot=(0, 0, 0), couleurs={}):
     code = _obj
+    for a, b in couleurs.items(): code = code.replace(a, b)
     if nom == 'scan':  # la brique seule, sans le viseur
-        i, j = code.index('    # viseur'), code.index('    cam.update(t=(0,0,1.36)'); code = code[:i] + "    text('avoine',.36,w,e,(0,-.535,.4),(math.pi/2,0,0),.015,.006)\n" + code[j:]
+        i, j = code.index('    # viseur'), code.index('    cam.update(t=(0,0,1.36)'); code = code[:i] + "    text('avoine',.36,mat('#FFFDF6',.45,0),e,(0,-.535,.4),(math.pi/2,0,0),.015,.006)\n" + code[j:]
     return groupe(code, loc, rot, k, name=nom, cam={}, W=W)
 
 def arrondi(w, h, r, n=14):
@@ -85,13 +86,13 @@ def carte(nom, loc, rot, k=1):
 def fond(c, y=1.5): 
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, y, 0), rotation=(pi/2, 0, 0)); last(mat(c, .8, 0, sss=0), None, False)
 
-def bord(cote, y):
+def bord(cote, y, dec=0):
     """Position et angle d'un objet coupé par le bord : le même objet, vu pareil, finit l'image d'à côté."""
-    c = cote * 5.65 * LARGE / 2; return c * (15 + y) / 15, -math.atan(c / 15)
-def cheval(faire, gauche, droite, y, z):
-    """faire(position, angle) construit l'objet ; gauche et droite : les scènes qui se le partagent."""
+    c = cote * 5.65 * LARGE / 2 + dec; return c * (15 + y) / 15, -math.atan(c / 15)
+def cheval(faire, gauche, droite, y, z, dec=0):
+    """faire(position, angle) construit l'objet ; gauche et droite : les scènes qui se le partagent ; dec : décalage du bord."""
     if scene not in (gauche, droite): return
-    x, a = bord(1 if scene == gauche else -1, y); faire((0, 0, 0)); e = empty((x, y, z), (0, 0, a))
+    x, a = bord(1 if scene == gauche else -1, y, dec); faire((0, 0, 0)); e = empty((x, y, z), (0, 0, a))
     dernier = DERNIER[-1]; dernier.parent = e
 DERNIER = []
 world('#FFFFFF', .62)
