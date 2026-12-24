@@ -1,34 +1,33 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { AppText, Button, PressableScale, Sheet } from '@/components/ui';
 import { Confetti } from '@/components/Confetti';
 import { Medal, type MedalId } from '@/components/Medal';
 import { useBadges, type BadgeState } from '@/lib/badges';
-import { unlockBadges, useHabits } from '@/lib/habits';
+import { unlockBadges } from '@/lib/habits';
 import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/theme';
 
-/** On laisse l'écran arriver avant de fêter quoi que ce soit. */
-const WAIT_MS = 900;
+type Moment = { fresh: BadgeState[]; reveal: () => void };
+const BadgeContext = createContext<Moment>({ fresh: [], reveal: () => {} });
 
-/** Un badge gagné est un vrai moment : une fenêtre calme, la médaille se retourne, et c'est tout. */
-export function BadgeMoment() {
-  const { onboarded } = useHabits();
-  // Rien pendant un verdict, un scan ou une recette : la médaille attend le retour.
-  const quiet = /^\/(produit|recette|cuisine|idees|scan)/.test(usePathname());
+/** Les médailles gagnées mais pas encore découvertes, et de quoi ouvrir la fenêtre. */
+export const useFreshBadges = () => useContext(BadgeContext);
+
+/**
+ * Une médaille gagnée ne coupe jamais la parole : elle attend sur l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+ * La fenêtre est calme : la médaille se retourne, et c'est tout.
+ */
+export function BadgeMoment({ children }: { children: ReactNode }) {
   const fresh = useBadges().filter((b) => b.reached && !b.earned);
-  const key = onboarded && !quiet ? fresh.map((b) => b.id).join() : '';
   const [open, setOpen] = useState<BadgeState[] | null>(null);
-
-  useEffect(() => {
-    if (!key || open) return;
-    const wait = setTimeout(() => setOpen(fresh), WAIT_MS);
-    return () => clearTimeout(wait);
-    // `fresh` change à chaque rendu : seule la liste des badges compte.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, open]);
+  const reveal = () => {
+    if (!fresh.length) return;
+    haptics.tap();
+    setOpen(fresh);
+  };
 
   const close = () => {
     if (open) unlockBadges(open.map((b) => b.id));
@@ -38,6 +37,8 @@ export function BadgeMoment() {
   // Le badge le plus difficile est à l'honneur, les autres l'accompagnent.
   const [main, ...others] = [...(open ?? [])].reverse();
   return (
+    <BadgeContext.Provider value={{ fresh, reveal }}>
+      {children}
     <Sheet visible={!!open} onClose={close} label="Badge gagné" crown={main ? { size: 204, node: <View><Flip id={main.id} /><Confetti delay={620} /></View> } : undefined}>
       {main ? (
         <View style={{ alignItems: 'center' }}>
@@ -58,6 +59,7 @@ export function BadgeMoment() {
         </View>
       ) : null}
     </Sheet>
+    </BadgeContext.Provider>
   );
 }
 

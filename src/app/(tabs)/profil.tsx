@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
-import { Minus, Plus } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ArrowLeft, Minus, Plus } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Screen, Segmented, Sheet, TextField } from '@/components/ui';
+import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { Medal } from '@/components/Medal';
 import { SCENES } from '@/components/Scene';
@@ -36,6 +38,8 @@ export default function Profil() {
 
   const products = uniqueByProduct(scans);
   const won = badges.filter((b) => b.earned).length;
+  const { reveal } = useFreshBadges();
+  const isNew = (b: BadgeState) => b.reached && !b.earned;
   const [detail, setDetail] = useState<BadgeState | null>(null);
   const [shared, setShared] = useState<BadgeState | null>(null);
   const stats = [
@@ -46,6 +50,7 @@ export default function Profil() {
 
   return (
     <Screen style={{ gap: 36 }}>
+      <View style={{ alignSelf: 'flex-start', marginBottom: -84, zIndex: 1 }}><IconButton icon={ArrowLeft} label="Revenir à l’accueil" onPress={() => router.navigate('/')} /></View>
       <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: -8 }}>
         <View style={{ flex: 1, paddingBottom: 12 }}>
           <AppText variant="label" style={{ color: colors.muted }}>{profile.premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
@@ -70,9 +75,14 @@ export default function Profil() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 22, marginHorizontal: -6 }}>
           {badges.map((b) => (
-            <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => setDetail(b)} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
-              <Medal id={b.id} won={b.earned} size={100} />
-              <AppText variant="label" numberOfLines={1} style={{ fontSize: 13.5, color: b.earned ? colors.ink : colors.muted }}>{b.title}</AppText>
+            <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${isNew(b) ? 'à découvrir' : b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => (isNew(b) ? reveal() : setDetail(b))} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
+              <Medal id={b.id} won={b.earned || isNew(b)} size={100} />
+              {isNew(b) ? (
+                <View style={{ position: 'absolute', top: 0, right: 8, height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: colors.green }}>
+                  <AppText variant="caption" style={{ color: colors.white }}>À ouvrir</AppText>
+                </View>
+              ) : null}
+              <AppText variant="label" numberOfLines={1} style={{ fontSize: 13.5, color: b.earned || isNew(b) ? colors.ink : colors.muted }}>{b.title}</AppText>
             </PressableScale>
           ))}
         </View>

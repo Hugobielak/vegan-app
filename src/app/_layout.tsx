@@ -44,7 +44,7 @@ function RootStack() {
   if (!loaded) return null;
 
   return (
-    <>
+    <BadgeMoment>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!onboarded}>
@@ -60,7 +60,6 @@ function RootStack() {
           <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
-      <BadgeMoment />
-    </>
+    </BadgeMoment>
   );
 }

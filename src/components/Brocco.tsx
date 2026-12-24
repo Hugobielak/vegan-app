@@ -1,93 +1,81 @@
-import { useContext, useEffect } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { Image, type ImageSource } from 'expo-image';
-import Animated, {
-  Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
-} from 'react-native-reanimated';
+import { useContext, useEffect, useEffectEvent, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, type ImageSource, type ImageStyle } from 'expo-image';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 
 /**
- * happy : au repos · wave : salue (animé) · joy : saute de joie (vegan, réussite) · wow : cherche à la loupe (à vérifier, chargement)
+ * happy : au repos · wave : salue · joy : saute de joie (vegan, réussite) · wow : cherche à la loupe (à vérifier, chargement)
  * worried : inquiet (pas vegan, erreur) · chef : toque et cuillère (recette)
  */
 export type BroccoMood = 'happy' | 'joy' | 'wow' | 'wave' | 'worried' | 'chef';
 
-// Toutes les images partagent le même cadre (5 x 6) et la même ligne de sol : on peut changer d'humeur sans saut.
-const STILL: Record<Exclude<BroccoMood, 'wave'>, ImageSource> = {
-  happy: require('../../assets/images/brocco/happy.webp'),
-  joy: require('../../assets/images/brocco/joy.webp'),
-  wow: require('../../assets/images/brocco/wow.webp'),
-  worried: require('../../assets/images/brocco/worried.webp'),
-  chef: require('../../assets/images/brocco/chef.webp'),
+const POSE: ImageSource = require('../../assets/images/brocco/pose.webp');
+
+/**
+ * Chaque humeur a son animation (24 images par seconde, en boucle), l'image affichée pendant qu'elle se charge,
+ * et l'image fixe pour le partage et pour les téléphones qui réduisent les animations.
+ * Toutes partagent le même cadre (5 x 6) et la même ligne de sol : on peut changer d'humeur sans saut.
+ */
+const MOODS: Record<BroccoMood, { clip: ImageSource; first: ImageSource; still: ImageSource }> = {
+  happy: { clip: require('../../assets/images/brocco/anim-repos.webp'), first: POSE, still: require('../../assets/images/brocco/happy.webp') },
+  wave: { clip: require('../../assets/images/brocco/anim-salut.webp'), first: POSE, still: require('../../assets/images/brocco/happy.webp') },
+  joy: { clip: require('../../assets/images/brocco/anim-joie.webp'), first: POSE, still: require('../../assets/images/brocco/joy.webp') },
+  wow: still(require('../../assets/images/brocco/wow.webp'), require('../../assets/images/brocco/anim-loupe.webp')),
+  worried: still(require('../../assets/images/brocco/worried.webp'), require('../../assets/images/brocco/anim-inquiet.webp')),
+  chef: still(require('../../assets/images/brocco/chef.webp'), require('../../assets/images/brocco/anim-toque.webp')),
 };
-const WAVING: ImageSource = require('../../assets/images/brocco/salut.webp');
+function still(image: ImageSource, clip: ImageSource) {
+  return { clip, first: image, still: image };
+}
+
+/** Durée du saut de joie, qui commence et finit dans la pose de repos. */
+const JOY_MS = 144 * 42;
 
 type Props = {
   mood?: BroccoMood;
   size?: number;
   label?: string;
-  /** Brocco saute quand on le touche. */
+  /** Brocco saute de joie quand on le touche. */
   playful?: boolean;
 };
 
-/** Brocco, la mascotte. L'image donne l'expression, les mouvements du corps sont faits ici, sur le fil d'interface. */
-export function Brocco({ mood = 'happy', size = 120, label = 'Brocco', playful = false }: Props) {
+/** Brocco, la mascotte. Son animation ne tourne que si l'écran est visible. */
+export function Brocco({ mood: asked = 'happy', size = 120, label = 'Brocco', playful = false }: Props) {
   const visible = useContext(MotionContext);
   const reduced = useReducedMotion();
   const moving = visible && !reduced;
-  // Le salut animé ne tourne que s'il est à l'écran ; sinon, l'image fixe suffit.
-  const clip = mood === 'wave' && moving;
-  const loop = useSharedValue(0);
+  const [cheering, setCheering] = useState(false);
+  const [ready, setReady] = useState<BroccoMood | null>(null);
+  const mood = cheering ? 'joy' : asked;
+  const { clip, first, still: fixed } = MOODS[mood];
+  const playing = moving && ready === mood;
   const hop = useSharedValue(0);
-  const unit = size / 200;
   const height = size * 1.2;
 
   useEffect(() => {
-    if (!moving || clip) return;
-    const beat = (to: number, duration: number, easing = Easing.inOut(Easing.sin)) => withTiming(to, { duration, easing });
-    if (mood === 'joy') {
-      loop.set(withRepeat(withSequence(beat(1, 300, Easing.out(Easing.quad)), beat(0, 280, Easing.in(Easing.quad)), withDelay(90, beat(0, 1))), -1));
-    } else if (mood === 'worried') {
-      loop.set(withRepeat(withSequence(beat(1, 90), beat(-1, 140), beat(1, 140), beat(0, 90), withDelay(1300, beat(0, 1))), -1));
-    } else {
-      loop.set(withRepeat(withSequence(beat(1, 1500), beat(0, 1500)), -1));
-    }
-    return () => {
-      cancelAnimation(loop);
-      loop.set(withTiming(0, { duration: 160 }));
-    };
-  }, [clip, loop, mood, moving]);
+    if (!cheering) return;
+    const end = setTimeout(() => setCheering(false), JOY_MS);
+    return () => clearTimeout(end);
+  }, [cheering]);
 
-  const body = useAnimatedStyle(() => {
-    const t = loop.get();
-    const jump = mood === 'joy' ? t * 20 : 0;
-    const swing = mood === 'worried' ? t * 1.6 : mood === 'wow' ? (t - 0.5) * 5 : mood === 'joy' ? 0 : (t - 0.5) * 2;
-    const breathe = mood === 'worried' || mood === 'joy' ? 0 : t;
-    return {
-      transformOrigin: [size / 2, height * 0.94, 0],
-      transform: [
-        { translateY: -(jump + hop.get() * 30) * unit },
-        { rotate: `${swing}deg` },
-        { scaleX: 1 - breathe * 0.012 },
-        { scaleY: 1 + breathe * 0.024 },
-      ],
-    };
-  });
-  const ground = useAnimatedStyle(() => {
-    const air = (mood === 'joy' ? 0.2 + loop.get() * 0.25 : 0) + Math.max(0, hop.get()) * 0.3;
-    return { opacity: 1 - air, transform: [{ scale: 1 - air * 0.8 }] };
-  });
+  // Le petit rebond répond tout de suite au doigt, le temps que le saut de joie se lance.
+  const body = useAnimatedStyle(() => ({
+    transformOrigin: [size / 2, height * 0.94, 0],
+    transform: [{ scaleX: 1 + hop.get() * 0.05 }, { scaleY: 1 - hop.get() * 0.07 }],
+  }));
 
   const jump = () => {
     haptics.tap();
-    hop.set(withSequence(withTiming(1, { duration: 190, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 7, stiffness: 240, mass: 0.7 })));
+    hop.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, { damping: 9, stiffness: 260, mass: 0.7 })));
+    if (moving) setCheering(true);
   };
 
   return (
     <Pressable disabled={!playful} onPress={jump} accessible={!!label} accessibilityRole="image" accessibilityLabel={label || undefined} style={{ width: size, height }}>
-      <Animated.View style={[{ position: 'absolute', left: size * 0.2, right: size * 0.2, top: height * 0.895, height: height * 0.085 }, ground]}>
+      <View style={{ position: 'absolute', left: size * 0.2, right: size * 0.2, top: height * 0.895, height: height * 0.085 }}>
         <Svg width="100%" height="100%" viewBox="0 0 100 16" preserveAspectRatio="none">
           <Defs>
             <RadialGradient id="ombre" cx="50%" cy="50%" r="50%">
@@ -96,10 +84,22 @@ export function Brocco({ mood = 'happy', size = 120, label = 'Brocco', playful =
           </Defs>
           <Ellipse cx={50} cy={8} rx={50} ry={8} fill="url(#ombre)" />
         </Svg>
-      </Animated.View>
+      </View>
       <Animated.View style={[StyleSheet.absoluteFill, body]}>
-        <Image source={clip ? WAVING : STILL[mood === 'wave' ? 'happy' : mood]} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />
+        {playing ? null : <Image source={moving ? first : fixed} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} />}
+        {moving ? (
+          // Le saut dépasse du cadre : son image est plus haute d'un cinquième. Le décodeur d'Apple lit mal les longues animations WebP.
+          <Clip key={mood} source={clip} onReady={(on) => setReady(on ? mood : null)}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: mood === 'joy' ? height * 1.2 : height, opacity: playing ? 1 : 0 }} />
+        ) : null}
       </Animated.View>
     </Pressable>
   );
+}
+
+function Clip({ source, onReady, style }: { source: ImageSource; onReady: (on: boolean) => void; style: ImageStyle }) {
+  // L'image fixe reprend sa place dès que l'animation s'en va.
+  const gone = useEffectEvent(() => onReady(false));
+  useEffect(() => () => gone(), []);
+  return <Image source={source} onDisplay={() => onReady(true)} useAppleWebpCodec={false} contentFit="contain" accessible={false} style={style} />;
 }

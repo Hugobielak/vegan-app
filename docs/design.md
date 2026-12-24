@@ -20,3 +20,13 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - Les aliments de `Food3D.tsx` existent en deux images, endormi et réveillé. Pour en changer un, remplacer `assets/images/aliments/nom.webp` et `nom-dodo.webp` (carré, fond transparent). Leur `tint`, qui colore la soupe, est la seule couleur écrite hors du thème avec celles de `Brocco.tsx`.
 - Tout le déroulé du mélange est dans `components/melange/stage.ts`. Une seule horloge fait bouger la ronde, la marmite et la vapeur ; elle s'arrête quand l'écran est caché.
 - Scripts : `aliment.py`, `marmite.py`, `studio.py melange`, puis `post_aliments.py` et `post_marmite.py`.
+
+## Brocco animé
+
+- Une animation par humeur, 24 images par seconde, dans `assets/images/brocco/anim-*.webp`. `Brocco.tsx` choisit la bonne et ne la joue que si l'écran est visible.
+- Le salut, le repos et le saut de joie viennent de vidéos (`scripts/brocco/clip.py`). L'inquiet, la loupe et la toque sont animés à partir d'une image fixe (`scripts/brocco/pose.py`).
+- Toucher Brocco déclenche le saut de joie.
+
+## Médailles
+
+- Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.

@@ -53,6 +53,9 @@ export function streakOf(days: string[], now = new Date()) {
   return count;
 }
 
+/** La plus longue série jamais faite : une médaille méritée attend d'être ouverte, même si la série s'arrête. */
+export const bestStreakOf = (days: string[]) => Math.max(0, ...days.map((d) => streakOf(days, new Date(`${d}T12:00:00`))));
+
 /** Les 7 jours de la semaine en cours, lundi d'abord. */
 export function weekOf(days: string[], now = new Date()) {
   const monday = addDays(now, -((now.getDay() + 6) % 7));

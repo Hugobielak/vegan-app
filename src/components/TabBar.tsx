@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpen, House, ScanBarcode, ShoppingCart, User, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, House, ScanBarcode, ShoppingCart, Soup, type LucideIcon } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { remaining, useCourses } from '@/lib/courses';
@@ -17,7 +18,6 @@ const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   carnet: { label: 'Carnet', icon: BookOpen },
   scan: { label: 'Scanner', icon: ScanBarcode },
   courses: { label: 'Courses', icon: ShoppingCart },
-  profil: { label: 'Profil', icon: User },
 };
 
 function TabItem({ label, icon: Icon, focused, badge, onPress }: { label: string; icon: LucideIcon; focused: boolean; badge: number; onPress: () => void }) {
@@ -47,7 +47,7 @@ function TabItem({ label, icon: Icon, focused, badge, onPress }: { label: string
   );
 }
 
-/** Barre d'onglets B+ : 4 onglets + bouton Scanner central noir. */
+/** Barre d'onglets B+ : 4 onglets + bouton Scanner central noir. « Mélanger » ouvre un plein écran ; le profil s'ouvre depuis l'accueil. */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const toBuy = remaining(useCourses());
@@ -85,6 +85,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             }} />
         );
       })}
+      <TabItem label="Mélanger" icon={Soup} focused={false} badge={0} onPress={() => { haptics.select(); router.push('/melange'); }} />
     </View>
   );
 }
