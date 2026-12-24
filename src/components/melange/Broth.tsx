@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { FOODS, type FoodId } from '@/components/Food3D';
 import { colors } from '@/theme/theme';
 import { ARM, CALM, WHIRL } from './layers';
@@ -17,9 +18,14 @@ export function Broth({ stage, clock, foods, blend }: Props) {
   const { rx, ry, cx, cy } = stage;
   const side = rx * 2;
   const n = foods.length;
+  // Avant le mélange, le bouillon prend un quart de la couleur des aliments ; à la fin, il l'a entièrement.
+  const calm = useSharedValue<string>(colors.butter);
+  useEffect(() => {
+    calm.set(withTiming(interpolateColor(0.25, [0, 1], [colors.butter, blend]) as string, { duration: 600 }));
+  }, [blend, calm]);
   const base = useAnimatedStyle(() => {
     const done = clock.mix.get() > 0 ? ramp(clock.mix.get(), 1.1, 2.4) : 0;
-    return { backgroundColor: withTiming(interpolateColor(0.25 + done * 0.75, [0, 1], [colors.butter, blend]), { duration: clock.mix.get() > 0 ? 60 : 600 }) };
+    return { backgroundColor: interpolateColor(done, [0, 1], [calm.get(), blend]) };
   }, [blend]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${-clock.phase.get()}rad` }] }));
   return (
