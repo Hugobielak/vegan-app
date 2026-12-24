@@ -21,6 +21,7 @@ import {
   accessoire,
   assemble,
   regarde,
+  vise,
   ambiance,
   apres,
   chaque,
@@ -36,9 +37,14 @@ import { recettes as R, melanges as MARIAGES } from './recettes.json';
 import joie from '@/assets/images/brocco/anim-joie.webp';
 import repos from '@/assets/images/brocco/anim-repos.webp';
 import salut from '@/assets/images/brocco/anim-salut.webp';
+import sac from '@/assets/images/objets/courses.webp';
+import marmite from '@/assets/images/objets/cuisine.webp';
+import assiette from '@/assets/images/objets/plat.webp';
+import lait from '@/assets/images/objets/scan.webp';
 
 /** Ce que l'app fournit : prix, marges de l'écran et actions. Rempli par `demarre`. */
 let app = {};
+const src = (image) => image?.uri ?? image;
 const NB = '\u00A0';
 const eur = (n) => n.toFixed(2).replace('.', ',') + NB + '€';
 const page = trouve('#page'),
@@ -929,9 +935,28 @@ const CROIX =
   '<button id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 const LOI =
   '<p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>';
+/** Trois lignes par version : [objet, ce que tu as, ce que ça change pour toi]. */
 const OFFRES = [
-  { h: 'L’essentiel, gratuit.', l: ['Scans illimités', `30${NB}recettes`, '1 mélange par jour'], ok: 'Continuer gratuitement' },
-  { h: 'Tout, à volonté.', l: [`155${NB}recettes`, 'Mélanges illimités', 'Menu et courses déjà prêts'], ok: 'Choisir mon prix' },
+  {
+    h: 'L’essentiel, gratuit.',
+    l: [
+      [lait, 'Scans illimités', 'Vegan ou pas, réponse immédiate'],
+      [assiette, `30${NB}recettes`, 'Expliquées pas à pas'],
+      [marmite, '1 mélange par jour', 'Tes aliments deviennent un plat'],
+    ],
+    ok: 'Continuer gratuitement',
+    note: 'Sans carte bancaire.',
+  },
+  {
+    h: 'Cuisine sans limite.',
+    l: [
+      [assiette, `155${NB}recettes`, `Au lieu de${NB}30`],
+      [marmite, 'Mélanges illimités', 'Au lieu d’un par jour'],
+      [sac, 'Ta semaine toute prête', 'Le menu et la liste de courses'],
+    ],
+    ok: 'Choisir mon prix',
+    note: '7 jours gratuits pour essayer.',
+  },
 ];
 const CIEL0 = { haut: '#F1E2CE', bas: '#FBF3E7', halo: '#FFFDF8', x: 0.5, y: 0.3, r: 0.36, op: 0.2, ombre: '#6b4a24' },
   CIEL1 = { haut: '#0F3322', bas: '#2B6A45', halo: '#5FA36C', x: 0.5, y: 0.27, r: 0.36, op: 0.36, ombre: '#03150b' };
@@ -951,8 +976,6 @@ const TABLE = [
 const SOCLE0 = new THREE.Color('#F4E3CB'),
   SOCLE1 = new THREE.Color('#3C8257');
 const PIED = ['tomate', 'orange', 'citron', 'avocat', 'brocoli', 'chou-rouge', 'betterave'];
-/** De 0 (écran d'iPhone récent) à 0,2 (petit écran) : la scène recule pour laisser la place au texte. */
-const court = () => clamp(1.95 - taille.H / taille.W, 0, 0.2);
 const fermeture = () => {
   if (app.paywall) q('#fermer').onclick = () => app.fermer();
 };
@@ -961,13 +984,11 @@ def('duo', 'Gratuit ou Premium', {
   garde: ['socles', 'plat0'],
   html: () =>
     `${app.paywall ? CROIX : ''}<div class="duo" role="group" aria-label="Version"><i></i><button data-v="0">Gratuit</button><button data-v="1">Premium</button></div>
-    <div class="offre"><h1></h1><ul id="dit"></ul><button class="go" id="ok"></button></div>`,
+    <div class="offre"><h1></h1><ul id="dit"></ul><button class="go" id="ok"></button><p class="petit" id="note"></p></div>`,
   entre() {
     let ver = -1,
       k = 1;
     haut.hidden = true;
-    const d = 1 + court() * 0.8;
-    regarde([0, 8.1 * d, 12.4 * d], [0, 1.25, 0], 0.125 - (0.55 * app.marges.haut) / taille.H);
     const menu = [rep.plat, ...MENU.filter((id) => bolDe(id) !== bolDe(rep.plat))];
     P.socles.va(1);
     for (let i = 0; i < 5; i++) {
@@ -1000,10 +1021,14 @@ def('duo', 'Gratuit ou Premium', {
       el.classList.toggle('nuit', !!n);
       el.querySelectorAll('.duo button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === n));
       q('.offre h1').textContent = o.h;
-      q('#dit').innerHTML = o.l.map((x) => `<li>${COCHE}<span>${x}</span></li>`).join('');
+      q('#dit').innerHTML = o.l.map((x) => `<li><img alt="" src="${src(x[0])}"><span><b>${x[1]}</b>${x[2]}</span><i>${COCHE}</i></li>`).join('');
+      q('#note').textContent = o.note;
       q('#ok').textContent = o.ok;
       titre(q('.offre h1'), 0.35);
-      el.querySelectorAll('#dit li').forEach((x, i) => monte(x, 0.5 + i * 0.08, 0.5));
+      el.querySelectorAll('#dit li').forEach((x, i) => {
+        monte(x, 0.5 + i * 0.09, 0.5);
+        anime(x.querySelector('i'), [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 0.45, 0.8 + i * 0.12, 'cubic-bezier(.3,1.8,.5,1)');
+      });
       monte(q('#ok'), d ? 0.85 : 0.5, 0.4);
       assemble(n ? arc : pied, {
         retard: (i) => (n ? Math.abs(i / N - 0.5) : 0.5 - Math.abs(i / N - 0.5)) * 0.7,
@@ -1014,6 +1039,11 @@ def('duo', 'Gratuit ou Premium', {
       if (!d) ambiance(n ? CIEL1 : CIEL0, 0.8);
     };
     met(1, true);
+    // La table se cale entre la bascule et le titre, quelle que soit la taille de l'écran.
+    const y0 = q('.duo').offsetTop + q('.duo').offsetHeight,
+      y1 = q('.offre').offsetTop,
+      d = Math.max(0.98, (0.96 * taille.W) / (y1 - y0 - 12));
+    vise([0, 1.25 + 6.85 * d, 12.4 * d], [0, 1.25, 0], (y0 + y1) / 2 + 12 / d);
     monte(q('.duo'), 0.4);
     el.querySelectorAll('.duo button').forEach((b) => {
       b.onclick = () => {
@@ -1047,21 +1077,32 @@ def('duo', 'Gratuit ou Premium', {
 });
 
 /* ===== 9. Le prix choisi : plus on aide, plus la couronne de Brocco grandit ===== */
+const ICONE_COEUR =
+  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.4C5.6 16 3 12.6 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.6-2.6 7-9 11.4z"/></svg>';
 const HUMEURS = [
-  { image: repos, dit: `Merci${NB}!`, h: 0.9 },
-  { image: salut, dit: `Oh, merci${NB}!`, h: 0.96 },
-  { image: joie, dit: `Waouh, merci${NB}!`, h: 1.2 },
+  { image: repos, dit: `Merci${NB}!` },
+  { image: salut, dit: `Oh, merci${NB}!` },
+  { image: joie, dit: `Waouh, merci${NB}!` },
 ];
 def('prix', 'Le prix choisi', {
   ciel: { haut: '#FFCF6B', bas: '#FFF4DA', halo: '#FFFBEE', x: 0.5, y: 0.3, r: 0.34, op: 0.16, ombre: '#F3D08C' },
   html: () =>
-    `<div class="amis">${HUMEURS.map((x, i) => `<img alt="" data-h="${i}" src="${x.image?.uri ?? x.image}">`).join('')}</div><p class="bulle" aria-live="polite"></p>
-    <div class="offre"><h1>Choisis ton prix.</h1><p class="equipe">On est une petite équipe${NB}: ton soutien nous aide énormément. Tout Premium est inclus, quel que soit le prix.</p>
-    <div class="montant"><strong id="eu"></strong><span>par an</span></div>
-    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b></div>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}<div class="bille"></div></div>
+    `<div class="amis">${HUMEURS.map((x, i) => `<img alt="" data-h="${i}" src="${src(x.image)}">`).join('')}</div><p class="bulle"><b aria-live="polite"></b>On est une petite équipe, ça aide énormément.</p>
+    <div class="offre feuille"><h1>Choisis ton prix.</h1>
+    <div class="montant"><strong id="eu"></strong><span><b>par an</b><small id="mois"></small></span></div>
+    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}</div><div class="bille">${ICONE_COEUR}</div></div>
+    <div class="crans">${app.prix.map((p, i) => `<button data-p="${i}" style="--u:${i / (app.prix.length - 1)}">${eur(p)}</button>`).join('')}</div>
+    <p class="inclus">${COCHE}Tout Premium, quel que soit le prix</p>
     <button class="go" id="ok">Essayer 7 jours gratuits</button><p class="petit" id="puis"></p>${LOI}</div>`,
   entre() {
-    regarde([0, 3.3, 13.4 * (1 + court() * 2.1 + app.marges.haut / 700)], [0, 2.1, 0], 0.2 - (0.32 * app.marges.haut) / taille.H);
+    // Brocco et sa couronne se calent entre la bulle et la feuille.
+    const y0 = q('.bulle').offsetTop + q('.bulle').offsetHeight + 6,
+      y1 = q('.offre').offsetTop - 8,
+      y = (y0 + y1) / 2,
+      px = Math.min((y1 - y0) / 2, taille.W / 2 - 14),
+      d = (2.95 * taille.W) / (0.4324 * px) - 0.8;
+    vise([0, 2.1 + d * 0.08, d], [0, 2.1, 0], y);
+    Object.assign(q('.amis').style, { height: px * 1.26 + 'px', top: y - px * 0.68 + 'px' });
     const max = app.prix.length - 1,
       c = q('#curseur'),
       rail = q('.regle'),
@@ -1084,15 +1125,15 @@ def('prix', 'Le prix choisi', {
     const humeur = (d) => {
       const n = Math.min(2, Math.round((rep.prix / max) * 2));
       amis.forEach((x, i) => x.classList.toggle('la', i === n));
-      q('.bulle').textContent = HUMEURS[n].dit;
+      q('.bulle b').textContent = HUMEURS[n].dit;
       anime(
         q('.bulle'),
         [
-          { opacity: 0, transform: 'translateY(8px) scale(.9)' },
-          { opacity: 1, transform: 'none' },
+          { opacity: d ? 0 : 1, transform: `translate(-50%,8px) scale(${d ? 0.9 : 0.96})` },
+          { opacity: 1, transform: 'translate(-50%,0)' },
         ],
         0.4,
-        d ? 1 : 0.05,
+        d ? 0.8 : 0,
         'cubic-bezier(.3,1.4,.5,1)',
       );
     };
@@ -1115,6 +1156,9 @@ def('prix', 'Le prix choisi', {
         if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
       } else q('#eu').textContent = eur(app.prix[n]);
       c.setAttribute('aria-valuetext', `${eur(app.prix[n])} par an`);
+      q('#mois').textContent = `soit ${eur(app.prix[n] / 12)} par mois`;
+      el.querySelectorAll('.crans button').forEach((x, i) => x.setAttribute('aria-pressed', i === n));
+      if (!d) anime(q('.bille svg'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
       q('#puis').textContent = `Puis ${eur(app.prix[n])} par an. Annulable à tout moment.`;
       humeur(d);
     };
@@ -1135,9 +1179,16 @@ def('prix', 'Le prix choisi', {
       paie(clamp(rep.prix + s, 0, max));
       lache();
     };
+    el.querySelectorAll('.crans button').forEach((x, i) => {
+      x.onclick = () => {
+        paie(i);
+        lache();
+      };
+    });
     paie(rep.prix, true);
-    titre(q('h1'), 0.4);
-    el.querySelectorAll('.equipe,.montant,.regle,#ok,#puis').forEach((x, i) => monte(x, 0.55 + i * 0.08));
+    anime(q('.feuille'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7, 0.15);
+    titre(q('h1'), 0.5);
+    el.querySelectorAll('.montant,.regle,.crans,.inclus,#ok').forEach((x, i) => monte(x, 0.5 + i * 0.07));
     anime(
       q('.amis'),
       [
@@ -1151,9 +1202,9 @@ def('prix', 'Le prix choisi', {
     chaque((dt) => {
       place = lerp(place, tenu ?? rep.prix, 1 - Math.exp(-dt * 14));
       const u = place / max,
-        l = rail.offsetWidth - 44;
+        l = rail.offsetWidth - 52;
       bille.style.transform = `translateX(${u * l}px)`;
-      barre.style.transform = `scaleX(${(22 + u * l) / (l + 44)})`;
+      barre.style.transform = `translateX(${(u - 1) * l}px)`;
     });
     const b = q('#ok');
     b.onclick = async () => {
@@ -1193,7 +1244,7 @@ def('fin', 'C’est parti', {
     b.alt = '';
     b.className = 'brocco';
     const h = Math.min(taille.H * 0.42, taille.W * 0.92);
-    b.src = joie?.uri ?? joie;
+    b.src = src(joie);
     Object.assign(b.style, { height: h + 'px', top: taille.H * 0.575 - h + 'px' });
     el.prepend(b);
     anime(

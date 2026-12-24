@@ -55,6 +55,6 @@ Les textes, les boutons, les petites lignes d’amorce et les chiffres (`fontVar
 - Les mêmes 161 légumes passent d'une œuvre à l'autre avec `assemble`. Chaque écran a une seule œuvre, un titre et une phrase.
 - Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.
 - Tout est embarqué dans `ressources.json` (maillages et polices) : rien à charger par le réseau. Pour changer un modèle, voir `scripts/3d/accueil`.
-- Le paywall tient en deux écrans : `duo` (bascule Gratuit ou Premium) puis `prix` (curseur « Choisis ton prix », la couronne de Brocco s'agrandit avec le montant ; Brocco remercie toujours, il n'est jamais triste au prix le plus bas).
+- Le paywall tient en deux écrans : `duo` (bascule Gratuit ou Premium, trois lignes avec un objet 3D, ce qu'on a et ce que ça change) puis `prix` (curseur et montants à toucher dans une feuille blanche ; la couronne de Brocco s'agrandit avec le montant ; il remercie toujours, il n'est jamais triste au prix le plus bas). L'œuvre se cale entre les textes avec `vise`.
 - Des légumes rangés : anneaux ou lignes à écarts égaux, sans chevauchement (`anneaux`, `rosace`).
 - Le prix, les paliers et la limite de mélanges sont dans `src/lib/premium.ts`.

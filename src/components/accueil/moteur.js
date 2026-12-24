@@ -516,6 +516,12 @@ export function regarde(p, c, d = 0.17, s = 1.7) {
   tVue = T;
   dVue = s;
 }
+/** Comme `regarde`, mais le point visé tombe exactement à `y` pixels du haut : pour caler l'œuvre entre deux textes. */
+export function vise(p, c, y, s) {
+  regarde(p, c, 0, s);
+  vueB.p.set(...p);
+  vueB.d = 0.5 - y / taille.H;
+}
 const COUL = ['haut', 'bas', 'halo', 'ombre'];
 let tIris = -9;
 export function ambiance(a, s = 1.2, iris = true) {
