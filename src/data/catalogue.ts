@@ -335,7 +335,7 @@ const ENTRIES: Entry[] = [
     ],
   },
   {
-    id: 'dal-courge', title: 'Dal de lentilles à la courge', pitch: 'Le plat doudou indien : doux, épicé, et tout dans une casserole.',
+    id: 'dal-courge', title: 'Dal de lentilles à la courge', pitch: 'Le plat doudou indien : doux, épicé et nourrissant.',
     photo: require('../../assets/images/recettes/dal-courge.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 18, tags: ['plat', 'budget', 'proteine'],
     ingredients: ['250 g de lentilles corail', '400 g de courge', '2 tomates', '1 oignon', '4 gousses d’ail', '20 cl de lait de coco', '2 c. à c. de cumin en graines', '1 c. à c. de curcuma', '2 piments séchés', '2 c. à s. d’huile', '250 g de riz basmati', 'Sel'],
     steps: [
@@ -429,7 +429,7 @@ const ENTRIES: Entry[] = [
     ],
   },
   {
-    id: 'glaces-banane', title: 'Glaces banane chocolat', pitch: 'Trois minutes de travail, le congélateur fait le reste.',
+    id: 'glaces-banane', title: 'Glaces banane chocolat', pitch: 'Dix minutes de travail, le congélateur fait le reste.',
     photo: require('../../assets/images/recettes/glaces-banane.jpg'), minutes: 250, servings: 6, price: 0.7, protein: 3, tags: ['sucre', 'budget'],
     ingredients: ['3 bananes', '40 cl de lait de coco', '150 g de chocolat noir', '3 c. à s. de sirop d’agave', '1 pincée de sel'],
     steps: [
