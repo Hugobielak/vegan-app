@@ -17,7 +17,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 
 - V1 simple : ajout manuel de recettes et import depuis le lien d'un site (balises schema.org Recipe). Import TikTok en V1.1 (Partager, légende via oEmbed, IA). Ne jamais télécharger de vidéo.
 - Catalogue maison de 150 recettes en français (prix par personne en euros, protéines, temps).
-- Mascotte : Brocco (`src/components/Brocco.tsx`), humeurs happy, joy, wow, wave.
+- Mascotte : Brocco (`src/components/Brocco.tsx`), images 3D générées par Hugo dans `assets/images/brocco`, humeurs happy, wave, joy, wow, worried, chef.
 
 ## Stack
 
@@ -28,8 +28,10 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 | Animations | Reanimated (ressorts communs dans `theme.ts`, `Appear`, `PressableScale`, `Confetti`), vibrations dans `src/lib/haptics.ts` |
 | Icônes | lucide-react-native |
 | Scan | expo-camera + API Open Food Facts (attribution ODbL) |
+| Hors ligne | Téléphone d'abord (`src/lib/store.ts`) : l'app s'ouvre sans compte ni réseau, puis se synchronise avec Supabase quand la session existe |
 | Backend | Supabase (Postgres, Auth Apple/Google/e-mail, Storage, Edge Functions) |
 | Abonnements | RevenueCat |
+| Habitudes | `src/lib/habits.ts` : série (un jour manqué pardonné), défi du jour (`quiz.ts`), badges (`badges.ts`), rappel local facultatif (`reminders.ts`) |
 | Analytics | PostHog |
 | Publication | EAS Build et EAS Submit |
 

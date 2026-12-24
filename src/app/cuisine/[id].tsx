@@ -158,7 +158,7 @@ function Page({ recipe, step, index, active, factor, timer, now }: { recipe: Rec
       ) : null}
       {step.seconds ? <TimerCard step={index} seconds={step.seconds} timer={timer} now={now} /> : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 }}>
-          {active ? <Animated.View entering={FadeIn.duration(300)}><Brocco mood={index % 2 ? 'happy' : 'wave'} size={112} label="" playful /></Animated.View> : null}
+          {active ? <Animated.View entering={FadeIn.duration(300)}><Brocco mood="chef" size={132} label="" playful /></Animated.View> : null}
         </View>
       )}
     </ScrollView>

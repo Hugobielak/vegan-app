@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createLocalStore } from './localStore';
+import { createStore } from './store';
 
 /**
  * Recette en cours. Gardée sur le téléphone : on peut répondre à un appel ou aller voir ses courses, puis reprendre au même endroit.
@@ -8,8 +8,8 @@ import { createLocalStore } from './localStore';
 export type Timer = { step: number; total: number; endsAt: number | null; left: number; rung: boolean };
 export type Cooking = { recipeId: string; servings: number; step: number; timers: Timer[]; at: number };
 
-const store = createLocalStore<Cooking | null>('cuisine.v1', null);
-export const useCooking = store.use;
+const store = createStore<Cooking | null>('cuisine.v1', null);
+export const useCooking = store.useValue;
 
 const patch = (change: Partial<Cooking>) => {
   const c = store.get();

@@ -9,9 +9,10 @@ const API = 'https://world.openfoodfacts.org/api/v2/product';
 const FIELDS = [
   'code', 'product_name', 'product_name_fr', 'brands', 'quantity', 'image_front_small_url', 'image_front_url',
   'labels_tags', 'ingredients_analysis_tags', 'ingredients', 'ingredients_text_fr', 'ingredients_text', 'allergens_tags',
+  'categories_tags', 'ingredients_tags', 'ingredients_tags_fr', 'ingredients_lc',
 ].join(',');
 
-export type OffIngredient = { text?: string; vegan?: string; vegetarian?: string; ingredients?: OffIngredient[] };
+export type OffIngredient = { id?: string; text?: string; vegan?: string; vegetarian?: string; ingredients?: OffIngredient[] };
 export type OffProduct = {
   code: string;
   product_name?: string;
@@ -26,6 +27,12 @@ export type OffProduct = {
   ingredients_text_fr?: string;
   ingredients_text?: string;
   allergens_tags?: string[];
+  categories_tags?: string[];
+  /** Deux listes parallèles : identifiants, puis noms français. */
+  ingredients_tags?: string[];
+  ingredients_tags_fr?: string[];
+  /** Langue de la liste d'ingrédients enregistrée. */
+  ingredients_lc?: string;
 };
 
 export type IngredientStatus = 'ok' | 'non' | 'doute' | 'vegetarien';
@@ -51,7 +58,7 @@ export function isValidBarcode(code: string) {
 }
 
 const TIMEOUT_MS = 12_000;
-const CACHE_KEY = 'produits.v1';
+const CACHE_KEY = 'produits.v2';
 const CACHE_MAX = 40;
 const CACHE_FRESH_MS = 24 * 3600 * 1000;
 type CachedProduct = { ean: string; at: number; product: OffProduct };
@@ -71,7 +78,7 @@ async function requestProduct(ean: string, signal?: AbortSignal): Promise<OffPro
   const timer = setTimeout(abort, TIMEOUT_MS);
   signal?.addEventListener('abort', abort);
   try {
-    const res = await fetch(`${API}/${encodeURIComponent(ean)}?fields=${FIELDS}&lc=fr`, {
+    const res = await fetch(`${API}/${encodeURIComponent(ean)}?fields=${FIELDS}&lc=fr&tags_lc=fr`, {
       signal: ctrl.signal,
       headers: { 'User-Agent': 'VeganApp/1.0 (application mobile)' },
     });
@@ -117,19 +124,42 @@ function statusOf(i: OffIngredient): IngredientStatus {
   return 'ok';
 }
 
+// Open Food Facts nomme les additifs par leur code. Voici ceux dont l'origine compte ici, ou très courants.
+const ADDITIVES: Record<string, string> = {
+  e101: 'Riboflavine (E101)', e101i: 'Riboflavine (E101)', e120: 'Carmin (E120)', e270: 'Acide lactique (E270)', e300: 'Vitamine C (E300)', e322: 'Lécithines (E322)', e322i: 'Lécithine (E322)',
+  e330: 'Acide citrique (E330)', e415: 'Gomme xanthane (E415)', e418: 'Gomme gellane (E418)', e422: 'Glycérol (E422)', e428: 'Gélatine', e440: 'Pectines (E440)', e441: 'Gélatine',
+  e471: 'Mono- et diglycérides (E471)', e901: 'Cire d’abeille (E901)', e904: 'Gomme-laque (E904)', e920: 'L-cystéine (E920)', e966: 'Lactitol (E966)', e1105: 'Lysozyme (E1105)',
+};
+
+/** Nom français d'un ingrédient, quand l'emballage enregistré est dans une autre langue (« sugar » : « sucre »). */
+function frenchNames(p: OffProduct) {
+  // Liste déjà en français : les mots de l'emballage sont les plus clairs.
+  if (p.ingredients_lc === 'fr') return () => undefined;
+  const ids = p.ingredients_tags ?? [];
+  const names = p.ingredients_tags_fr ?? [];
+  return (i: OffIngredient) => {
+    const name = i.id ? names[ids.indexOf(i.id)] : undefined;
+    if (name && /^e\d+[a-z]*$/i.test(name)) return ADDITIVES[name.toLowerCase()] ?? name.toUpperCase();
+    return name && !/^[a-z]{2}:/.test(name) ? name : undefined;
+  };
+}
+
+/** Nom dans une phrase : minuscule au début, sans abîmer « E322 ». */
+export const inSentence = (name: string) => (/^E\d/.test(name) ? name : name === name.toUpperCase() ? name.toLowerCase() : name.charAt(0).toLowerCase() + name.slice(1));
+
 /** Ingrédients de premier niveau, en remontant le pire statut des sous-ingrédients. */
-function flatten(list: OffIngredient[] = []): AnalyzedIngredient[] {
+function flatten(list: OffIngredient[] = [], french: (i: OffIngredient) => string | undefined): AnalyzedIngredient[] {
   const rank: Record<IngredientStatus, number> = { ok: 0, doute: 1, vegetarien: 2, non: 3 };
   const worst = (i: OffIngredient): IngredientStatus =>
     [statusOf(i), ...(i.ingredients ?? []).map(worst)].reduce((a, b) => (rank[b] > rank[a] ? b : a), 'ok' as IngredientStatus);
-  return list.filter((i) => i.text).map((i) => ({ name: clean(i.text), status: worst(i) }));
+  return list.filter((i) => i.text).map((i) => ({ name: clean(french(i) ?? i.text), status: worst(i) }));
 }
 
 /** Décide si un produit est vegan à partir des labels et de l'analyse d'ingrédients d'Open Food Facts. */
 export function analyzeVegan(p: OffProduct): VeganAnalysis {
   const labels = p.labels_tags ?? [];
   const tags = p.ingredients_analysis_tags ?? [];
-  const ingredients = flatten(p.ingredients);
+  const ingredients = flatten(p.ingredients, frenchNames(p));
   const culprits = ingredients.filter((i) => i.status === 'non' || i.status === 'vegetarien');
   const doubts = ingredients.filter((i) => i.status === 'doute');
   const certified = labels.includes('en:vegan');

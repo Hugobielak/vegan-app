@@ -1,7 +1,8 @@
 import type { ImageSource } from 'expo-image';
 import { CATALOGUE } from '@/data/catalogue';
 import { normalize } from './courses';
-import { createLocalStore } from './localStore';
+import { markActive } from './habits';
+import { createStore } from './store';
 import { deletePhoto, photoSource } from './photos';
 import { KITCHEN_ONLY, type Ingredient } from './quantities';
 
@@ -22,9 +23,9 @@ export type Recipe = {
  * La sauvegarde dans les tables `recipes` et `saved_recipes` viendra avec la sauvegarde du compte.
  */
 type Carnet = { mine: Recipe[]; saved: string[]; cooked: { id: string; at: number }[] };
-const store = createLocalStore<Carnet>('carnet.v1', { mine: [], saved: [], cooked: [] });
+const store = createStore<Carnet>('carnet.v1', { mine: [], saved: [], cooked: [] });
 
-export const useCarnet = store.use;
+export const useCarnet = store.useValue;
 export const allRecipes = (c: Carnet) => [...c.mine, ...CATALOGUE];
 export const findRecipe = (c: Carnet, id: string) => allRecipes(c).find((r) => r.id === id);
 export const timesCooked = (c: Carnet, id: string) => c.cooked.filter((k) => k.id === id).length;
@@ -42,6 +43,7 @@ export function keepRecipe(id: string) {
 export function markCooked(id: string) {
   const c = store.get();
   store.set({ ...c, cooked: [{ id, at: Date.now() }, ...c.cooked] });
+  markActive();
 }
 
 export function saveMine(recipe: Omit<Recipe, 'id' | 'createdAt' | 'source'>, id?: string): string {
@@ -121,8 +123,8 @@ export function ingredientsOfStep(recipe: Recipe, text: string): Ingredient[] {
  * Le placard : huile, sel, épices… Cochés une fois, ils le restent pour toutes les recettes.
  * Le frais (tofu, légumes) n'y va jamais, il faut le racheter.
  */
-const pantry = createLocalStore<string[]>('placard.v1', []);
-export const usePantry = pantry.use;
+const pantry = createStore<string[]>('placard.v1', []);
+export const usePantry = pantry.useValue;
 export const isStaple = ({ unit }: Ingredient) => unit !== null && KITCHEN_ONLY.has(unit) && unit !== 'poignée' && unit !== 'morceau';
 export const inPantry = (list: string[], name: string) => list.includes(normalize(name));
 export function togglePantry(name: string) {

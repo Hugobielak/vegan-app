@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { listFinished, markActive } from './habits';
 import { readQuantity, sumForShopping, type Amount, type Ingredient } from './quantities';
 import { readLocal, writeLocal } from './storage';
 
@@ -131,7 +132,13 @@ export function recipeItemState(list: CourseItem[], recipeId: string, { name, q 
   return item.checked || Math.abs((part.q ?? 0) - (q ?? 0)) < 0.01 ? 'a-jour' : 'a-changer';
 }
 
-export const toggleItem = (id: string) => commit(items.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)));
+export function toggleItem(id: string) {
+  commit(items.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)));
+  if (!items.find((i) => i.id === id)?.checked) return;
+  markActive();
+  // Une vraie liste, pas un seul article coché.
+  if (items.length >= 3 && remaining(items) === 0) listFinished();
+}
 export const removeItem = (id: string) => commit(items.filter((i) => i.id !== id));
 export const clearChecked = () => commit(items.filter((i) => !i.checked));
 export const remaining = (list: CourseItem[]) => list.filter((i) => !i.checked).length;

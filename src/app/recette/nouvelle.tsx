@@ -11,7 +11,7 @@ import { Brocco } from '@/components/Brocco';
 import { Stepper } from '@/components/recettes/Stepper';
 import { clock } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
-import { createLocalStore } from '@/lib/localStore';
+import { createStore } from '@/lib/store';
 import { deletePhoto, keepPhoto, photoSource } from '@/lib/photos';
 import { findTimer, formatAmount, parseIngredient, writeIngredient } from '@/lib/quantities';
 import { duration, findRecipe, removeMine, saveMine, useCarnet, type Recipe } from '@/lib/recipes';
@@ -21,7 +21,7 @@ import { colors, fonts, radius, shadow } from '@/theme/theme';
 /** Ce qu'on tape, gardé tel quel : quantités et minuteurs sont relus à l'affichage. */
 type Draft = { title: string; photo: string | null; minutes: number; servings: number; ingredients: string[]; steps: string[] };
 const BLANK: Draft = { title: '', photo: null, minutes: 30, servings: 2, ingredients: [], steps: [] };
-const draftStore = createLocalStore<Draft>('brouillon.v1', BLANK);
+const draftStore = createStore<Draft>('brouillon.v1', BLANK);
 const layout = LinearTransition.springify().damping(22).stiffness(220);
 
 const fromRecipe = (r: Recipe): Draft => ({
@@ -154,7 +154,7 @@ export default function NouvelleRecette() {
             </Animated.View>
           ) : (
             <View style={{ borderRadius: radius.xl, backgroundColor: colors.lav, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Brocco mood="wave" size={86} label="" playful />
+              <Brocco mood="chef" size={86} label="" playful />
               <View style={{ flex: 1, gap: 10 }}>
                 <AppText variant="label" style={{ fontSize: 16 }}>Une photo, ça donne faim</AppText>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -181,7 +181,7 @@ export default function NouvelleRecette() {
           {animal ? (
             <Animated.View entering={FadeInDown.springify().damping(15)} exiting={FadeOut.duration(120)} layout={layout}>
               <Card tone="rose" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 10, borderRadius: 22 }}>
-                <Brocco mood="wow" size={44} label="" />
+                <Brocco mood="worried" size={44} label="" />
                 <AppText variant="label" style={{ flex: 1, color: colors.roseInk }}>{animal > 1 ? `${animal} ingrédients à remplacer` : 'Un ingrédient à remplacer'}</AppText>
                 <PressableScale hitSlop={6} onPress={() => {
                   haptics.success();

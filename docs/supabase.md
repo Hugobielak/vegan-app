@@ -22,7 +22,7 @@ Ou, sans CLI : ouvre **SQL Editor** et exécute, dans l'ordre, chaque fichier de
 
 Pas d'écran de connexion : au premier lancement, l'app crée un compte invité (connexion anonyme Supabase). Le profil, les scans et le carnet sont liés à ce compte, sur ce téléphone.
 
-1. **Authentication > Sign In / Providers** : activer **Allow anonymous sign-ins**.
+1. (Désactivé au 24 décembre 2026 : l'app marche sans, mais rien n'est sauvegardé en ligne.) **Authentication > Sign In / Providers** : activer **Allow anonymous sign-ins**.
 2. L'e-mail est facultatif : il sera proposé après le quiz d'accueil (« reçois ton plan par e-mail »), avec consentement newsletter (`profiles.newsletter_email`, `newsletter_consent`, `newsletter_consent_at`).
 3. Plus tard, « Continuer avec Apple / Google » rattachera le compte invité (`linkIdentity`) pour le retrouver sur un autre appareil.
 

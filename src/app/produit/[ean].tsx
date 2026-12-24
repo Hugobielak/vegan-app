@@ -4,15 +4,15 @@ import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Info, RefreshCw, ScanBarcode, ShoppingCart, TriangleAlert } from 'lucide-react-native';
+import { Check, ChevronLeft, Info, Plus, RefreshCw, ScanBarcode, ShoppingCart, TriangleAlert } from 'lucide-react-native';
 import { Appear, AppText, Button, Card, Chip, IconButton } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { colors, radius, springs, tones, type Tone } from '@/theme/theme';
-import { useAuth } from '@/lib/auth';
+import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
-import { analyzeVegan, fetchProduct, productName, type IngredientStatus, type OffProduct, type VeganAnalysis } from '@/lib/openFoodFacts';
+import { analyzeVegan, fetchProduct, inSentence, productName, type IngredientStatus, type OffProduct, type VeganAnalysis } from '@/lib/openFoodFacts';
 import { recordScan, VERDICT_TONE } from '@/lib/scans';
 import type { ScanVerdict } from '@/lib/database.types';
 
@@ -28,7 +28,7 @@ const TITLE: Record<ScanVerdict, string> = {
   non_vegan: 'Pas vegan',
   inconnu: 'À vérifier',
 };
-const MOOD: Record<ScanVerdict, BroccoMood> = { vegan: 'joy', vegetarien: 'wow', non_vegan: 'wow', inconnu: 'happy' };
+const MOOD: Record<ScanVerdict, BroccoMood> = { vegan: 'joy', vegetarien: 'worried', non_vegan: 'worried', inconnu: 'wow' };
 const INGREDIENT_TONE: Record<IngredientStatus, Tone> = { ok: 'surface', doute: 'lav', vegetarien: 'butter', non: 'rose' };
 
 function subtitle(a: VeganAnalysis) {
@@ -42,11 +42,9 @@ function subtitle(a: VeganAnalysis) {
 export default function Produit() {
   const { ean, nouveau } = useLocalSearchParams<{ ean: string; nouveau?: string }>();
   const insets = useSafeAreaInsets();
-  const { session } = useAuth();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const recorded = useRef(false);
-  const userId = session?.user.id;
   const courses = useCourses();
 
   useEffect(() => {
@@ -58,14 +56,14 @@ export default function Produit() {
         setState({ kind: 'ok', product, analysis });
         if (analysis.verdict === 'vegan') haptics.success();
         else haptics.warning();
-        if (nouveau === '1' && userId && !recorded.current) {
+        if (nouveau === '1' && !recorded.current) {
           recorded.current = true;
-          recordScan(userId, ean, productName(product), analysis.verdict);
+          recordScan(ean, productName(product), analysis.verdict);
         }
       })
       .catch(() => !ctrl.signal.aborted && setState({ kind: 'error' }));
     return () => ctrl.abort();
-  }, [ean, nouveau, userId, attempt]);
+  }, [ean, nouveau, attempt]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/scan'));
   const tone: Tone = state.kind === 'ok' ? VERDICT_TONE[state.analysis.verdict] : 'surface';
@@ -75,7 +73,7 @@ export default function Produit() {
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingHorizontal: 20 }}>
         <IconButton icon={ChevronLeft} label="Retour" onPress={back} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 60 }}>
-          <Brocco mood={state.kind === 'loading' ? 'happy' : 'wow'} size={140} label="" playful />
+          <Brocco mood={state.kind === 'error' ? 'worried' : 'wow'} size={140} label="" playful />
           {state.kind === 'loading' ? <LoadingDots /> : null}
           <AppText variant="h2" style={{ textAlign: 'center' }}>
             {state.kind === 'loading' ? 'On vérifie les ingrédients…' : state.kind === 'missing' ? 'Produit introuvable' : 'Pas de connexion'}
@@ -100,6 +98,8 @@ export default function Produit() {
   const vegan = analysis.verdict === 'vegan';
   const name = productName(product);
   const listed = hasItem(courses, name);
+  const swap = analysis.verdict === 'non_vegan' || analysis.verdict === 'vegetarien' ? alternativeFor(product) : null;
+  const swapListed = !!swap && hasItem(courses, swap.item);
   const meta = [product.brands?.split(',')[0]?.trim(), product.quantity].filter(Boolean).join(' · ');
   const image = product.image_front_small_url || product.image_front_url;
 
@@ -127,8 +127,9 @@ export default function Produit() {
       <View style={{ paddingHorizontal: 20, gap: 14, marginTop: -40 }}>
         <Appear index={3}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: image ? colors.bg : colors.butter, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            {image ? <Image source={image} style={{ width: 64, height: 64 }} contentFit="contain" transition={250} /> : <ScanBarcode size={26} color={colors.butterInk} />}
+          <View style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.butter, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            <ScanBarcode size={26} color={colors.butterInk} />
+            {image ? <Image source={image} style={{ position: 'absolute', width: 64, height: 64 }} contentFit="cover" transition={250} /> : null}
           </View>
           <View style={{ flex: 1, gap: 3 }}>
             <AppText variant="label" style={{ fontSize: 17 }} numberOfLines={2}>{name}</AppText>
@@ -141,16 +142,30 @@ export default function Produit() {
           <Card tone="rose" style={{ flexDirection: 'row', gap: 10 }}>
             <TriangleAlert size={20} color={colors.roseInk} />
             <AppText variant="label" style={{ flex: 1, color: colors.roseInk }}>
-              Contient : {analysis.culprits.map((c) => c.name.toLowerCase()).join(', ')}.
+              Contient : {analysis.culprits.map((c) => inSentence(c.name)).join(', ')}.
             </AppText>
           </Card>
+        ) : null}
+
+        {swap ? (
+          <Appear index={4}>
+            <Card tone="matcha" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="caption" style={{ color: colors.green }}>Essaie à la place</AppText>
+                <AppText variant="label" style={{ fontSize: 17, lineHeight: 23 }}>{swap.item}</AppText>
+                <AppText variant="caption">{swap.tip}</AppText>
+              </View>
+              <IconButton icon={swapListed ? Check : Plus} label={swapListed ? `${swap.item} : dans ta liste` : `Ajouter ${swap.item} aux courses`}
+                bg={swapListed ? colors.green : colors.ink} color={colors.white} onPress={() => !swapListed && addItem(swap.item)} />
+            </Card>
+          </Appear>
         ) : null}
 
         {analysis.doubts.length > 0 ? (
           <Card tone="lav" style={{ flexDirection: 'row', gap: 10 }}>
             <Info size={20} color={colors.lavInk} />
             <AppText variant="caption" style={{ flex: 1, color: colors.lavInk, fontSize: 13.5 }}>
-              Bon à savoir : {analysis.doubts.map((c) => c.name.toLowerCase()).join(', ')} {analysis.doubts.length > 1 ? 'peuvent' : 'peut'} être d’origine animale ou végétale. Le fabricant peut te le confirmer.
+              Bon à savoir : {analysis.doubts.map((c) => inSentence(c.name)).join(', ')} {analysis.doubts.length > 1 ? 'peuvent' : 'peut'} être d’origine animale ou végétale. Le fabricant peut te le confirmer.
             </AppText>
           </Card>
         ) : null}
