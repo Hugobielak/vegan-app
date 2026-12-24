@@ -1,68 +1,91 @@
 import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { Brocco } from '@/components/Brocco';
 import { Ripple } from './Flyer';
 import { SPOON, SPOON_RATIO } from './layers';
 import { BODY_X, DEPTH, FIST_X, FIST_Y, HAND_X, HAND_Y, LEAN, STIR } from './stirFrames';
-import { ramp, type Clock, type Stage } from './stage';
+import { BOWL, ramp, type Clock, type Stage } from './stage';
 
 const BODY: ImageSource = require('../../../assets/images/brocco/touille.webp');
 const HAND: ImageSource = require('../../../assets/images/brocco/touille-poing.webp');
 /** Dans la vidéo recadrée : le milieu de la marmite et son bord arrière, où Brocco pose la main. */
 const POT_X = 191;
 const RIM_Y = 369.5;
+/** Brocco au repos (Brocco.tsx, cadre de 420 de large) a la tête à la même place et à la même taille que dans la planche. */
+const REST = { x: -8, y: 2, width: 420 };
+/** Images par seconde : un peu plus vif que la vidéo, qui dure alors juste le temps du mélange. */
+const FPS = 26.4;
+/** Il commence à remuer une fois la cuillère en main, en secondes après l'appui. */
+const START = 0.3;
+const WIDER = 0.05;
+const TALLER = 0.07;
 
 export type CookMotion = {
-  /** Image de la planche, à virgule : jusqu'à STIR.rest il cligne des yeux, ensuite il remue. */
-  beat: SharedValue<number>;
   /** Élan du corps : négatif, il se tasse ; positif, il se dresse. */
   hop: SharedValue<number>;
-  /** Respiration, qui s'ajoute à l'élan. */
-  breath: SharedValue<number>;
+  /** De 0 (la cuillère est posée sur le bord) à 1 (il la tient). */
+  take: SharedValue<number>;
   /** De 0 à 1 : il laisse la place à la recette. */
   leave: SharedValue<number>;
 };
-type Props = { stage: Stage & { back: number }; motion: CookMotion };
+type Props = { stage: Stage & { back: number }; motion: CookMotion; clock: Clock };
 
-const frameOf = (beat: number) => {
+/** Image de la planche, à virgule. */
+const beatAt = (mix: number) => {
   'worklet';
-  return Math.max(0, Math.min(STIR.frames - 1, Math.floor(beat)));
+  return Math.max(0, Math.min(STIR.frames - 1, (mix - START) * FPS));
 };
 /** Valeur entre deux images, pour que la cuillère avance à chaque rafraîchissement de l'écran. */
 const between = (list: number[], beat: number) => {
   'worklet';
-  const i = frameOf(beat);
+  const i = Math.floor(beat);
   const next = list[Math.min(STIR.frames - 1, i + 1)];
-  return list[i] + (next - list[i]) * Math.min(1, Math.max(0, beat - i));
+  return list[i] + (next - list[i]) * (beat - i);
 };
-const WIDER = 0.05;
-const TALLER = 0.07;
+/** Le corps s'étire depuis le bord de la marmite, qui lui sert d'appui. */
+const stretch = (hop: number) => {
+  'worklet';
+  return [{ scaleX: 1 - hop * WIDER }, { scaleY: 1 + hop * TALLER }];
+};
 
-/** Brocco derrière la marmite, une main sur le bord. Au repos, il respire et cligne des yeux ; il ne remue que pendant le mélange. */
-export function CookBody({ stage, motion }: Props) {
-  return <Sheet stage={stage} motion={motion} source={BODY} width={STIR.body} height={STIR.height} />;
+/** Brocco derrière la marmite. Pendant le choix, il est au repos et ne touche à rien ; quand on mélange, la planche où il remue prend la suite. */
+export function CookBody({ stage, motion, clock }: Props) {
+  const { hop, take, leave } = motion;
+  const k = stage.cook;
+  const left = stage.cx + (REST.x - POT_X) * k;
+  const top = stage.back + 1 + (REST.y - RIM_Y) * k;
+  const width = REST.width * k;
+  // Il ne s'efface qu'une fois l'autre image entièrement là : on ne voit jamais à travers.
+  const rest = useAnimatedStyle(() => ({ opacity: (1 - ramp(take.get(), 0.6, 0.8)) * (1 - leave.get()), transform: stretch(hop.get()) }));
+  return (
+    <>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: stage.back + 2.5, overflow: 'hidden' }}>
+        <Animated.View style={[{ position: 'absolute', left, top, transformOrigin: [stage.cx - left, stage.back + 1 - top, 0] }, rest]}>
+          <Brocco mood="happy" size={width} label="" />
+        </Animated.View>
+      </View>
+      <Sheet stage={stage} motion={motion} clock={clock} source={BODY} width={STIR.body} height={STIR.height} />
+    </>
+  );
 }
 
 /** Son poing, redessiné devant la cuillère. */
-export function CookHand({ stage, motion }: Props) {
-  return <Sheet stage={stage} motion={motion} source={HAND} width={STIR.hand} height={STIR.hand} hand />;
+export function CookHand(props: Props) {
+  return <Sheet {...props} source={HAND} width={STIR.hand} height={STIR.hand} hand />;
 }
 
-function Sheet({ stage, motion: { beat, hop, breath, leave }, source, width, height, hand = false }: Props & { source: ImageSource; width: number; height: number; hand?: boolean }) {
+function Sheet({ stage, motion: { hop, take, leave }, clock, source, width, height, hand = false }: Props & { source: ImageSource; width: number; height: number; hand?: boolean }) {
   const k = stage.cook;
   const w = width * k;
   const h = height * k;
-  // Tout le corps s'étire depuis le bord de la marmite, qui lui sert d'appui.
-  const body = useAnimatedStyle(() => {
-    const up = hop.get() + breath.get();
-    return { opacity: 1 - leave.get(), transform: [{ scaleX: 1 - up * WIDER }, { scaleY: 1 + up * TALLER }] };
-  });
+  const body = useAnimatedStyle(() => ({ opacity: ramp(take.get(), 0.4, 0.6) * (1 - leave.get()), transform: stretch(hop.get()) }));
   const place = useAnimatedStyle(() => {
-    const i = frameOf(beat.get());
+    const i = Math.floor(beatAt(clock.mix.get()));
     return { transform: [{ translateX: (hand ? HAND_X : BODY_X)[i] * k }, { translateY: hand ? HAND_Y[i] * k : 0 }] };
   });
   const roll = useAnimatedStyle(() => {
-    const i = frameOf(beat.get());
+    const i = Math.floor(beatAt(clock.mix.get()));
     return { transform: [{ translateX: -(i % STIR.cols) * w }, { translateY: -Math.floor(i / STIR.cols) * h }] };
   });
   return (
@@ -76,8 +99,8 @@ function Sheet({ stage, motion: { beat, hop, breath, leave }, source, width, hei
   );
 }
 
-/** La grande cuillère : tenue par le poing de Brocco, elle trempe dans le bouillon et mène le courant. Le cadre s'arrête à la surface. */
-export function CookSpoon({ stage, motion: { beat, hop, breath, leave }, clock }: Props & { clock: Clock }) {
+/** La grande cuillère : posée contre le bord, puis tenue par le poing de Brocco. Elle trempe toujours dans le bouillon : le cadre s'arrête à la surface. */
+export function CookSpoon({ stage, motion: { hop, take, leave }, clock }: Props) {
   const k = stage.cook;
   const w = stage.food * 0.53;
   const h = w * SPOON_RATIO;
@@ -86,22 +109,29 @@ export function CookSpoon({ stage, motion: { beat, hop, breath, leave }, clock }
   const frame = w * 9;
   const box = h * 1.1;
   const rim = stage.back + 1;
-  const pose = (at: number, up: number, mix: number) => {
+  // Au repos : le manche touche le bord arrière gauche, et dépasse d'un peu.
+  const edge = { x: stage.cx - stage.rx * 0.8, y: stage.height * ((BOWL.back + BOWL.front) / 2 - ((BOWL.front - BOWL.back) / 2) * 0.67) };
+  const dipped = { x: stage.cx - stage.rx * 0.46, y: stage.cy - stage.ry * 0.12 };
+  const out = 0.42;
+  const laid = { x: edge.x + (edge.x - dipped.x) * out, y: edge.y + (edge.y - dipped.y) * out };
+  const pose = (up: number, mix: number, held: number) => {
     'worklet';
+    const at = beatAt(mix);
     const wide = mix > 0 ? ramp(mix, 0.1, 0.9) : 0;
+    const lerp = (a: number, b: number) => a + (b - a) * held;
     return {
-      fx: stage.cx + (between(FIST_X, at) - POT_X) * k * (1 - up * WIDER),
-      fy: rim + (between(FIST_Y, at) - RIM_Y) * k * (1 + up * TALLER),
-      x: stage.cx + stage.rx * (0.22 + between(LEAN, at) * (0.3 + wide * 0.12)),
-      y: stage.cy + stage.ry * between(DEPTH, at) * (0.3 + wide * 0.24),
+      fx: lerp(laid.x, stage.cx + (between(FIST_X, at) - POT_X) * k * (1 - up * WIDER)),
+      fy: lerp(laid.y, rim + (between(FIST_Y, at) - RIM_Y) * k * (1 + up * TALLER)),
+      x: lerp(dipped.x, stage.cx + stage.rx * (0.22 + between(LEAN, at) * (0.3 + wide * 0.12))),
+      y: lerp(dipped.y, stage.cy + stage.ry * between(DEPTH, at) * (0.3 + wide * 0.24)),
     };
   };
   const surface = useAnimatedStyle(() => {
-    const { x, y } = pose(beat.get(), hop.get() + breath.get(), clock.mix.get());
+    const { x, y } = pose(hop.get(), clock.mix.get(), take.get());
     return { opacity: 1 - leave.get(), zIndex: 20 + Math.round(((y - stage.cy) / stage.ry) * 12), transform: [{ translateX: x - frame / 2 }, { translateY: y - box }] };
   });
   const body = useAnimatedStyle(() => {
-    const { fx, fy, x, y } = pose(beat.get(), hop.get() + breath.get(), clock.mix.get());
+    const { fx, fy, x, y } = pose(hop.get(), clock.mix.get(), take.get());
     return { transform: [{ translateX: fx - x }, { translateY: fy - y }, { rotate: `${-Math.atan2(x - fx, y - fy)}rad` }] };
   });
   return (
