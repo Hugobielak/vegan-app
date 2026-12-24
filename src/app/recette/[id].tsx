@@ -10,8 +10,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { Object3D } from '@/components/Object3D';
 import { PhotoShade } from '@/components/PhotoShade';
+import { BagDrop } from '@/components/recettes/BagDrop';
+import { foodImage } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Stepper } from '@/components/recettes/Stepper';
@@ -20,7 +21,7 @@ import { clock, goToStep, isFresh, startCooking, useCooking } from '@/lib/cookin
 import { addFromRecipe, recipeItemState, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import { formatAmount, scale, type Ingredient } from '@/lib/quantities';
-import { duration, euros, findRecipe, inPantry, isStaple, timesCooked, togglePantry, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { duration, euros, findRecipe, inPantry, servingsFor, isStaple, timesCooked, togglePantry, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
 import { colors, fonts, shadow, springs } from '@/theme/theme';
 
@@ -57,12 +58,11 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   const [now] = useState(() => Date.now());
   const resumable = cooking?.recipeId === recipe.id && isFresh(cooking, now) ? cooking : null;
 
-  // Un plat se règle sur la taille du foyer ; un gâteau garde ses parts.
-  const household = profile && profile.household_size > 1 && !recipe.tags.includes('sucre') ? profile.household_size : recipe.servings;
+  const household = servingsFor(recipe, profile?.household_size);
   const [picked, setServings] = useState<number | null>(null);
   const servings = picked ?? resumable?.servings ?? household;
   const [have, setHave] = useState<string[]>([]);
-  const [added, setAdded] = useState<number | null>(null);
+  const [added, setAdded] = useState<Ingredient[] | null>(null);
 
   const ingredients = recipe.ingredients.map((i) => scale(i, servings / recipe.servings));
   const owned = (i: Ingredient) => (isStaple(i) ? inPantry(pantry, i.name) : have.includes(i.name));
@@ -81,7 +81,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
           onPress: () => {
             addFromRecipe(recipe.id, toSync);
             haptics.success();
-            setAdded(toSync.length);
+            setAdded(toSync);
           },
         };
 
@@ -204,9 +204,9 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
 
       <Sheet visible={added !== null} onClose={() => setAdded(null)} label="Ajouté aux courses">
         <View style={{ alignItems: 'center' }}>
-          <View style={{ marginTop: -104 }}><Object3D name="courses" size={188} /></View>
+          <View style={{ marginTop: -124 }}><BagDrop size={208} foods={(added ?? []).flatMap(({ name }) => { const image = foodImage(name); return image ? [{ name, image }] : []; })} /></View>
           <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{'C’est noté\u00A0!'}</AppText>
-          <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added} ingrédients sont rangés par rayon dans ta liste.`}</AppText>
+          <AppText accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 6, color: colors.muted, fontSize: 16, lineHeight: 23 }}>{added?.length === 1 ? 'Un ingrédient est à jour dans ta liste.' : `${added?.length} ingrédients sont rangés par rayon dans ta liste.`}</AppText>
           <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 26 }}>
             <Button label="Voir ma liste" onPress={() => { setAdded(null); router.navigate('/courses'); }} />
             <Button variant="secondary" label="Rester sur la recette" onPress={() => setAdded(null)} />

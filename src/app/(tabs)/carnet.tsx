@@ -55,7 +55,7 @@ function Ideas({ ideas }: { ideas: Recipe[] }) {
           <View style={{ position: 'absolute', left: 22, right: 18, bottom: 20, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
               <AppText variant="title" style={{ fontSize: 29, lineHeight: 33, letterSpacing: -1, color: colors.white }}>{'On mange quoi\u00A0?'}</AppText>
-              <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{ideas.length} idées pour aujourd’hui</AppText>
+              <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{ideas.length} idées pour composer ton menu</AppText>
             </View>
             <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
               <ArrowRight size={23} color={colors.ink} strokeWidth={2.6} />

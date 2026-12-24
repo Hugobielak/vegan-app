@@ -102,6 +102,11 @@ export function ideasOfTheDay(c: Carnet, date: Date, count = 7): Recipe[] {
   return pool.sort((a, b) => Number(b.tags.includes('plat')) - Number(a.tags.includes('plat')) || rank(a) - rank(b)).slice(0, count);
 }
 
+/** Un plat se règle sur la taille du foyer ; un gâteau garde ses parts. */
+export const servingsFor = (r: Recipe, household: number | undefined) => (household && household > 1 && !r.tags.includes('sucre') ? household : r.servings);
+/** Prix estimé d'un menu entier, pour tout le foyer. */
+export const menuPrice = (list: Recipe[], household: number | undefined) => list.reduce((sum, r) => sum + (r.price ?? 0) * servingsFor(r, household), 0);
+
 export const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
 
 export function duration(minutes: number) {
