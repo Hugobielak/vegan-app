@@ -33,7 +33,9 @@ import {
   uB,
 } from './moteur.js';
 import { recettes as R, melanges as MARIAGES } from './recettes.json';
-import brocco from '@/assets/images/brocco/anim-joie.webp';
+import joie from '@/assets/images/brocco/anim-joie.webp';
+import repos from '@/assets/images/brocco/anim-repos.webp';
+import salut from '@/assets/images/brocco/anim-salut.webp';
 
 /** Ce que l'app fournit : prix, marges de l'écran et actions. Rempli par `demarre`. */
 let app = {};
@@ -101,69 +103,115 @@ const v = new V3(),
   Q = new THREE.Quaternion(),
   E = new THREE.Euler();
 
-/* ===== 1. Ouverture : un mur de légumes, la marmite avale tout, puis la fleur éclate ===== */
-const T1 = 0.75,
-  TB = 2.55,
-  CF = new V3(0, 3.5, -0.35),
-  RF = 3.05; // départ de l'aspiration, éclatement, cœur et rayon de la fleur
+/* ===== 1. Ouverture : des légumes bien rangés, la marmite avale tout, puis une rosace éclôt ===== */
+const T1 = 0.8,
+  TB = 2.6,
+  CF = new V3(0, 3.62, -0.35); // départ de l'aspiration, éclosion, cœur de la rosace
 const pouls = [-9]; // dernier changement de plat : une vague part du cœur
-const fleur = (i, t, b) => {
-  const u = (i + 0.5) / N,
-    a = i * OR + t * 0.07,
-    r = 1.02 + (RF - 1.02) * u ** 0.62,
-    o = (T - pouls[0]) * 4.2 - r,
-    vague = Math.exp(-o * o * 3.2);
-  const souffle = 1 + 0.028 * Math.sin(t * 1.5 - r * 1.7),
-    z = 1.05 * (1 - (r / RF) ** 2) + vague * 0.55;
-  b.p.set(Math.cos(a) * r * souffle, Math.sin(a) * r * souffle, z).add(CF);
-  b.s = lerp(0.265, 0.43, u) * (1 + vague * 0.3 + 0.05 * Math.sin(t * 1.5 - r * 1.7));
-  v.set(Math.cos(a), Math.sin(a), 0.75 - 0.35 * u).normalize();
-  const k = M.pointe.k;
-  if (k > 0.01) {
+/** Le rangement du début : une sorte par ligne, du violet au rouge. */
+const LIGNES = [
+  'chou-rouge',
+  'aubergine',
+  'brocoli',
+  'courgette',
+  'avocat',
+  'salade',
+  'citron',
+  'mais',
+  'orange',
+  'carotte',
+  'tomate',
+  'fruits-rouges',
+  'betterave',
+];
+/** La rosace : trois anneaux réguliers, du rouge au vert. Les autres légumes attendent leur tour. */
+const ANNEAUX = [
+  { sortes: ['tomate', 'fruits-rouges'], r: 1.5, s: 0.27, sens: 1 },
+  { sortes: ['orange', 'citron'], r: 2.06, s: 0.33, sens: -1 },
+  { sortes: ['brocoli', 'chou-rouge', 'salade'], r: 2.68, s: 0.34, sens: 1 },
+];
+const PLACES = Array.from({ length: N }, (_, i) => {
+  const sorte = SORTES[(i / 7) | 0],
+    j = i % 7,
+    n = ANNEAUX.findIndex((a) => a.sortes.includes(sorte)),
+    a = ANNEAUX[n];
+  return { ligne: LIGNES.indexOf(sorte), j, n, a, angle: a ? ((j * a.sortes.length + a.sortes.indexOf(sorte)) / (7 * a.sortes.length)) * TAU : 0 };
+});
+const cache = (b) => {
+  b.p.copy(CF);
+  b.s = 0;
+};
+const rosace = (i, t, b, ouvre = 1) => {
+  const { n, a, angle } = PLACES[i];
+  if (!a) return cache(b);
+  const o = (T - pouls[0]) * 4.2 - a.r,
+    vague = Math.exp(-o * o * 3.2),
+    k = angle + a.sens * (t * 0.09 + (1 - ouvre) * 2.4),
+    r = a.r * ouvre * (1 + 0.012 * Math.sin(t * 1.5 - n));
+  b.p.set(Math.cos(k) * r, Math.sin(k) * r, 0.5 - n * 0.28 + vague * 0.45).add(CF);
+  b.s = a.s * (1 + vague * 0.2);
+  const p = M.pointe.k;
+  if (p > 0.01) {
     const dx = b.p.x - M.pointe.m.x,
       dy = b.p.y - M.pointe.m.y,
       d = Math.hypot(dx, dy) + 0.001,
-      f = k * Math.exp(-d * d * 1.5);
-    b.p.x += (dx / d) * f * 0.6;
-    b.p.y += (dy / d) * f * 0.6;
+      f = p * Math.exp(-d * d * 1.5);
+    b.p.x += (dx / d) * f * 0.45;
+    b.p.y += (dy / d) * f * 0.45;
     b.p.z += f * 0.9;
-    b.s *= 1 + f * 0.3;
+    b.s *= 1 + f * 0.25;
   }
-  b.vers(v, i * 2.1 + t * 0.35);
+  b.vers(v.set(Math.cos(k), Math.sin(k), 0.55).normalize(), t * 0.3 * a.sens);
 };
-const Q1 = new THREE.Quaternion();
-const eclosion = (i, t, b) => {
-  if (t < TB) {
-    // le mur, puis la spirale vers la marmite : le centre part d'abord et ouvre un tunnel
-    const n = (i * 89) % N,
-      c = (n + 0.5) / N,
-      k = clamp((t - T1 - c * 0.72) / 0.98),
-      e = k ** 2.1,
-      a = n * OR + t * 0.1 + e * 3.6,
-      r = Math.sqrt(c) * (1 - e) ** 0.8;
-    b.p.set(
-      Math.cos(a) * 1.4 * r,
-      lerp(2.4, 0.95, e) + Math.sin(a) * 2.95 * r + Math.sin(Math.PI * e) * 0.9,
-      lerp(8.1 + (hasard(i, 4) - 0.5) * 0.9 - t * 0.22, 0, e),
-    );
-    b.s = lerp(0.28, 0.24, e) * clamp((1 - k) * 14);
-    b.tourne(i * 1.3 + t * 0.35 + e * 5, i * 2.1 + t * 0.3 + e * 4, i);
+/** Des anneaux nets, un légume de chaque sorte par anneau : [rayon, taille]. `visible(n)` va de 0 à 1. */
+const anneaux = (cx, cy, z, tailles, visible) => (i, t, b) => {
+  const n = i % 7,
+    sorte = (i / 7) | 0,
+    a = tailles[n];
+  if (!a) {
+    b.p.set(cx, cy, z - 0.6);
+    b.s = 0;
     return;
   }
-  const u = i / N,
-    k = clamp((t - TB - u * 0.3) / 1.05),
+  const e = visible ? visible(n) : 1,
+    sens = n % 2 ? -1 : 1,
+    k = ((sorte + n / 2) / 23) * TAU + sens * t * 0.07,
+    x = a[0] * (0.75 + 0.25 * e);
+  b.p.set(cx + Math.cos(k) * x, cy + Math.sin(k) * x, z - n * 0.12);
+  b.vers(v.set(Math.cos(k), Math.sin(k), 0.6).normalize(), t * 0.25 * sens);
+  b.s = a[1] * e;
+};
+const eclosion = (i, t, b) => {
+  const { ligne, j, n, a } = PLACES[i];
+  if (t < TB) {
+    if (ligne < 0) return cache(b);
+    // Les lignes glissent doucement, puis filent dans la marmite l'une après l'autre, en file indienne.
+    const k = clamp((t - T1 - (12 - ligne) * 0.05 - j * 0.028) / 0.95),
+      e = k ** 2.2,
+      sens = ligne % 2 ? 1 : -1,
+      x = (j - 3) * 0.44 + sens * (0.11 + 0.05 * t),
+      y = 2.4 + (6 - ligne) * 0.375,
+      tour = e * 3.4,
+      c = Math.cos(tour),
+      q0 = Math.sin(tour),
+      dx = x * (1 - e),
+      dy = (y - 2.4) * (1 - e);
+    b.p.set(dx * c - dy * q0, lerp(2.4, 0.95, e) + dx * q0 + dy * c + Math.sin(Math.PI * e) * 0.8, lerp(8.1, 0, e));
+    b.s = lerp(0.175, 0.24, e) * clamp((1 - k) * 14);
+    b.tourne(0.35 + Math.sin(t * 1.6 - ligne * 0.45) * 0.12 + e * 4, sens * (0.25 + Math.sin(t * 1.3 + j * 0.5) * 0.2) + e * 5, 0);
+    return;
+  }
+  if (!a) return cache(b);
+  const k = clamp((t - TB - n * 0.16) / 1.1),
     e = elan(k);
-  fleur(i, t, b);
+  rosace(i, t, b, e);
   if (k >= 1) return;
-  b.p.x *= e;
-  b.p.y = lerp(0.9, b.p.y, e);
-  b.p.z = b.p.z * e + Math.sin(Math.PI * k) * 1.5;
+  b.p.y = lerp(0.9, b.p.y, clamp(k * 2.4));
+  b.p.z += Math.sin(Math.PI * k) * 1.4;
   b.s *= clamp(k * 5);
-  Q1.setFromEuler(E.set((1 - e) * 5, (1 - e) * 7, 0));
-  b.q.multiply(Q1);
 };
 def('ouverture', 'L’éclosion', {
-  ciel: { haut: '#F4703F', bas: '#FFB45F', halo: '#FFF0BE', x: 0.5, y: 0.25, r: 0.36, op: 0.24 },
+  ciel: { haut: '#F4703F', bas: '#FFB45F', halo: '#FFF0BE', x: 0.5, y: 0.35, r: 0.36, op: 0.24, ombre: '#F0A254' },
   garde: ['marmite', 'bouillon', 'plat0'],
   html: () =>
     `<div class="t"><h1>Mange vegan, sans te prendre la tête.</h1><p>Vérifie tes courses, trouve tes dîners.</p></div>${suite('scan', 'Commencer')}`,
@@ -173,14 +221,12 @@ def('ouverture', 'L’éclosion', {
     pouls[0] = T + d + 0.1;
     M.eclat.but = 0;
     P.marmite.o.position.set(0, 0, 0);
-    P.marmite.va(1);
-    P.bouillon.va(1);
     uB.m.value = 0;
     uB.c0.value.set('#F4A24C');
     uB.c1.value.set('#E8604A');
     uB.c2.value.set('#F8DC5A');
     P.plat0.va(0);
-    const large = (s) => regarde([0, 3.5, 12.6], [0, 2.45, 0], 0.15, s);
+    const large = (s) => regarde([0, 4.1, 13.4], [0, 3.6, 0], 0.145, s);
     const boum = () => {
       app.vibre('fort');
       P.marmite.v = 7;
@@ -192,16 +238,24 @@ def('ouverture', 'L’éclosion', {
       for (let k = 0; k < 3; k++) gouttes(0, 1.1, 0.4, ['#F4A24C', '#FFE7BC', '#E8604A', '#8FCB5B'], 28, 1.1 + k * 0.35);
     };
     if (film) {
-      P.marmite.k = P.bouillon.k = 1;
+      P.marmite.va(1, 0.45);
+      P.bouillon.va(1, 0.45);
+      // La marmite a fait son travail : elle descend et laisse la place à la rosace.
+      apres(TB + 0.7, () => {
+        P.marmite.va(0);
+        P.bouillon.va(0);
+      });
       ambiance({ haut: '#1B0B26', bas: '#5A1F3F', halo: '#D9582F', x: 0.5, y: 0.5, r: 0.26, op: 0.4, ombre: '#12040f' }, 0.01);
       regarde([0, 2.4, 12.4], [0, 2.4, 0], 0, 0.01);
       apres(0.5, () => regarde([0, 3.1, 9.6], [0, 1.5, 0], 0.02, 2));
       apres(TB, boum);
       assemble(eclosion, { retard: () => 0, temps: 0.001, courbe: 0 });
     } else {
+      P.marmite.va(0);
+      P.bouillon.va(0);
       large(passe ? 1.7 : 0.01);
       M.eclat.but = 1;
-      assemble(fleur, { retard: (i) => (i / N) * 0.4, temps: 1.4, courbe: 1.2 });
+      assemble(rosace, { retard: (i) => Math.max(0, PLACES[i].n) * 0.15, temps: 1.4, courbe: 1.2 });
     }
     // Le dîner sort du cœur de la fleur, puis les plats se succèdent.
     const o = P.plat0.o,
@@ -868,47 +922,75 @@ def('semaine', 'Le ruban', {
   },
 });
 
-/* ===== 8. Le choix : un seul écran, gratuit ou Premium ===== */
+/* ===== 8. Gratuit ou Premium : la table est mise ===== */
+const COCHE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
+const CROIX =
+  '<button id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+const LOI =
+  '<p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>';
 const OFFRES = [
-  { h: 'Gratuit, pour toujours.', p: `Scans illimités, 30${NB}recettes et un mélange par jour.`, ok: 'Continuer gratuitement' },
-  { h: 'Tes dîners, sans limite.', p: `155${NB}recettes, mélanges à volonté, menu et courses prêts.`, ok: 'Essayer 7 jours gratuits' },
+  { h: 'L’essentiel, gratuit.', l: ['Scans illimités', `30${NB}recettes`, '1 mélange par jour'], ok: 'Continuer gratuitement' },
+  { h: 'Tout, à volonté.', l: [`155${NB}recettes`, 'Mélanges illimités', 'Menu et courses déjà prêts'], ok: 'Choisir mon prix' },
 ];
-const CIEL0 = { haut: '#F6EBDD', bas: '#FBF7F2', halo: '#FFFFFF', x: 0.5, y: 0.34, r: 0.34, op: 0.13 },
-  CIEL1 = { haut: '#143826', bas: '#25583A', halo: '#4F8F5E', x: 0.5, y: 0.33, r: 0.32, op: 0.3, ombre: '#04180d' };
+const CIEL0 = { haut: '#F1E2CE', bas: '#FBF3E7', halo: '#FFFDF8', x: 0.5, y: 0.3, r: 0.36, op: 0.2, ombre: '#6b4a24' },
+  CIEL1 = { haut: '#0F3322', bas: '#2B6A45', halo: '#5FA36C', x: 0.5, y: 0.27, r: 0.36, op: 0.36, ombre: '#03150b' };
+/** La scène : un socle au centre, et un grand plateau qui sort du sol en Premium. [hauteur, rayon] */
+const SOCLES = [
+  [1.62, 1.12],
+  [0.5, 2.5],
+];
+/** Les bols : [x, z, taille]. Le premier est sur le socle, les autres sur le plateau. */
+const TABLE = [
+  [0, -0.35, 1.1],
+  [-1.72, 0.3, 0.68],
+  [1.72, 0.3, 0.68],
+  [-0.8, 1.5, 0.68],
+  [0.8, 1.5, 0.68],
+];
+const SOCLE0 = new THREE.Color('#F4E3CB'),
+  SOCLE1 = new THREE.Color('#3C8257');
+const PIED = ['tomate', 'orange', 'citron', 'avocat', 'brocoli', 'chou-rouge', 'betterave'];
+/** De 0 (écran d'iPhone récent) à 0,2 (petit écran) : la scène recule pour laisser la place au texte. */
+const court = () => clamp(1.95 - taille.H / taille.W, 0, 0.2);
+const fermeture = () => {
+  if (app.paywall) q('#fermer').onclick = () => app.fermer();
+};
 def('duo', 'Gratuit ou Premium', {
   ciel: CIEL1,
-  garde: ['plat0'],
-  html: () => `${app.paywall ? '<button id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}<div class="duo" role="group" aria-label="Version"><i></i><button data-v="0">Gratuit</button><button data-v="1">Premium</button></div>
-    <div class="offre"><h1></h1><p id="dit"></p><div class="prem-seul"><div class="tarifs" role="radiogroup" aria-label="Choisis ton prix par an">${app.prix.map((p, i) => `<button role="radio" data-p="${i}">${eur(p)}</button>`).join('')}</div></div><button class="go" id="ok"></button><p class="petit" id="puis"></p><p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p></div>`,
+  garde: ['socles', 'plat0'],
+  html: () =>
+    `${app.paywall ? CROIX : ''}<div class="duo" role="group" aria-label="Version"><i></i><button data-v="0">Gratuit</button><button data-v="1">Premium</button></div>
+    <div class="offre"><h1></h1><ul id="dit"></ul><button class="go" id="ok"></button></div>`,
   entre() {
     let ver = -1,
-      k = 1,
-      elanT = 0;
+      k = 1;
     haut.hidden = true;
-    regarde([0, 3.5, 13.9], [0, 2.1, 0], 0.158 - (0.45 * app.marges.haut) / taille.H);
-    plats(0, rep.plat);
-    P.plat0.va(1);
-    // Gratuit : un plat et un fil de légumes. Premium : le fil devient une couronne.
-    const fil = (i, t, b) => {
-      const a = (i / N) * TAU + t * 0.08;
-      b.p.set(Math.cos(a) * 2.05, 0.62, Math.sin(a) * 1.9);
-      b.tourne(t * 0.3 + i, i, 0);
-      b.s = i % 3 ? 0.0001 : 0.17;
+    const d = 1 + court() * 0.8;
+    regarde([0, 8.1 * d, 12.4 * d], [0, 1.25, 0], 0.125 - (0.55 * app.marges.haut) / taille.H);
+    const menu = [rep.plat, ...MENU.filter((id) => bolDe(id) !== bolDe(rep.plat))];
+    P.socles.va(1);
+    for (let i = 0; i < 5; i++) {
+      plats(i, menu[i]);
+      P['plat' + i].k = i ? 0 : P['plat0'].k;
+    }
+    // Premium : une arche nette derrière la table. Gratuit : quelques légumes en arc, au pied du socle.
+    const arc = (i, t, b) => {
+      const l = i % 7,
+        u = (((i / 7) | 0) + 0.5) / 23,
+        a = Math.PI * (1.06 - u * 1.12),
+        r = l ? 2.32 : 2.8;
+      b.p.set(Math.cos(a) * r, 0.75 + Math.sin(a) * r * 1.06, -1.7);
+      b.vers(v.set(Math.cos(a), Math.sin(a), 0.7).normalize(), Math.sin(t * 0.9 + u * 9) * 0.4);
+      b.s = l > 1 ? 0 : (l ? 0.19 : 0.25) * (1 + 0.07 * Math.sin(t * 1.8 - u * 12));
     };
-    const couronne = (i, t, b) => {
-      const l = i % 3,
-        a = (i / N) * TAU * 1 + t * 0.1 + elanT,
-        g = (l * TAU) / 3 + a * 3,
-        r = 1.98 + Math.cos(g) * 0.3;
-      b.p.set(Math.cos(a) * r, 2.35 + Math.sin(a) * r, -0.5 + Math.sin(g) * 0.3);
-      v.set(Math.cos(a), Math.sin(a), 0.6).normalize();
-      b.vers(v, i * 2.1);
-      b.s = 0.295;
-    };
-    const paie = (n) => {
-      rep.prix = n;
-      el.querySelectorAll('[data-p]').forEach((b, i) => b.setAttribute('aria-checked', i === n));
-      q('#puis').textContent = `Puis ${eur(app.prix[n])} par an. Annulable à tout moment.`;
+    const pied = (i, t, b) => {
+      const n = PIED.indexOf(SORTES[(i / 7) | 0]),
+        la = n >= 0 && i % 7 === 0,
+        a = Math.PI * (0.98 - (Math.max(n, 0) / (PIED.length - 1)) * 0.96);
+      b.p.set(Math.cos(a) * 1.95, 0.3 + (la ? 0.05 * Math.sin(t * 1.7 + n) : 0), Math.sin(a) * 1.75 - 0.35);
+      b.tourne(0.15, 0.3 * Math.sin(t * 0.8 + n), 0);
+      b.s = la ? 0.36 : 0;
     };
     const met = (n, d) => {
       if (n === ver) return;
@@ -918,65 +1000,173 @@ def('duo', 'Gratuit ou Premium', {
       el.classList.toggle('nuit', !!n);
       el.querySelectorAll('.duo button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === n));
       q('.offre h1').textContent = o.h;
-      q('#dit').textContent = o.p;
+      q('#dit').innerHTML = o.l.map((x) => `<li>${COCHE}<span>${x}</span></li>`).join('');
       q('#ok').textContent = o.ok;
-      q('.prem-seul').inert = q('.loi').inert = !n;
-      if (n) paie(rep.prix);
-      else q('#puis').textContent = 'Sans carte bancaire.';
       titre(q('.offre h1'), 0.35);
-      monte(q('#dit'), 0.55, 0.5);
-      if (!d) {
-        monte(q('#puis'), 0.6, 0.4);
-        monte(q('#ok'), 0.45, 0.4);
-      }
-      assemble(n ? couronne : fil, { retard: (i) => (i / N) * 0.35, temps: 1.2, courbe: 0.6 });
-      if (!d) {
-        ambiance(n ? CIEL1 : CIEL0, 0.8);
-        if (n) P.plat0.v = 2.5;
-      }
+      el.querySelectorAll('#dit li').forEach((x, i) => monte(x, 0.5 + i * 0.08, 0.5));
+      monte(q('#ok'), d ? 0.85 : 0.5, 0.4);
+      assemble(n ? arc : pied, {
+        retard: (i) => (n ? Math.abs(i / N - 0.5) : 0.5 - Math.abs(i / N - 0.5)) * 0.7,
+        temps: 1.1,
+        courbe: n ? 0.7 : 0.4,
+      });
+      for (let i = 0; i < 5; i++) P['plat' + i].va(i === 0 || n ? 1 : 0, n && i ? 0.35 + i * 0.09 : 0);
+      if (!d) ambiance(n ? CIEL1 : CIEL0, 0.8);
     };
     met(1, true);
     monte(q('.duo'), 0.4);
-    monte(q('.prem-seul'), 0.75);
-    monte(q('#ok'), 0.85);
-    monte(q('#puis'), 0.95);
     el.querySelectorAll('.duo button').forEach((b) => {
       b.onclick = () => {
         app.vibre('doux');
         met(+b.dataset.v);
       };
     });
-    el.querySelectorAll('[data-p]').forEach((b) => {
-      b.onclick = () => {
-        app.vibre('doux');
-        paie(+b.dataset.p);
-        P.plat0.v = 2.2;
-      };
+    q('#ok').onclick = () => (ver ? va('prix') : app.paywall ? app.fermer() : va('fin'));
+    fermeture();
+    const leve = [1, 0];
+    chaque((dt) => {
+      k = lerp(k, ver, 1 - Math.exp(-dt * 4));
+      P.socles.matiere.color.lerpColors(SOCLE0, SOCLE1, k);
+      SOCLES.forEach(([h], i) => {
+        leve[i] = lerp(leve[i], i ? ver : lerp(0.68, 1, ver), 1 - Math.exp(-dt * 5));
+        const m = P.socles.o.children[i];
+        m.position.set(0, h * leve[i], i ? 0.15 : -0.35);
+        m.visible = leve[i] > 0.02;
+      });
+      TABLE.forEach(([x, z, s], i) => {
+        const o = P['plat' + i].o,
+          y = i ? SOCLES[1][0] * leve[1] : SOCLES[0][0] * leve[0],
+          e = s * (i ? 1 : lerp(1.22, 1, k));
+        o.position.set(x, y + 0.36 * e + 0.05 + Math.sin(T * 1.2 + i * 1.3) * 0.025, z);
+        o.rotation.set(0.2, 0, 0);
+        o.children[0].rotation.set(0, T * 0.16 + i * 1.2, 0);
+        o.children[0].scale.setScalar(e);
+      });
     });
-    const suite = () => (app.paywall ? app.fermer() : va('fin'));
-    q('#ok').onclick = async () => {
-      if (!ver) return suite();
-      const b = q('#ok');
+  },
+});
+
+/* ===== 9. Le prix choisi : plus on aide, plus la couronne de Brocco grandit ===== */
+const HUMEURS = [
+  { image: repos, dit: `Merci${NB}!`, h: 0.9 },
+  { image: salut, dit: `Oh, merci${NB}!`, h: 0.96 },
+  { image: joie, dit: `Waouh, merci${NB}!`, h: 1.2 },
+];
+def('prix', 'Le prix choisi', {
+  ciel: { haut: '#FFCF6B', bas: '#FFF4DA', halo: '#FFFBEE', x: 0.5, y: 0.3, r: 0.34, op: 0.16, ombre: '#F3D08C' },
+  html: () =>
+    `<div class="amis">${HUMEURS.map((x, i) => `<img alt="" data-h="${i}" src="${x.image?.uri ?? x.image}">`).join('')}</div><p class="bulle" aria-live="polite"></p>
+    <div class="offre"><h1>Choisis ton prix.</h1><p class="equipe">On est une petite équipe${NB}: ton soutien nous aide énormément. Tout Premium est inclus, quel que soit le prix.</p>
+    <div class="montant"><strong id="eu"></strong><span>par an</span></div>
+    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b></div>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}<div class="bille"></div></div>
+    <button class="go" id="ok">Essayer 7 jours gratuits</button><p class="petit" id="puis"></p>${LOI}</div>`,
+  entre() {
+    regarde([0, 3.3, 13.4 * (1 + court() * 2.1 + app.marges.haut / 700)], [0, 2.1, 0], 0.2 - (0.32 * app.marges.haut) / taille.H);
+    const max = app.prix.length - 1,
+      c = q('#curseur'),
+      rail = q('.regle'),
+      bille = q('.bille'),
+      barre = q('.rail b'),
+      amis = [...el.querySelectorAll('.amis img')];
+    let place = rep.prix,
+      tenu = null,
+      vu = app.prix[rep.prix];
+    // Un premier anneau est toujours là, les deux autres s'ouvrent avec le prix.
+    const COURONNE = [
+      [1.66, 0.2],
+      [2.06, 0.22],
+      [2.5, 0.26],
+    ];
+    assemble(
+      anneaux(0, 2.1, -0.8, COURONNE, (n) => (n ? elan(clamp((place / max) * 2 - n + 1)) : 1)),
+      { courbe: 0.8 },
+    );
+    const humeur = (d) => {
+      const n = Math.min(2, Math.round((rep.prix / max) * 2));
+      amis.forEach((x, i) => x.classList.toggle('la', i === n));
+      q('.bulle').textContent = HUMEURS[n].dit;
+      anime(
+        q('.bulle'),
+        [
+          { opacity: 0, transform: 'translateY(8px) scale(.9)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        0.4,
+        d ? 1 : 0.05,
+        'cubic-bezier(.3,1.4,.5,1)',
+      );
+    };
+    const paie = (n, d) => {
+      if (n === rep.prix && !d) return;
+      const de = vu,
+        plus = n > rep.prix;
+      rep.prix = n;
+      if (!d) {
+        app.vibre('doux');
+        compte(
+          (x) => {
+            vu = x;
+            q('#eu').textContent = eur(x);
+          },
+          de,
+          app.prix[n],
+          0.35,
+        );
+        if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
+      } else q('#eu').textContent = eur(app.prix[n]);
+      c.setAttribute('aria-valuetext', `${eur(app.prix[n])} par an`);
+      q('#puis').textContent = `Puis ${eur(app.prix[n])} par an. Annulable à tout moment.`;
+      humeur(d);
+    };
+    c.value = rep.prix;
+    c.oninput = () => {
+      tenu = +c.value;
+      paie(Math.round(tenu));
+    };
+    const lache = () => {
+      tenu = null;
+      c.value = rep.prix;
+    };
+    c.onchange = lache;
+    c.onkeydown = (e) => {
+      const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!s) return;
+      e.preventDefault();
+      paie(clamp(rep.prix + s, 0, max));
+      lache();
+    };
+    paie(rep.prix, true);
+    titre(q('h1'), 0.4);
+    el.querySelectorAll('.equipe,.montant,.regle,#ok,#puis').forEach((x, i) => monte(x, 0.55 + i * 0.08));
+    anime(
+      q('.amis'),
+      [
+        { opacity: 0, transform: 'translate(-50%,24%) scale(.8)' },
+        { opacity: 1, transform: 'translate(-50%,0)' },
+      ],
+      0.8,
+      0.4,
+      'cubic-bezier(.3,1.3,.5,1)',
+    );
+    chaque((dt) => {
+      place = lerp(place, tenu ?? rep.prix, 1 - Math.exp(-dt * 14));
+      const u = place / max,
+        l = rail.offsetWidth - 44;
+      bille.style.transform = `translateX(${u * l}px)`;
+      barre.style.transform = `scaleX(${(22 + u * l) / (l + 44)})`;
+    });
+    const b = q('#ok');
+    b.onclick = async () => {
       b.disabled = true;
       const paye = await app.acheter(app.prix[rep.prix]).catch(() => false);
       b.disabled = false;
-      if (paye) {
-        app.vibre('succes');
-        suite();
-      }
+      if (!paye) return;
+      app.vibre('succes');
+      if (app.paywall) app.fermer();
+      else va('fin');
     };
-    if (app.paywall) q('#fermer').onclick = () => app.fermer();
-    el.querySelectorAll('[data-loi]').forEach((b) => {
-      b.onclick = () => app.loi(b.dataset.loi);
-    });
-    chaque((dt) => {
-      k = lerp(k, ver, 1 - Math.exp(-dt * 4));
-      elanT += dt * (1 - k) * 0.2;
-      const o = P.plat0.o;
-      o.position.set(0, lerp(1.95, 2.3, k) + Math.sin(T * 1.3) * 0.04, 0.3);
-      o.rotation.set(lerp(0.5, 0.78, k), 0, 0);
-      o.children[0].rotation.set(0, T * 0.22, 0);
-      o.children[0].scale.setScalar(lerp(1.3, 1.36, k));
+    el.querySelectorAll('[data-loi]').forEach((x) => {
+      x.onclick = () => app.loi(x.dataset.loi);
     });
   },
 });
@@ -992,23 +1182,18 @@ def('fin', 'C’est parti', {
     P.plat0.k = 0;
     P.plat0.va(1, 0.9);
     assemble(
-      (i, t, b) => {
-        const l = i % 3,
-          a = (i / N) * TAU + t * 0.1,
-          g = (l * TAU) / 3 + a * 3,
-          r = 2.2 + Math.cos(g) * 0.3;
-        b.p.set(Math.cos(a) * r, 2.35 + Math.sin(a) * r, -1.3 + Math.sin(g) * 0.3);
-        v.set(Math.cos(a), Math.sin(a), 0.6).normalize();
-        b.vers(v, i * 2.1);
-        b.s = 0.31;
-      },
+      anneaux(0, 2.35, -1.3, [
+        [1.95, 0.24],
+        [2.45, 0.27],
+        [2.98, 0.3],
+      ]),
       { courbe: 1.1 },
     );
     const b = new Image();
     b.alt = '';
     b.className = 'brocco';
     const h = Math.min(taille.H * 0.42, taille.W * 0.92);
-    b.src = brocco?.uri ?? brocco;
+    b.src = joie?.uri ?? joie;
     Object.assign(b.style, { height: h + 'px', top: taille.H * 0.575 - h + 'px' });
     el.prepend(b);
     anime(
@@ -1123,6 +1308,28 @@ function construit() {
   }
   P.piece1 = accessoire(seul('piece', 0.5));
   P.piece2 = accessoire(seul('piece', 0.5));
+  {
+    // Les socles : un cylindre au bord adouci, dont le dessus est à y = 0.
+    const g = G(),
+      m = new THREE.MeshStandardMaterial({ roughness: 0.55, clippingPlanes: [new THREE.Plane(new V3(0, 1, 0), 0)] });
+    M.rendu.localClippingEnabled = true; // ce qui est sous le sol reste caché
+    for (const [, r] of SOCLES) {
+      const bord = [
+        [0, 0],
+        [r - 0.09, 0],
+        [r - 0.035, -0.015],
+        [r - 0.008, -0.05],
+        [r, -0.1],
+        [r, -2.4],
+      ].map(([x, y]) => new THREE.Vector2(x, y));
+      const o = new THREE.Mesh(new THREE.LatheGeometry(bord.reverse(), 72), m);
+      o.castShadow = o.receiveShadow = true;
+      g.add(o);
+    }
+    M.monde.add(g);
+    P.socles = accessoire(g);
+    P.socles.matiere = m;
+  }
   for (let i = 0; i < 5; i++) {
     const g = G(),
       t = G();
@@ -1242,3 +1449,6 @@ export async function demarre(hote, options) {
   };
   requestAnimationFrame(boucle);
 }
+
+/** Pour la maquette web et la vidéo, qui rejouent ce même code hors de l'app. */
+export { va as aller, ORDRE, SCENES };
