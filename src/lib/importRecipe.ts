@@ -92,7 +92,7 @@ export function readRecipePage(html: string, link: string): Imported | null {
     const r = findRecipe(parse(body));
     if (!r) continue;
     const title = clean(r.name ?? r.headline).replace(/\n/g, ' ');
-    const ingredients = listOf(r.recipeIngredient ?? r.ingredients).flatMap((i) => clean(i).split('\n')).map((i) => i.trim()).filter(Boolean);
+    const ingredients = listOf(r.recipeIngredient ?? r.ingredients).flatMap((i) => clean(i).split('\n')).map((i) => i.replace(/\( +/g, '(').replace(/ +\)/g, ')').trim()).filter(Boolean);
     if (!title || !ingredients.length) continue;
     const parts = (minutesOf(r.prepTime) ?? 0) + (minutesOf(r.cookTime) ?? 0);
     const servings = listOf(r.recipeYield).map((y) => Number(String(y).match(/\d+/)?.[0])).find((n) => n > 0 && n <= 24);
