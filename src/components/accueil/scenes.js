@@ -1265,7 +1265,7 @@ def('fin', 'C’est parti', {
     b.className = 'brocco';
     const h = Math.min(taille.H * 0.42, taille.W * 0.92);
     b.src = src(joie);
-    Object.assign(b.style, { height: h + 'px', top: taille.H * 0.575 - h + 'px' });
+    Object.assign(b.style, { height: h + 'px', left: '37%', top: taille.H * 0.575 - h + 'px' });
     el.prepend(b);
     anime(
       b,
@@ -1283,10 +1283,10 @@ def('fin', 'C’est parti', {
     q('#recette').onclick = () => app.fin(rep.plat);
     q('#entrer').onclick = () => app.fin(null);
     chaque(() => {
-      P.plat0.o.position.set(1.32, 0.75 + Math.sin(T * 1.6) * 0.05, 1.6);
+      P.plat0.o.position.set(1.5, 1.15 + Math.sin(T * 1.6) * 0.05, 1.6);
       P.plat0.o.rotation.set(0.62, 0, -0.06);
-      P.plat0.o.children[0].scale.setScalar(0.72);
-      P.plat0.o.children[0].rotation.y = 0;
+      P.plat0.o.children[0].scale.setScalar(1.12);
+      P.plat0.o.children[0].rotation.y = T * 0.16;
     });
   },
 });
