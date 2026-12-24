@@ -5,6 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Sheet } from '@/components/ui';
 import { haptics } from '@/lib/haptics';
+import { openPrivacy } from '@/lib/legal';
 import { buyPremium, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
@@ -13,9 +14,8 @@ import type { Depart, Lien, Vibration } from './scenes';
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
 /** Si la 3D n'est toujours pas là après ce délai, on propose d'entrer sans elle. */
 const PATIENCE_MS = 12000;
-const LIENS: Record<Lien, { title: string; text: string }> = {
+const LIENS: Record<Exclude<Lien, 'confidentialite'>, { title: string; text: string }> = {
   conditions: { title: 'Conditions', text: 'Le texte sera ajouté avant la publication.' },
-  confidentialite: { title: 'Confidentialité', text: 'Le texte sera ajouté avant la publication. Pour l’instant, tes données restent sur ce téléphone.' },
   restaurer: { title: 'Restaurer un achat', text: 'Ça marchera avec les vrais achats. Dans cette version de test, il n’y a rien à restaurer.' },
 };
 
@@ -27,7 +27,7 @@ export function Parcours({ depart, onFin }: Props) {
   const [ready, setReady] = useState(false);
   const [late, setLate] = useState(false);
   const [price, setPrice] = useState<number | null>(null);
-  const [link, setLink] = useState<Lien | null>(null);
+  const [link, setLink] = useState<keyof typeof LIENS | null>(null);
   const answer = useRef<((paid: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export function Parcours({ depart, onFin }: Props) {
           answer.current = resolve;
           setPrice(chosen);
         })}
-        loi={async (lien) => setLink(lien)}
+        loi={async (lien) => (lien === 'confidentialite' ? void openPrivacy() : setLink(lien))}
         fin={async (recette) => onFin(recette)}
         fermer={async () => onFin(null)}
         dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', style: { flex: 1 } }}

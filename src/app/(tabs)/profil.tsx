@@ -14,6 +14,7 @@ import { SpinMedal } from '@/components/SpinMedal';
 import { Week } from '@/components/Week';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
+import { openPrivacy } from '@/lib/legal';
 import { cancelPremium, usePremium } from '@/lib/premium';
 import { useCarnet } from '@/lib/recipes';
 import { useBadges, type BadgeState } from '@/lib/badges';
@@ -138,7 +139,12 @@ export default function Profil() {
         <Button label="Revoir l’accueil" variant="secondary" onPress={replayOnboarding} />
       </Appear>
 
-      <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
+      <View style={{ alignItems: 'center' }}>
+        <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
+        <PressableScale accessibilityRole="link" onPress={() => void openPrivacy()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
+          <AppText variant="label" style={{ color: colors.green }}>Politique de confidentialité</AppText>
+        </PressableScale>
+      </View>
 
       <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille" crown={detail ? { size: 190, node: <SpinMedal key={detail.id} id={detail.id} won={detail.earned} size={190} /> } : undefined}>
         {detail ? (
