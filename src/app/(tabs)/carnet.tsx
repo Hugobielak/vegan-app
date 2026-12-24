@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
@@ -7,14 +7,14 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 
 import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
-import { PhotoShade } from '@/components/PhotoShade';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { SCENES } from '@/components/Scene';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { photoSource } from '@/lib/photos';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
-import { colors, lift, radius } from '@/theme/theme';
+import { colors, fonts, lift, radius } from '@/theme/theme';
 
 const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -47,25 +47,33 @@ function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
   );
 }
 
-/** Le moment fort de l'écran : la première idée du jour en grand, les suivantes dépassent derrière. */
+/** Les assiettes autour de Brocco, sur la couverture du carnet, placées depuis la droite. La dernière n'a sa place que sur un écran assez large. */
+const PLATES = [{ right: 12, top: 14, size: 86 }, { right: 146, top: 112, size: 74 }, { right: 100, top: 40, size: 62 }];
+
+/** Le moment fort de l'écran : la couverture du menu du jour, posée sur la pile de recettes. Touchée, elle s'ouvre. */
 function Ideas({ ideas }: { ideas: Recipe[] }) {
+  const { width } = useWindowDimensions();
   return (
-    <PressableScale accessibilityLabel="Voir les idées du jour" onPress={() => router.push('/idees')} scaleTo={0.98} style={{ height: 306 }}>
+    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push({ pathname: '/idees', params: { ouvre: '1' } })} scaleTo={0.98} style={{ height: 306 }}>
       {ideas.slice(1, 3).reverse().map((r, i) => (
         <RecipePhoto key={r.id} recipe={r} style={{ position: 'absolute', left: i ? 13 : 28, right: i ? 13 : 28, bottom: i ? 11 : 0, height: 120, borderRadius: radius.xl, opacity: i ? 0.8 : 0.5 }} />
       ))}
-      <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 22, borderRadius: radius.xl, backgroundColor: colors.photoShade }, lift]}>
+      <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 22, borderRadius: radius.xl, backgroundColor: colors.honey }, lift]}>
         <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
-          <RecipePhoto recipe={ideas[0]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <PhotoShade from={0.25} />
-          <View style={{ position: 'absolute', left: 22, right: 18, bottom: 20, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <AppText variant="title" style={{ fontSize: 29, lineHeight: 33, letterSpacing: -1, color: colors.white }}>{'On mange quoi\u00A0?'}</AppText>
-              <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{ideas.length} idées pour composer ton menu</AppText>
+          <Image source={SCENES.melange} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" accessible={false} />
+          {ideas.slice(0, width < 370 ? 2 : 3).map((r, i) => (
+            <View key={r.id} style={[{ position: 'absolute', right: PLATES[i].right, top: PLATES[i].top, width: PLATES[i].size, height: PLATES[i].size, borderRadius: PLATES[i].size / 2, padding: 4, backgroundColor: colors.white }, lift]}>
+              <RecipePhoto recipe={r} iconSize={PLATES[i].size * 0.6} style={{ flex: 1, borderRadius: PLATES[i].size / 2 }} />
             </View>
-            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRight size={23} color={colors.ink} strokeWidth={2.6} />
-            </View>
+          ))}
+          <View style={{ position: 'absolute', right: 4, bottom: 4 }}><Brocco mood="chef" size={158} label="" /></View>
+          <View style={{ position: 'absolute', left: 22, top: 20 }}>
+            <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: 24, lineHeight: 28, letterSpacing: -0.5 }}>On mange</AppText>
+            <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: 56, lineHeight: 62, marginTop: -6 }}>{'quoi\u00A0?'}</AppText>
+          </View>
+          <View style={{ position: 'absolute', left: 18, bottom: 18, height: 54, borderRadius: 27, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 7 }}>
+            <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontSize: 16, color: colors.white }}>{ideas.length} idées</AppText>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={19} color={colors.ink} strokeWidth={2.6} /></View>
           </View>
         </View>
       </View>

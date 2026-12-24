@@ -11,6 +11,7 @@ import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { Seal } from '@/components/Object3D';
 import { PRINT, Print } from '@/components/Print';
+import { VerdictTitle, verdictHeight } from '@/components/VerdictTitle';
 import type { ScanVerdict } from '@/lib/database.types';
 import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/theme';
@@ -69,9 +70,9 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
   const wide = tall * FRAME.ratio;
   const plate = { x: width / 2 + (FRAME.plate.x - 0.5) * wide, y: top + FRAME.plate.y * tall };
   const room = top - insets.top - 14;
-  const long = (served?.title.length ?? 0) > 14;
-  const words = long ? { size: 36, line: 39, lines: 2 } : { size: Math.min(54, width * 0.138), line: Math.min(60, width * 0.154), lines: 1 };
-  const heroHeight = Math.min(212, room - words.line * words.lines - 30);
+  const wordSize = Math.min(92, width * 0.225, room * 0.24);
+  const words = verdictHeight(served?.title ?? '', wordSize);
+  const heroHeight = Math.min(212, room - words - 30);
   const hero = { x: width / 2, y: insets.top + 14 + heroHeight / 2, scale: heroHeight / PRINT.height };
   const big = served?.image ? heroHeight * 0.6 : heroHeight * 1.04;
   const stamp = served?.image ? { x: hero.x - heroHeight * 0.44, y: hero.y - heroHeight * 0.2 } : hero;
@@ -182,7 +183,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
           )}
           {served && landed ? (
             <Animated.View entering={ZoomIn.springify().damping(13).stiffness(210)} style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 14 + heroHeight + 18 }}>
-              <AppText variant="display" adjustsFontSizeToFit numberOfLines={words.lines} style={{ fontSize: words.size, lineHeight: words.line, letterSpacing: -1.8, textAlign: 'center', color: served.verdict === 'vegetarien' ? colors.ink : colors.white }}>{served.title}</AppText>
+              <VerdictTitle center title={served.title} size={wordSize} width={width - 40} color={served.verdict === 'vegetarien' ? colors.ink : colors.white} />
             </Animated.View>
           ) : null}
         </Animated.View>
