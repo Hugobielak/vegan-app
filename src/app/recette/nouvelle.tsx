@@ -20,6 +20,7 @@ import { deletePhoto, keepPhoto, photoSource } from '@/lib/photos';
 import { findTimer, formatAmount, parseIngredient, writeIngredient } from '@/lib/quantities';
 import { duration, findRecipe, removeMine, saveMine, useCarnet, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
+import { swapsOf, toAdapt, veganize } from '@/lib/veganize';
 import { colors, fonts, lift, radius } from '@/theme/theme';
 
 /** Ce qu'on tape, gardé tel quel : quantités et minuteurs sont relus à l'affichage. */
@@ -37,13 +38,6 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/carne
 
 /** Découpe un texte collé en lignes, sans les puces ni les numéros. */
 const lines = (text: string) => text.split(/\n+/).map((l) => l.replace(/^\s*(?:[-•*·]|(?:étape\s*)?\d+\s*[.):](?!\d))\s*/i, '').trim()).filter(Boolean);
-
-/** Remplace un ingrédient animal en gardant la quantité (un œuf vaut 60 g de tofu soyeux). */
-function swapped(line: string, swap: string) {
-  const i = parseIngredient(line);
-  const egg = swap === 'Tofu soyeux';
-  return writeIngredient(egg ? { name: swap, q: (i.q ?? 1) * 60, unit: 'g' } : { ...i, name: swap });
-}
 
 export default function NouvelleRecette() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -96,8 +90,14 @@ export default function NouvelleRecette() {
   /** Remplit la fiche avec la recette du site. La photo suit si elle se télécharge. */
   async function fill(found: Imported) {
     const photo = found.image ? await keepPhoto(found.image).catch(() => null) : null;
-    haptics.success();
-    change({ title: found.title.slice(0, 80), photo, minutes: Math.min(300, Math.max(5, found.minutes ?? 30)), servings: found.servings ?? 4, ingredients: found.ingredients, steps: found.steps, link: found.link });
+    const next: Draft = { title: found.title.slice(0, 80), photo, minutes: Math.min(300, Math.max(5, found.minutes ?? 30)), servings: found.servings ?? 4, ingredients: found.ingredients, steps: found.steps, link: found.link };
+    if (!swapsOf(next.ingredients).length) {
+      haptics.success();
+      return change(next);
+    }
+    // Pas besoin de demander : la recette arrive déjà vegan, et l'original reste à portée de main.
+    replaceAll(next);
+    setSheet('veganiser');
   }
 
   function save() {
@@ -133,17 +133,15 @@ export default function NouvelleRecette() {
   }
 
   const onTyping = (typing: boolean) => { place.current.typing = typing; };
-  const swaps = draft.ingredients.flatMap((line) => {
-    const from = parseIngredient(line).name;
-    const to = veganSwap(from);
-    return to ? [{ from, to }] : [];
-  });
+  const swaps = swapsOf(draft.ingredients);
   // Les remplacements défilent d'abord sous les yeux, puis la recette change.
   const [turning, setTurning] = useState<{ from: string; to: string }[] | null>(null);
-  function veganize() {
+  const [original, setOriginal] = useState<Draft | null>(null);
+  function replaceAll(from: Draft) {
     haptics.success();
-    setTurning(swaps);
-    change({ ingredients: draft.ingredients.map((line) => { const to = veganSwap(parseIngredient(line).name); return to ? swapped(line, to) : line; }) });
+    setOriginal(from);
+    setTurning(swapsOf(from.ingredients));
+    change(veganize(from));
   }
 
   // L'affiche s'ouvre quand la première fenêtre est refermée : iPhone n'en montre qu'une à la fois.
@@ -206,6 +204,11 @@ export default function NouvelleRecette() {
 
         <Appear index={3} style={{ gap: 10 }}>
           <Header title="Ingrédients" hint="Un par ligne, ou colle toute la liste" />
+          {original ? (
+            <PressableScale onPress={() => { change({ title: original.title, ingredients: original.ingredients, steps: original.steps }); setOriginal(null); }} hitSlop={10}>
+              <AppText variant="label" style={{ color: colors.muted, lineHeight: 20 }}>Brocco a tout remplacé. <AppText variant="label" style={{ color: colors.green }}>Remettre l’original</AppText></AppText>
+            </PressableScale>
+          ) : null}
           {swaps.length ? (
             <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)} layout={layout}>
               <PressableScale accessibilityLabel={`${swaps.length} ingrédient${swaps.length > 1 ? 's' : ''} à remplacer. Voir les idées de Brocco`} onPress={() => setSheet('veganiser')} scaleTo={0.98}
@@ -242,9 +245,11 @@ export default function NouvelleRecette() {
           <Lines onTyping={onTyping} numbered multiline items={draft.steps} text={step} setText={setStep} onChange={(steps) => change({ steps })} placeholder="Mijoter 15 min" label="Étape"
             render={(line) => {
               const seconds = findTimer(line);
+              const adapt = toAdapt(line);
               return (
                 <View style={{ flex: 1, gap: 6 }}>
                   <AppText style={{ fontSize: 16.5, lineHeight: 24 }}>{line}</AppText>
+                  {adapt ? <AppText variant="caption" style={{ color: colors.roseInk }}>À adapter sans {adapt}</AppText> : null}
                   {seconds ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <Timer size={15} color={colors.muted} strokeWidth={2.5} />
@@ -281,7 +286,7 @@ export default function NouvelleRecette() {
             </>
           ) : (
             <>
-              <Button label="Tout remplacer" haptic={false} onPress={veganize} />
+              <Button label="Tout remplacer" haptic={false} onPress={() => replaceAll(draft)} />
               <Button variant="secondary" label="Garder ma version" onPress={closeVegan} />
             </>
           )}
