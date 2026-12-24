@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -10,6 +10,9 @@ import { MIX, ramp, sinkAt, type Clock, type Stage } from './stage';
 export type Point = { x: number; y: number };
 export type Flight = { id: FoodId; from: Point; leaving: boolean };
 export const FLIGHT_MS = 640;
+
+/** Écrasement de la ligne d'eau, vue en biais. */
+const FLAT = 0.24;
 
 /** Place de chaque aliment sur l'eau : seul, presque au centre ; nombreux, en couronne. */
 const ring = (count: number) => (count === 1 ? 0.12 : Math.min(0.66, 0.36 + count * 0.04));
@@ -105,12 +108,16 @@ export function Floater({ id, leaving, index, count, stage, clock, drift, still 
         <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
           <Defs><RadialGradient id="onde" cx="50%" cy="50%" r="50%"><Stop offset="0.35" stopColor={colors.photoShade} stopOpacity={0.34} /><Stop offset="1" stopColor={colors.photoShade} stopOpacity={0} /></RadialGradient></Defs>
           <Ellipse cx={50} cy={50} rx={50} ry={50} fill="url(#onde)" />
+          <Ellipse cx={50} cy={56} rx={36} ry={24} fill="none" stroke={colors.white} strokeOpacity={0.5} strokeWidth={1.6} />
+          <Ellipse cx={50} cy={56} rx={45} ry={33} fill="none" stroke={colors.white} strokeOpacity={0.2} strokeWidth={1.2} />
         </Svg>
       </Animated.View>
-      <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderBottomLeftRadius: food * 0.34, borderBottomRightRadius: food * 0.34 }]}>
-        <Animated.View style={body}><Food3D id={id} size={food} /></Animated.View>
+      {/* La ligne d'eau est une ellipse : un demi-cercle écrasé coupe l'aliment, l'image à l'intérieur est redressée. */}
+      <View style={{ position: 'absolute', left: 0, bottom: 0, width: food, height: dry / FLAT, overflow: 'hidden', borderBottomLeftRadius: food / 2, borderBottomRightRadius: food / 2, transformOrigin: 'bottom', transform: [{ scaleY: FLAT }] }}>
+        <View style={{ position: 'absolute', left: 0, bottom: 0, width: food, height: dry, transformOrigin: 'bottom', transform: [{ scaleY: 1 / FLAT }] }}>
+          <Animated.View style={body}><Food3D id={id} size={food} /></Animated.View>
+        </View>
       </View>
-      <Animated.View style={[{ position: 'absolute', left: food * 0.02, top: dry - food * 0.16, width: food * 0.96, height: food * 0.2, borderBottomLeftRadius: food * 0.5, borderBottomRightRadius: food * 0.5, borderBottomWidth: 2, borderColor: colors.veil }, water]} />
     </Animated.View>
   );
 }

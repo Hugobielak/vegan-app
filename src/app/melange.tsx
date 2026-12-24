@@ -28,8 +28,11 @@ type Phase = 'choisir' | 'melanger' | 'recettes';
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const soft = Easing.inOut(Easing.cubic);
 
+/** Les aliments blancs délaveraient le bouillon : ils ne comptent pas dans sa couleur. */
+const PALE: FoodId[] = ['riz', 'ail', 'tofu', 'chou-fleur', 'coco', 'farine'];
 /** Couleur moyenne des aliments choisis, tirée vers le doré. */
-const blendOf = (foods: FoodId[]) => {
+const blendOf = (all: FoodId[]) => {
+  const foods = all.filter((id) => !PALE.includes(id));
   const mean = foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.butter as string);
   return foods.length > 1 ? (interpolateColor(0.55, [0, 1], [mean, SAUCE]) as string) : mean;
 };
