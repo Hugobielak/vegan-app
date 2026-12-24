@@ -18,8 +18,10 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Le mélangeur (`/melange`)
 
 - Les aliments de `Food3D.tsx` existent en deux images, endormi et réveillé. Pour en changer un, remplacer `assets/images/aliments/nom.webp` et `nom-dodo.webp` (carré, fond transparent). Leur `tint`, qui colore la soupe, est la seule couleur écrite hors du thème avec celles de `Brocco.tsx`.
-- Tout le déroulé du mélange est dans `components/melange/stage.ts`. Une seule horloge fait bouger la ronde, la marmite et la vapeur ; elle s'arrête quand l'écran est caché.
-- Scripts : `aliment.py`, `marmite.py`, `studio.py melange`, puis `post_aliments.py` et `post_marmite.py`.
+- Un nouvel aliment : le modéliser dans `scripts/3d/aliment.py`, lancer `post_aliments.py`, l'ajouter à `LIST` et à un rayon de `FAMILIES` dans `Food3D.tsx`. Il doit mener à au moins trois recettes du catalogue.
+- La marmite ne bouge jamais. Le décor, le bord avant, le liquide et la cuillère sortent de la même caméra (`bol.py`, puis `post_bol.py`) et se superposent au pixel près ; leurs places sont dans `components/melange/stage.ts`.
+- Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D en images fondues l'une dans l'autre. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
+- Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. Les dés viennent de `de.py`.
 
 ## Brocco animé
 

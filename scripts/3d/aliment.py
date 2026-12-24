@@ -2,7 +2,7 @@ from kit import *
 from bpy_extras.object_utils import world_to_camera_view
 # usage: aliment.py nom taille samples → deux images : les yeux fermés (étagère) et ouverts (réveillé)
 name,W,S=sys.argv[1],int(sys.argv[2]),int(sys.argv[3])
-s=reset(W,W,S); s.render.threads_mode='FIXED'; s.render.threads=int(sys.argv[4]) if len(sys.argv)>4 else 1; world('#FFF6EA',.8)
+s=reset(W,W,S); s.render.threads_mode='FIXED'; s.render.threads=int(sys.argv[4]) if len(sys.argv)>4 else 1; world('#FFFAF2',.55); s.view_settings.view_transform='Khronos PBR Neutral'; s.view_settings.look='None'; s.cycles.max_bounces=8
 pi=math.pi
 def outline(f,n=72): return [f(2*pi*i/n) for i in range(n)]
 def plate(pts,d,m,parent=None,y=0,bevel=.1):
@@ -121,6 +121,155 @@ if name=='concombre':
     F(-.02,.1,.24,1)
 if name=='pomme':
     lathe([(0,-.72),(.2,-.86),(.55,-.88),(.95,-.4),(1.08,.12),(.92,.6),(.5,.78),(.18,.6),(0,.46)],mat('#A9CF58',.25,.01,20,.2,coat=.7,col2='#C2D765',mix=1.3),e,fn=lambda a,z:1+.03*math.cos(a*5)*(1 if z<0 else .4)); tube([(0,0,.5),(.03,0,.85),(.14,0,1.12)],.06,mat('#7A5334',.7,.1),e); leaf(G(),e,(.06,0,.88),(.5,.0,-1.2),.8,.24,.2); F(0,-.08,.36,1.15)
+def grains(cols,n,r,sc,base=.0,R=.95,h=.72,tilt=.8,k=.45):
+    """Dôme de petites graines posé dans un bol."""
+    ms=[mat(c,.5,0,sss=.3) for c in cols]; ball((0,0,base),R*.98,ms[0],e,scale=(1,1,h*.98),sub=4)
+    for i in range(n):
+        z=random.random()**.85; a=random.random()*2*pi; q=math.sqrt(1-z*z); o=ball((R*q*math.cos(a),R*q*math.sin(a),base+R*h*z),r,ms[i%len(ms)],e,scale=sc,sub=2); o.rotation_euler=(random.random()*tilt,random.random()*tilt,random.random()*6)
+if name=='poireau':
+    e.rotation_euler=(0,.3,0); lathe([(0,-1.4),(.34,-1.4),(.44,-1.28),(.4,-1.0),(.39,.1),(.42,.45),(0,.5)],mat('#FBFAEC',.4,.05,12,.35,coat=.3,col2='#EDF3D2',mix=1.6),e,fn=lambda a,z:1+.012*math.cos(a*10))
+    lathe([(.36,-.02),(.405,.0),(.43,.3),(.5,.62),(.4,.7),(0,.6)],mat('#B9DB83',.42,.06,14,.3,coat=.2),e); g=mat('#5FA64C',.45,.1,14,.25,coat=.2,col2='#4C9341',mix=3); g2=mat('#8CC765',.45,.1,14,.3,coat=.2)
+    for i,(x,ry,l_) in enumerate(((-.2,-.55,1.25),(.2,.55,1.25),(-.08,-.2,1.45),(.1,.22,1.4),(0,0,1.15))): leaf(g2 if i==4 else g,e,(x,-.12*(i==4)+.05*i*(i<4),.32),(1.42,ry,0),l_,.3,-.12)
+    for i in range(9): a=i*2.4; tube([(.2*math.cos(a),.2*math.sin(a),-1.38),(.3*math.cos(a),.3*math.sin(a),-1.56)],.025,mat('#E8DDBB',.7,0),e)
+    F(0,-.5,.2,.95)
+if name=='betterave':
+    m=mat('#A42B5E',.35,.08,12,.15,coat=.45,col2='#8C2350',mix=2); lathe([(0,-1.5),(.03,-1.48),(.08,-1.2),(.3,-.92),(.82,-.58),(1.02,-.08),(.88,.36),(.42,.6),(0,.62)],m,e,fn=lambda a,z:1+.012*math.cos(a*9)); st=mat('#D14B7E',.35,0,coat=.3); g=G()
+    for i,(x,h_) in enumerate(((-.42,1.15),(.42,1.15),(0,1.3),(-.18,1.0),(.2,1.0))): tube([(x*.3,.1,.5),(x*.6,.1,.85),(x,.1,h_)],.075,st,e,[1.2,1,.8]); leaf(g,e,(x*.75,.05+.04*i,h_-.28),(1.35,x*1.3,0),.85,.3,-.15)
+    F(0,-.12,.34,1.15)
+if name=='haricots-verts':
+    ms=[mat('#6DB04A',.32,.04,16,.25,coat=.45),mat('#5A9E3E',.32,.04,16,.25,coat=.45),mat('#83C25C',.32,.04,16,.3,coat=.45)]
+    for i in range(13):
+        a=i*2.4; r=.56*math.sqrt((i+.5)/13); x,y=r*math.cos(a),r*math.sin(a)*.7; h=1.15+.18*math.sin(i*5.1); f=1.55
+        tube([(x*f,y*f,-h-.12),(x*1.35,y*1.35,-h+.2),(x,y,-.1),(x*1.35,y*1.35,h-.2),(x*f+.05*math.sin(i),y*f,h+.16)],.155,ms[i%3],e,[.2,.9,1,.9,.15],res=8)
+    lathe([(.66,-.44),(.74,-.42),(.76,0),(.74,.42),(.66,.44)],mat('#FBE9CC',.6,.05,30,.2),e,fn=lambda a,z:1-.12*abs(math.sin(a))); F(0,.05,.26,1.05)
+if name=='radis':
+    p_=mat('#EC4C7F',.25,.02,14,.2,coat=.7,col2='#E23D73',mix=1.6); lathe([(0,.62),(.4,.58),(.8,.3),(.92,-.08),(.86,-.34),(.78,-.44),(.5,-.46)],p_,e); lathe([(0,-.3),(.7,-.36),(.79,-.45),(.58,-.72),(.28,-.92),(.1,-1.12),(.04,-1.4),(.0,-1.52)],mat('#FFF4F2',.35,.02,14,.35,coat=.4),e); g=G()
+    for i,(x,l_) in enumerate(((-.5,1.0),(.5,1.0),(0,1.1),(-.2,.8),(.24,.8))): tube([(x*.1,.0,.55),(x*.5,.05,.85)],.06,mat('#B5D97F',.4,0),e); leaf(g,e,(x*.35,.03*i,.68),(1.38,x*1.25,0),l_,.27,-.15)
+    F(0,-.07,.3,.97)
+if name=='quinoa': bowl('#7CC4B4',e); grains(['#F6E5BE','#EFD6A0','#C4664E'],520,.066,(1,1,.75)); F(0,-.45,.28,1)
+if name=='avoine':
+    bowl('#F2B84E',e); grains(['#F0DDB5','#E6CB97','#F7E9CB'],210,.15,(1,.78,.22),tilt=1.0); F(0,-.45,.28,1)
+if name=='semoule':
+    lathe([(0,-.92),(.85,-.92),(.95,-.82),(1.05,-.4),(1.24,-.16),(1.28,-.06),(1.2,-.03),(1.0,-.2),(0,-.2)],mat('#C96F4A',.4,.06,20,.1,coat=.5,col2='#BD6241'),e); lathe([(1.0,-.44),(1.075,-.42),(1.12,-.33),(1.05,-.3)],mat('#FCE3BE',.4,0,coat=.4),e)
+    m=mat('#F7D888',.75,.0,20,.3); q=lathe([(0,.92),(.2,.86),(.5,.5),(.85,.06),(1.05,-.14),(.9,-.2)],m,e)
+    for i in range(620):
+        t=random.random()**.6; a=random.random()*2*pi; r=1.03*t; z=.9-1.02*t; ball((r*math.cos(a),r*math.sin(a),z),.042,m,e,sub=1)
+    for i,(a,t) in enumerate(((-1.2,.45),(-2.2,.6),(-.5,.75),(-1.75,.22),(-2.9,.7))): ball((1.05*t*math.cos(a),1.05*t*math.sin(a),.98-1.02*t),.12,mat('#E58C4F' if i%2 else '#8DBB52',.4,0,sss=.3,coat=.3),e,sub=3)
+    leaf(G(),e,(0,-.05,.86),(.7,0,.5),.42,.17,.2); F(0,-.62,.27,.95)
+if name=='pain':
+    def tr(k): return outline(lambda t:((lambda c,s_:(k*(1.0*math.copysign(abs(c)**.5,c)*(1.08 if s_>.25 else .93)),k*(.95*math.copysign(abs(s_)**.62,s_)+.12*(s_>0)*(1-abs(c)))))(math.cos(t),math.sin(t))),96)
+    e.rotation_euler=(0,-.08,.2); plate(tr(1.1),.5,mat('#C98242',.55,.12,24,.12,coat=.15,col2='#BC7336',mix=3),e,.05,.14); plate(tr(.98),.3,mat('#FBE6BE',.75,.35,12,.35,col2='#F6DBAA',mix=5),e,-.1,.07)
+    for i in range(16): ball((.72*math.sin(i*2.4),-.25,.7*math.cos(i*3.7)),.035,mat('#EACB97',.8,0),e,scale=(1.5,.3,1),sub=2)
+    F(0,-.02,.33,1.15)
+if name=='gingembre':
+    m=mat('#DDB27A',.6,.2,18,.2,coat=.1,col2='#D0A067',mix=3); c=mat('#F8E3A0',.5,.1,20,.35); e.rotation_euler=(0,.12,0)
+    ball((0,0,-.12),.86,m,e,scale=(1.15,.8,.92),lump=.08)
+    for x,z,r,sx,sz,ry in((-.98,.3,.44,.9,1.3,-.8),(-.35,.85,.4,.9,1.35,-.15),(.72,.66,.46,.9,1.4,.6),(1.08,-.42,.4,1.35,.95,.25),(-.88,-.62,.34,1.2,.95,-.4)): o=ball((x,.05,z),r,m,e,scale=(sx,.9,sz),lump=.08); o.rotation_euler=(0,ry,0)
+    lathe([(0,0),(.25,0),(.29,-.05),(.3,-.14)],c,e,loc=(1.02,-.0,1.14),rot=(.55,.6,0)); lathe([(0,0),(.2,0),(.24,-.05),(.25,-.12)],c,e,loc=(-1.4,-.05,.72),rot=(.6,-.8,0))
+    for z,x0_,x1_ in((.42,-.5,.45),(-.66,-.5,.5)): tube([(x0_+(x1_-x0_)*t,-.66*math.sqrt(max(.05,1-(z/.95)**2))-.03-.05*math.sin(pi*t),z+.05*math.sin(pi*t)) for t in(0,.25,.5,.75,1)],.016,mat('#B98A52',.7,0),e,[.2,1,1,1,.2])
+    F(0,-.08,.32,1.1)
+if name=='orange':
+    ball((0,0,-.08),1.02,mat('#F89A35',.36,.45,26,.25,coat=.45,col2='#F58F28',mix=1.5),e,scale=(1.03,1,.96)); lathe([(0,.98),(.1,.97),(.16,.9),(.1,.86),(0,.87)],G(),e,fn=lambda a,z:1+.3*math.cos(a*5)); tube([(0,0,.92),(.02,0,1.1)],.05,mat('#7A6A34',.7,.1),e)
+    leaf(G(),e,(.05,0,.98),(.45,0,-1.25),.92,.28,.2); leaf(G(),e,(-.05,0,.98),(.35,0,1.35),.62,.2,.2); F(0,-.08,.36,1.15)
+if name=='myrtille':
+    m=mat('#4C62B5',.5,.12,8,.15,coat=.15,col2='#5D76C6',mix=2.2); k=mat('#33438A',.6,0)
+    def baie(x,y,z,r,rot):
+        q=empty((x,y,z),rot,r); q.parent=e; ball((0,0,0),1,m,q,scale=(1.04,1.04,.95)); lathe([(0,.86),(.2,.88),(.26,.93)],k,q)
+        lathe([(.24,.88),(.34,1.02),(.4,1.06),(.36,.96),(.3,.86)],m,q,fn=lambda a,z:1+.16*math.cos(a*5)*(z>.95))
+    baie(0,-.1,.0,.98,(.16,.1,0)); baie(-1.02,.1,-.55,.44,(.5,-.4,0)); baie(1.02,-.1,-.6,.4,(.6,.4,0)); leaf(G(),e,(.5,.25,.72),(.75,0,-.9),.85,.26,.2); F(0,.0,.33,1.15)
+if name=='mangue':
+    e.rotation_euler=(0,.5,0); lathe([(0,-1.12),(.4,-1.06),(.82,-.68),(.98,-.1),(.88,.42),(.55,.86),(.2,1.04),(0,1.06)],mat('#F9B13C',.28,.03,16,.25,coat=.6,col2='#EF6B4B',mix=.85),e,fn=lambda a,z:1+.07*math.cos(a+.3)); tube([(0,0,1.0),(.02,0,1.2)],.07,mat('#7A6A34',.7,.1),e); leaf(G(),e,(.0,0,1.08),(.4,0,1.1),1.0,.24,.2); F(-.05,-.1,.32,1.1)
+if name=='poire':
+    lathe([(0,-1.08),(.35,-1.1),(.82,-.82),(.96,-.4),(.8,.05),(.52,.42),(.42,.75),(.28,.98),(0,1.02)],mat('#D3D65A',.32,.05,30,.25,coat=.45,col2='#E3CF55',mix=1.4),e); tube([(0,0,.95),(.03,0,1.2),(.14,0,1.4)],.06,mat('#7A5334',.7,.1),e); leaf(G(),e,(.06,0,1.12),(.5,0,-1.2),.75,.23,.2); F(0,-.42,.31,1.1)
+if name=='kiwi':
+    b=mat('#8D6B42',.9,.7,40,.08,col2='#7C5B36'); circ=lambda k:outline(lambda t:(k*1.02*math.cos(t),k*math.sin(t)))
+    plate(circ(1.07),.75,b,e,.3,.3); plate(circ(1.0),.16,mat('#A7D259',.3,.03,14,.4,coat=.5,col2='#96C748',mix=3),e,-.12,.05); ball((0,-.18,.0),.4,mat('#F3F6CF',.35,0,sss=.4,coat=.3),e,scale=(1.05,.2,.92))
+    for i in range(22): a=i*2*pi/22; r=.52+.05*(i%2); ball((r*1.04*math.cos(a),-.2,r*math.sin(a)),.05,mat('#2C2A26',.25,0,coat=.6),e,scale=(1.7,.35,.75),sub=2).rotation_euler=(0,-a,0)
+    F(0,.06,.24,.95)
+if name=='ananas':
+    e.scale=(.88,)*3; lathe([(0,-1.5),(.4,-1.46),(.72,-1.15),(.82,-.5),(.74,.15),(.45,.5),(0,.55)],mat('#E39A34',.5,.05),e); m=mat('#F8BE45',.38,.05,20,.25,coat=.35,col2='#F3AE38',mix=2); pr=[(-1.46,.4),(-1.15,.72),(-.5,.82),(.15,.74),(.5,.45)]
+    for j in range(10):
+        z=-1.28+j*.185
+        for (za,ra),(zb,rb) in zip(pr,pr[1:]):
+            if za<=z<=zb: q=ra+(rb-ra)*(z-za)/(zb-za)
+        for i in range(12): a=i*2*pi/12+(j%2)*pi/12; ball((q*math.cos(a),q*math.sin(a),z),.2*(q/.82)**.6,m,e,scale=(1,1,.86),sub=3)
+    g=mat('#5FA64C',.45,.1,14,.2,col2='#4C9341')
+    for i in range(16): a=i*2.4; k=i/16; leaf(g,e,(.12*math.cos(a),.12*math.sin(a),.42+.2*k),(.85+.6*k,0,a-pi/2),1.0+.15*k,.16,.3)
+    F(0,-.5,.27,1.05)
+if name=='olives':
+    v=mat('#9DB447',.25,.04,14,.2,coat=.7,col2='#8BA43B',mix=1.6); n_=mat('#4D3A57',.2,.03,14,.1,coat=.9)
+    ball((-.1,-.1,-.08),.98,v,e,scale=(1.0,.92,1.08)).rotation_euler=(0,.25,0); lathe([(0,0),(.17,.0),(.25,.03),(.28,-.02),(.3,-.1)],mat('#7F9634',.4,0),e,loc=(.16,-.3,.88),rot=(.35,.2,0)); ball((.16,-.33,.92),.17,mat('#E8503C',.25,0,sss=.2,coat=.6),e,scale=(1,1,.6))
+    ball((.98,-.2,-.62),.46,n_,e,scale=(1,.95,1.12)).rotation_euler=(0,.6,0); leaf(G(),e,(-.5,.2,.62),(.6,0,.85),.95,.18,.2); leaf(G(),e,(-.55,.2,.5),(.3,0,1.6),.75,.16,.2); F(-.1,-.1,.33,1.12)
+if name=='graines':
+    lathe([(0,-1.02),(.7,-1.02),(.88,-.9),(.92,-.6),(.92,.2),(.84,.38),(.8,.42),(.88,.46),(.9,.56),(.84,.6),(.76,.5),(0,.4)],mat('#F3A9A0',.25,0,20,.15,coat=.8),e); grains(['#F4DDA6','#5B4A3C','#8DB85F','#E7C27E'],330,.085,(1.35,.75,.5),base=.42,R=.76,h=.55); F(0,-.3,.29,1.08)
+if name=='lait-vegetal':
+    lathe([(0,-1.3),(.5,-1.3),(.62,-1.2),(.64,-.9),(.64,.1),(.56,.42),(.34,.72),(.29,.95),(.32,1.02),(0,1.02)],mat('#FFFCF3',.18,0,20,.3,coat=.9),e); lathe([(0,1.36),(.3,1.35),(.37,1.29),(.38,1.03),(.33,.98),(0,.98)],mat('#6DB552',.35,.02,coat=.5),e,fn=lambda a,z:1+.02*math.cos(a*18))
+    lathe([(.63,-1.08),(.665,-1.05),(.665,-.8),(.63,-.77)],mat('#A9D68C',.5,0),e)
+    F(0,-.28,.26,1.08)
+if name=='herbes':
+    lathe([(0,-1.1),(.5,-1.1),(.56,-1.05),(.7,-.3),(.8,-.28),(.83,-.05),(.76,-.02),(.7,-.12),(0,-.14)],mat('#E08A62',.7,.08,40,.1),e); g=mat('#5FAE4A',.5,.15,24,.3,col2='#4A9640')
+    for i in range(34):
+        a=i*2.4; r=.85*math.sqrt(i/34); z=.25+.75*(1-r*r); tube([(r*.3*math.cos(a),r*.3*math.sin(a),-.15),(r*.8*math.cos(a),r*.8*math.sin(a),z*.6),(r*math.cos(a),r*math.sin(a),z)],.03,g,e,res=3)
+        for k in(-1,0,1): leaf(g,e,(r*math.cos(a),r*math.sin(a),z),(.75-.5*r,0,a-pi/2+k*1.1),.42,.19,.2)
+    F(0,-.62,.26,1.05)
+if name=='salade':
+    g=mat('#8CCB55',.5,.25,12,.3,coat=.15,col2='#6DB545',mix=3); l=mat('#C3E58E',.5,.2,12,.35); ball((0,0,-.05),.86,l,e,lump=.05)
+    for n_,r,k,ln in((7,.62,.95,1.5),(8,.78,.6,1.35),(9,.9,.25,1.15)):
+        for i in range(n_):
+            a=i*2*pi/n_+n_; o=leaf(g if n_>7 else l,e,(r*math.cos(a)*.75,r*math.sin(a)*.75,-.8),(1.25+.12*k-(.28 if n_==9 else 0),0,a-pi/2),ln,.62,-.12)
+    ball((0,-.62,-.32),.55,l,e,scale=(1.15,.7,1)); F(0,-.35,.26,1.05)
+if name=='fruits-rouges':
+    lathe([(0,-1.15),(.18,-1.1),(.55,-.65),(.88,-.05),(.95,.38),(.75,.68),(.35,.74),(0,.7)],mat('#EE3F4A',.24,.02,20,.3,coat=.8),e)
+    for i in range(46):
+        z=-.85+1.35*(i+.5)/46; a=i*2.4; r=[(-1.15,0),(-1.1,.18),(-.65,.55),(-.05,.88),(.38,.95),(.68,.75)]
+        for (z0_,r0_),(z1_,r1_) in zip(r,r[1:]):
+            if z0_<=z<=z1_: q=r0_+(r1_-r0_)*(z-z0_)/(z1_-z0_)
+        ball((q*math.cos(a)*.985,q*math.sin(a)*.985,z),.045,mat('#FFD98A',.4,0),e,scale=(.7,.7,1.2),sub=2)
+    for i in range(7): leaf(G(),e,(0,0,.7),(.05+.1*(i%2),0,i*2*pi/7),.72,.17,.3)
+    tube([(0,0,.68),(.02,0,.95),(.12,0,1.12)],.06,G(),e); F(0,.05,.32,1.12)
+if name=='haricots':
+    m=mat('#B5433F',.2,.02,14,.12,coat=.9,col2='#A13634',mix=2)
+    def bean(x,y,z,k,rot):
+        q=empty((x,y,z),rot,k); q.parent=e; tube([(-.95,0,-.28),(-.75,0,.12),(-.3,0,.3),(.3,0,.3),(.75,0,.12),(.95,0,-.28)],.52,m,q,[.72,1,1.05,1.05,1,.72],res=12); ball((-.93,0,-.24),.385,m,q); ball((.93,0,-.24),.385,m,q)
+    bean(0,-.35,.05,1.0,(0,-.12,0)); bean(-1.0,-.45,-.72,.38,(0,.35,.2)); bean(.98,-.4,-.7,.46,(0,-.3,-.2)); F(.0,.3,.3,1.1)
+if name=='pomme-de-terre':
+    e.rotation_euler=(0,.35,0); ball((0,0,0),1.0,mat('#D9AE70',.7,.22,22,.15,col2='#CC9C5C',mix=3),e,scale=(.98,.85,1.22),lump=.09,freq=1.4)
+    for x,z in((-.55,.6),(.5,.75),(.62,-.5),(-.3,-.85)): ball((x,-.62*(1-.3*abs(z)),z),.06,mat('#A97C46',.8,0),e,scale=(1.5,.5,.8),sub=2)
+    F(0,.05,.32,1.15)
+if name=='petits-pois':
+    e.rotation_euler=(0,-.32,0); d=mat('#6DB84A',.32,.03,20,.25,coat=.5,col2='#5CA840'); p_=mat('#A6DB5E',.25,.02,20,.3,coat=.6)
+    o=plate(outline(lambda t:(1.75*math.cos(t),-.1+.68*math.sin(t)*(1 if math.sin(t)<0 else .8)*(1-.25*abs(math.cos(t))**3))),.55,d,e,.3,.25); plate(outline(lambda t:(1.52*math.cos(t),-.06+.5*math.sin(t)*(1-.3*abs(math.cos(t))**3))),.2,mat('#4F9738',.5,0,sss=.2),e,.0,.08)
+    for x,r in((-1.05,.34),(1.05,.34),(-.58,.43),(.58,.43),(0,.58)): ball((x,-.2-.12*r,0),r,p_,e)
+    tube([(1.7,.3,-.05),(1.95,.3,.05),(2.1,.3,.25)],.07,G(),e); F(0,.02,.2,.88)
+if name=='mais':
+    y=mat('#FBCB3C',.3,.02,20,.35,coat=.45); lathe([(0,-1.2),(.35,-1.15),(.6,-.8),(.68,-.2),(.62,.5),(.42,1.05),(.18,1.3),(0,1.34)],mat('#F2B828',.5,0),e)
+    for j in range(17):
+        z=-.95+j*.135; pr=[(-1.15,.35),(-.8,.6),(-.2,.68),(.5,.62),(1.05,.42),(1.3,.18)]
+        for (za,ra),(zb,rb) in zip(pr,pr[1:]):
+            if za<=z<=zb: q=ra+(rb-ra)*(z-za)/(zb-za)
+        for i in range(16): a=i*2*pi/16+(j%2)*pi/16; ball((q*math.cos(a),q*math.sin(a),z),.115*(q/.68)**.5,y,e,scale=(1,1,.8),sub=2)
+    g=mat('#8CC653',.5,.15,16,.3,col2='#6FB043')
+    for x,rz,l_ in((-.42,.42,1.9),(.42,-.42,1.9),(-.2,.9,1.35),(.2,-.9,1.35)): leaf(g,e,(x,-.05 if l_<1.5 else .1,-1.28),(1.42,rz,0),l_,.46,-.1)
+    F(0,.2,.25,1.05)
+if name=='piment':
+    e.rotation_euler=(0,.3,0); tube([(0,0,.75),(-.02,0,.3),(.0,0,-.2),(.14,0,-.7),(.42,0,-1.1),(.78,0,-1.3)],.5,mat('#E5332F',.16,0,20,.2,coat=1),e,[.95,1.1,1.0,.76,.42,.08],res=14); ball((0,0,.74),.48,mat('#E5332F',.16,0,20,.2,coat=1),e,scale=(1,1,.5))
+    lathe([(0,1.08),(.2,1.05),(.46,.86),(.5,.74),(.4,.76),(0,.85)],G(),e,fn=lambda a,z:1+.1*math.cos(a*5)*max(0,1-(z-.7)*2.5)); tube([(0,0,1.0),(.03,0,1.3),(.2,0,1.55)],.095,G(),e); F(-.02,.18,.24,1.05)
+if name=='farine':
+    w=mat('#FFF9EE',.75,.12,26,.15); box((0,0,-.25),(1.6,1.0,1.75),w,e,.14); box((0,0,.72),(1.5,.55,.42),w,e,.12); box((0,-.02,.98),(1.56,.4,.2),mat('#F0D9A8',.6,.05),e,.06); box((0,-.02,-.86),(1.63,1.03,.36),mat('#F2B45C',.5,.03),e,.08)
+    k=mat('#D99A3D',.5,0)
+    for sx in(-1,1):
+        for i in range(4): ball((sx*(.1+.02*i),-.53,-.96+.07*i),.05,k,e,scale=(.8,.4,1.3),sub=2)
+    F(0,-.12,.3,1.1)
+if name=='noix':
+    lathe([(0,-.95),(.4,-.92),(.82,-.55),(.95,-.05),(.82,.45),(.45,.85),(.12,1.02),(0,1.12)],mat('#B9753F',.3,.05,10,.12,coat=.5,col2='#A5622F',mix=2.5),e,fn=lambda a,z:1+.012*math.cos(a*14)); lathe([(0,-1.0),(.42,-.97),(.86,-.56),(.94,-.3),(.9,-.28),(.5,-.7),(0,-.8)],mat('#DDB583',.75,.3,30),e); F(0,.05,.32,1.1)
+if name=='courgette':
+    e.rotation_euler=(0,.42,0); lathe([(0,-1.5),(.32,-1.46),(.52,-1.15),(.54,-.4),(.47,.5),(.38,1.05),(.3,1.25),(0,1.28)],mat('#5B9E45',.3,.03,14,.2,coat=.45,col2='#8CC467',mix=7),e,fn=lambda a,z:1+.03*math.cos(a*6)); lathe([(0,1.2),(.27,1.2),(.2,1.42),(.24,1.68),(0,1.7)],mat('#A9BF6E',.6,.1),e,fn=lambda a,z:1+.08*math.cos(a*6)); F(-.12,-.3,.23,1)
+if name=='chou-rouge':
+    m=mat('#8D4A9E',.35,.06,10,.18,coat=.4,col2='#7A3B8F',mix=2); v=mat('#D9B4DF',.5,0); ball((0,0,0),1.0,m,e,scale=(1.05,1,.95))
+    for sx in(-1,1):
+        for q in(.55,1.0,1.4): tube([(1.06*math.sin(sx*q*t)*math.sin(.35+t*2.0),-1.01*math.cos(sx*q*t)*math.sin(.35+t*2.0),.96*math.cos(.35+t*2.0)) for t in[i/9 for i in range(10)]],.022,v,e,[1.6,1.4,1.2,1,.9,.8,.6,.5,.4,.2])
+    for i,(a,l_) in enumerate(((-2.5,1.5),(-.6,1.5),(.6,1.4),(2.4,1.4))): leaf(m,e,(.55*math.cos(a),.35+.3*math.sin(a),-.85),(1.2,-math.cos(a)*.8,0),l_,.7,-.2)
+    F(0,-.12,.32,1.12)
 # cadrage automatique
 bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); P=[]
 for o in list(s.objects):
@@ -156,6 +305,6 @@ def render_face(awake):
     render(f'/tmp/b3d/out/a-{name}{"" if awake else "-dodo"}.png')
     for o in set(s.objects)-before: bpy.data.objects.remove(o)
 el,az=math.radians(46),math.radians(-48); d=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))
-o=sun((0,0,0),3.3,'#FFF0D6',9); o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
-area((-5,-7,6),(0,0,0),5,380,'#FFFFFF'); area((5,-2,3),(0,0,0),3,130,'#FFE6C9'); area((2,6,4),(0,0,.2),3,240,'#FFFFFF')
+o=sun((0,0,0),3.1,'#FFF0DC',7); o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
+area((-5,-7,6),(0,0,0),4,250,'#FFFFFF'); area((5,-2,3),(0,0,0),3,130,'#FFE6C9'); area((2,6,4),(0,0,.2),3,330,'#FFFFFF')
 render_face(True); render_face(False)

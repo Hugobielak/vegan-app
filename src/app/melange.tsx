@@ -1,51 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { RotateCcw, X } from 'lucide-react-native';
 import Animated, {
-  Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutDown, interpolateColor, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming,
+  Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown, interpolateColor, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, IconButton } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { Confetti } from '@/components/Confetti';
-import { FOODS, type FoodId } from '@/components/Food3D';
-import { Flyer, type Flight, type Layer, type Point } from '@/components/melange/Flyer';
-import { Pot } from '@/components/melange/Pot';
+import { FOODS, SAUCE, type FoodId } from '@/components/Food3D';
+import { Bowl, Chunks } from '@/components/melange/Bowl';
+import { Floater, Flyer, FLIGHT_MS, Splash, tintOf, type Flight, type Point } from '@/components/melange/Flyer';
+import { DECOR } from '@/components/melange/layers';
 import { Results } from '@/components/melange/Results';
 import { Shelf } from '@/components/melange/Shelf';
-import { diveAt, MAX_FOODS, MIX, POT, ZOOM, type Clock, type Stage } from '@/components/melange/stage';
+import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, type Clock } from '@/components/melange/stage';
 import { MotionContext } from '@/components/motion';
-import { Scene, useSceneSize } from '@/components/Scene';
 import { haptics } from '@/lib/haptics';
 import { mixRecipes, possibilities, type Mix } from '@/lib/melange';
 import { useCarnet, usePantry } from '@/lib/recipes';
-import { colors, springs } from '@/theme/theme';
+import { useTilt } from '@/lib/tilt';
+import { colors } from '@/theme/theme';
 
 type Phase = 'choisir' | 'melanger' | 'recettes';
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const soft = Easing.inOut(Easing.cubic);
 
-/** Couleur moyenne des aliments choisis, pour la soupe. */
-const blend = (foods: FoodId[]) => foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.butter as string);
+/** Les aliments blancs délaveraient le bouillon : ils ne comptent pas dans sa couleur. */
+const PALE: FoodId[] = ['riz', 'ail', 'tofu', 'chou-fleur', 'coco', 'farine', 'lait-vegetal'];
+/** Couleur moyenne des aliments choisis, tirée vers le doré. */
+const blendOf = (all: FoodId[]) => {
+  const foods = all.filter((id) => !PALE.includes(id));
+  const mean = foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.butter as string);
+  return foods.length > 1 ? (interpolateColor(0.55, [0, 1], [mean, SAUCE]) as string) : mean;
+};
 
-/** « Tomate, oignon et citron » */
-const sentence = (foods: FoodId[]) => foods.map((id, i) => (i ? FOODS[id].label.toLowerCase() : FOODS[id].label)).join(', ').replace(/, ([^,]*)$/, ' et $1');
-
-/** On réveille ce qu'on a au frigo, tout se met à tourner, on mélange, et les recettes sortent de la marmite. */
+/** On réveille ce qu'on a au frigo, chaque aliment plonge dans la marmite, on mélange, et la recette sort du tourbillon. */
 export default function Melange() {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const still = useReducedMotion();
-  const { height } = useWindowDimensions();
-  const scene = useSceneSize();
+  const { width, height } = useWindowDimensions();
   const carnet = useCarnet();
   const pantry = usePantry();
 
   const [flights, setFlights] = useState<Flight[]>([]);
   const [phase, setPhase] = useState<Phase>('choisir');
   const [mixes, setMixes] = useState<Mix[]>([]);
-  /** Le couvercle est retombé : plus rien ne bouge, l'horloge s'arrête. */
+  /** La recette est posée : l'horloge s'arrête. */
   const [resting, setResting] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -53,77 +57,76 @@ export default function Melange() {
   const chosen = flights.filter((f) => !f.leaving).map((f) => f.id);
   const { count, friends } = possibilities(carnet, chosen);
   const full = chosen.length >= MAX_FOODS;
+  const n = chosen.length;
 
-  // --- Scène : tout part du dessus du socle, dans le décor ---
-  const base = scene.at(0.5, 0.785);
-  const potSize = Math.min(280, scene.width * 0.72);
-  const potTop = base.y - potSize * POT.base;
-  const mouth = potTop + potSize * POT.broth;
-  const brocco = potSize * 0.53;
-  const broccoTop = potTop + potSize * POT.rim + 6 - brocco * 1.2 * 0.72;
-  const stage: Stage = { cx: base.x, cy: mouth - potSize * 0.17, rx: scene.width * 0.36, ry: potSize * 0.17, mouth, pot: potSize, potLeft: base.x - potSize / 2, potTop };
+  const stage = makeStage(width, height, insets.top);
+  const brocco = stage.width * 0.35;
+  const broccoTop = stage.back + 7 - brocco * 1.2 * 0.7;
 
   // --- Horloge commune, sur le fil d'interface ---
-  const scroll = useSharedValue(0);
-  const phaseAngle = useSharedValue(0);
+  const angle = useSharedValue(0);
+  const drift = useSharedValue(0);
   const time = useSharedValue(0);
   const mix = useSharedValue(-1);
-  const energy = useSharedValue(0);
-  const beat = useSharedValue(0);
+  const whirl = useSharedValue(0);
+  const push = useSharedValue(0);
   const rev = useSharedValue(0);
-  const bump = useSharedValue(0);
-  const leave = useSharedValue(0);
   const closeUp = useSharedValue(0);
-  const wave = { t: useSharedValue(0), at: useSharedValue(0), force: useSharedValue(0) };
-  const clock: Clock = { phase: phaseAngle, time, mix, energy, beat };
+  const leave = useSharedValue(0);
+  const dip = useSharedValue(0);
+  const tilt = useTilt();
+  const clock: Clock = { phase: angle, time, mix, whirl };
   const clockwork = useFrameCallback((frame) => {
     const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
     time.set(time.get() + dt);
-    if (mix.get() >= 0) mix.set(mix.get() + dt);
-    const rush = mix.get() >= 0 ? 2 + Math.min(1, mix.get() / MIX.swirl) * 9 : 0;
-    phaseAngle.set(phaseAngle.get() + dt * (0.55 + energy.get() * 1.5 + rev.get() * 6 + rush));
+    let speed = 0.32 + push.get() * 0.9 + rev.get() * 2.4;
+    if (mix.get() >= 0) {
+      const m = mix.get() + dt;
+      mix.set(m);
+      const power = ramp(m, 0.1, 1.1) * (1 - ramp(m, MIX.calm, MIX.end) * 0.85);
+      whirl.set(ramp(m, 0.35, 1.25) * (1 - ramp(m, MIX.birth, MIX.end)));
+      speed += power * 5.2;
+    }
+    angle.set(angle.get() + dt * speed);
+    // Les aliments suivent le courant, un peu en retard sur lui.
+    drift.set(drift.get() + dt * (mix.get() >= 0 ? speed * 0.8 : speed * 0.4));
   }, false);
   const running = focused && !resting && !still;
   useEffect(() => {
     clockwork.setActive(running);
   }, [clockwork, running]);
-  useEffect(() => {
-    energy.set(withSpring(chosen.length / MAX_FOODS, springs.soft));
-  }, [chosen.length, energy]);
 
-  const camera = useAnimatedStyle(() => ({ transformOrigin: 'top', transform: [{ scale: 1 + (ZOOM - 1) * closeUp.get() }] }));
-  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: scene.height * (ZOOM - 1) * closeUp.get() }] }));
-  const hop = useAnimatedStyle(() => ({ transform: [{ translateY: -beat.get() * 9 }, { scaleY: 1 + beat.get() * 0.03 }] }));
-  const exit = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ translateY: leave.get() * 60 }, { scale: 1 - leave.get() * 0.12 }] }));
+  const { zoom } = stage;
+  const room = stage.height;
+  const camera = useAnimatedStyle(() => ({ transformOrigin: 'top', transform: [{ scale: 1 + (zoom - 1) * closeUp.get() }] }));
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.get() * 4 }] }));
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: closeUp.get() * (height - stage.panel + 20) }] }));
+  const action = useAnimatedStyle(() => ({ opacity: 1 - closeUp.get(), transform: [{ translateY: closeUp.get() * 260 }] }));
+  // Brocco regarde dans la marmite à chaque plongeon, puis se baisse quand la recette sort.
+  const watch = useAnimatedStyle(() => ({ opacity: 1 - leave.get(), transform: [{ translateY: dip.get() * 5 + leave.get() * 70 }, { scaleY: 1 - dip.get() * 0.02 }] }));
 
-  function toggle(id: FoodId, from: Point, cell: number) {
+  const later = (ms: number, run: () => void) => timers.current.push(setTimeout(run, ms));
+
+  function toggle(id: FoodId, from: Point) {
     if (phase !== 'choisir') return;
     const flying = flights.find((f) => f.id === id);
     if (flying?.leaving) return;
     if (!flying && full) {
       haptics.warning();
-      bump.set(withSequence(withTiming(1, { duration: 80 }), withSpring(0, springs.pop)));
       return;
     }
-    if (flying) haptics.select();
-    else haptics.tap();
-    // Chaque toucher secoue tout le monde, et de plus en plus fort.
-    beat.set(withSequence(withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 7, stiffness: 150, mass: 0.7 })));
-    if (!still) {
-      wave.at.set(cell);
-      wave.force.set(0.55 + (chosen.length / MAX_FOODS) * 0.9);
-      wave.t.set(0);
-      wave.t.set(withTiming(1, { duration: 900, easing: Easing.linear }));
+    haptics.select();
+    if (!flying && !still) {
+      later(FLIGHT_MS, haptics.tap);
+      push.set(withDelay(FLIGHT_MS, withSequence(withTiming(1, { duration: 160 }), withTiming(0, { duration: 1400, easing: Easing.out(Easing.quad) }))));
+      dip.set(withDelay(FLIGHT_MS, withSequence(withTiming(1, { duration: 140 }), withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) }))));
     }
     setFlights(flying ? flights.map((f) => (f.id === id ? { ...f, from, leaving: true } : f)) : [...flights, { id, from, leaving: false }]);
   }
 
-  const later = (seconds: number, run: () => void) => timers.current.push(setTimeout(run, seconds * 1000));
-
   function launch() {
-    if (phase !== 'choisir' || !chosen.length) return;
-    const found = mixRecipes(carnet, chosen, pantry);
-    setMixes(found);
+    if (phase !== 'choisir' || !n) return;
+    setMixes(mixRecipes(carnet, chosen, pantry));
     if (still) {
       setPhase('recettes');
       leave.set(1);
@@ -133,113 +136,113 @@ export default function Melange() {
     setFlights(flights.filter((f) => !f.leaving));
     setPhase('melanger');
     mix.set(0);
-    closeUp.set(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
-    const hit = (force: number) => bump.set(withSequence(withTiming(force, { duration: 70 }), withSpring(0, springs.pop)));
-    chosen.forEach((_, i) => later(diveAt(i, chosen.length) + MIX.dive * 0.92, () => {
-      haptics.tap();
-      hit(0.7);
-    }));
-    later(MIX.clang, () => {
-      haptics.warning();
-      hit(1.5);
-    });
-    [0.25, 0.42, 0.56, 0.68, 0.78].forEach((s) => later(MIX.clang + s, haptics.tap));
-    later(MIX.pop, () => {
+    closeUp.set(withTiming(1, { duration: 1100, easing: soft }));
+    chosen.forEach((_, i) => later((sinkAt(i, n) + 0.3) * 1000, haptics.tap));
+    later(MIX.birth * 1000, () => {
       haptics.success();
-      hit(1.8);
       setPhase('recettes');
-      closeUp.set(withTiming(0, { duration: 700, easing: Easing.out(Easing.cubic) }));
-      leave.set(withDelay(220, withTiming(1, { duration: 420, easing: Easing.in(Easing.quad) })));
+      leave.set(withTiming(1, { duration: 480, easing: Easing.in(Easing.quad) }));
+      closeUp.set(withTiming(0, { duration: 900, easing: soft }));
     });
-    later(MIX.pop + 1.2, () => setResting(true));
+    later((MIX.end + 0.2) * 1000, () => setResting(true));
   }
 
   function restart() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     mix.set(-1);
+    whirl.set(0);
     rev.set(0);
-    setFlights([]);
-    setResting(false);
-    setMixes([]);
-    setPhase('choisir');
     closeUp.set(0);
-    leave.set(withSpring(0, springs.soft));
+    setFlights([]);
+    setMixes([]);
+    setResting(false);
+    setPhase('choisir');
+    leave.set(withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) }));
   }
 
   const land = (id: FoodId) => setFlights((all) => all.filter((f) => f.id !== id || !f.leaving));
-  const crew = (layer: Layer) => flights.map((f) => (
-    <Flyer key={f.id} {...f} index={Math.max(0, chosen.indexOf(f.id))} count={Math.max(1, chosen.length)} layer={layer} stage={stage} clock={clock} still={still} onGone={land} />
-  ));
+  const seatOf = (id: FoodId) => ({ index: Math.max(0, chosen.indexOf(id)), count: Math.max(1, n) });
+  const blend = blendOf(chosen);
 
-  const n = chosen.length;
   const [title, text] = phase === 'recettes'
     ? [mixes.length > 1 ? `${mixes.length} idées\npour toi` : 'Une idée\npour toi', '']
     : phase === 'melanger' ? ['Brocco\nmélange…', '']
       : !n ? ['Réveille\nton frigo', 'Touche ce que tu as.']
-        : count ? [`${count} recette${count > 1 ? 's' : ''}\navec ça`, full ? 'La marmite est pleine.' : count > 1 ? 'Les réveillés vont bien avec.' : 'Tu peux mélanger.']
-          : ['Mélange\ninédit', 'Brocco cherchera au plus proche.'];
-  const panelTop = scene.height - 34;
+        : count ? [`${count} recette${count > 1 ? 's' : ''}\navec ça`, full ? 'La marmite est pleine.' : count > 1 ? 'Les réveillés\nvont bien avec.' : 'Tu peux mélanger.']
+          : ['Mélange\ninédit', 'Brocco cherchera\nau plus proche.'];
   const dock = Math.max(insets.bottom, 14) + 8;
-  const live = phase !== 'recettes';
+  // Le centre du tourbillon à l'écran, caméra approchée : la recette en sort.
+  const heart = stage.cy * zoom;
 
   return (
     <MotionContext.Provider value={focused}>
       {focused ? <StatusBar style="dark" /> : null}
       <View style={{ flex: 1, backgroundColor: colors.bg, overflow: 'hidden' }}>
-        <Animated.View style={camera}><Scene name="melange" scroll={scroll} /></Animated.View>
-
-        {/* Le frigo */}
-        <Animated.View style={[{ position: 'absolute', top: panelTop, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden' }, panel]}>
-          {phase === 'choisir' ? (
-            <Animated.View entering={FadeInDown.duration(420)} exiting={FadeOutDown.duration(320)} style={{ flex: 1 }}>
-              <Shelf chosen={chosen} friends={friends} full={full} wave={wave} bottom={dock + (n ? 84 : 10)} onToggle={toggle} />
-            </Animated.View>
-          ) : null}
-          {phase === 'melanger' ? (
-            <Animated.View entering={FadeIn.delay(420).duration(380)} exiting={FadeOut.duration(120)} style={{ paddingHorizontal: 30, paddingTop: 34 }}>
-              <AppText variant="h2" numberOfLines={3} style={{ fontSize: 24, lineHeight: 31, letterSpacing: -0.6, textAlign: 'center' }}>{sentence(chosen)}</AppText>
-            </Animated.View>
-          ) : null}
-        </Animated.View>
-
-        {/* La scène, du fond vers l'avant */}
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height }, camera]}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height }, exit]}>
-            {crew('back')}
-            <Animated.View style={[{ position: 'absolute', left: base.x - brocco / 2, top: broccoTop, transformOrigin: 'bottom' }, hop]}>
-              <Brocco mood="chef" size={brocco} label="" />
-            </Animated.View>
-            <Pot stage={stage} clock={clock} bump={bump} broth={blend(chosen)}>{phase === 'choisir' ? null : crew('inside')}</Pot>
-            {crew('front')}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width, height: room }, camera]}>
+          <Animated.View style={[{ position: 'absolute', left: stage.left, top: 0, width: stage.width, height: room }, back]}>
+            <Image source={DECOR} style={{ flex: 1 }} contentFit="fill" priority="high" accessible={false} />
+          </Animated.View>
+          <Animated.View style={[{ position: 'absolute', top: 0, left: 0, width, height: room }, back]}>
+            {/* Brocco est derrière la marmite : le décor n'est redessiné devant lui que sous le bord arrière. */}
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: stage.back + 1, overflow: 'hidden' }}>
+              <Animated.View style={[{ position: 'absolute', left: stage.cx - brocco / 2, top: broccoTop, transformOrigin: 'bottom' }, watch]}>
+                <Brocco mood="chef" size={brocco} label="" />
+              </Animated.View>
+            </View>
+            <Bowl stage={stage} clock={clock} foods={chosen} blend={blend} stirring={phase !== 'choisir'}>
+              {flights.map((f) => <Floater key={f.id} {...f} {...seatOf(f.id)} stage={stage} clock={clock} drift={drift} still={still} />)}
+              {phase === 'choisir' ? null : chosen.map((id, i) => <Chunks key={`${id}-des`} tint={FOODS[id].tint} index={i} count={n} stage={stage} clock={clock} />)}
+              {phase === 'choisir' ? flights.map((f) => (f.leaving ? null : <Splash key={`${f.id}-eau`} tint={tintOf(f.id)} x={stage.cx} y={stage.cy} size={stage.food} delay={FLIGHT_MS - 20} still={still} />)) : null}
+            </Bowl>
           </Animated.View>
         </Animated.View>
 
+        {/* Le frigo */}
+        <Animated.View style={[{ position: 'absolute', top: stage.panel, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden' }, panel]}>
+          {/* Il reste plein pendant qu'il descend, et n'est vidé qu'une fois sorti de l'écran. */}
+          {phase !== 'recettes' ? (
+            <Animated.View entering={FadeIn.duration(360)} pointerEvents={phase === 'choisir' ? 'auto' : 'none'} style={{ flex: 1 }}>
+              <Shelf chosen={chosen} friends={friends} full={full} bottom={dock + (n ? 84 : 10)} onToggle={toggle} />
+            </Animated.View>
+          ) : null}
+        </Animated.View>
+
+        {phase === 'choisir' ? (
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width, height }}>
+            {flights.map((f) => <Flyer key={f.id} {...f} {...seatOf(f.id)} stage={stage} clock={clock} drift={drift} still={still} onGone={land} />)}
+          </View>
+        ) : null}
+
         {phase === 'recettes' ? (
           <>
-            <Results mixes={mixes} stage={stage} top={insets.top + 118} bottom={dock} still={still} />
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: stage.mouth - 60, height: 120 }}><Confetti /></View>
+            <Splash tint={blend} x={width / 2} y={heart} size={stage.food * 2.3} delay={0} still={still} />
+            <Results mixes={mixes} from={heart} top={insets.top + 118} bottom={dock} still={still} />
           </>
         ) : null}
 
-        <Animated.View key={title} entering={FadeInUp.duration(260)} exiting={FadeOut.duration(90)} pointerEvents="none" style={{ position: 'absolute', top: insets.top + 12, left: 22, right: live ? 90 : 130 }}>
-          <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ fontSize: 38, lineHeight: 40 }}>{title}</AppText>
-          {text ? <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ marginTop: 6, lineHeight: 19, maxWidth: 230, opacity: 0.74 }}>{text}</AppText> : null}
-        </Animated.View>
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 12, left: 22, right: 130 }}>
+          <Animated.View key={phase === 'choisir' ? (n ? 'compte' : 'accueil') : phase} entering={FadeIn.duration(360)}>
+            <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ fontSize: 38, lineHeight: 40 }}>{title}</AppText>
+            {text ? <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ marginTop: 6, lineHeight: 19, maxWidth: 150, opacity: 0.74 }}>{text}</AppText> : null}
+          </Animated.View>
+        </View>
         <View style={{ position: 'absolute', top: insets.top + 12, right: 18, flexDirection: 'row', gap: 10 }}>
           {phase === 'recettes' || (phase === 'choisir' && n > 1) ? <Animated.View entering={FadeIn} exiting={FadeOut.duration(100)}><IconButton icon={RotateCcw} label="Recommencer" onPress={restart} /></Animated.View> : null}
           <IconButton icon={X} label="Fermer" onPress={close} />
         </View>
 
-        {phase === 'choisir' && n ? (
-          <Animated.View entering={FadeInDown.duration(300)} exiting={FadeOutDown.duration(200)} style={{ position: 'absolute', left: 20, right: 20, bottom: dock }}>
-            {/* Rester appuyé fait tourner de plus en plus vite. */}
+        {phase !== 'recettes' && n ? (
+          <Animated.View entering={FadeInDown.duration(300)} exiting={FadeOutDown.duration(200)} pointerEvents={phase === 'choisir' ? 'auto' : 'none'} style={{ position: 'absolute', left: 20, right: 20, bottom: dock }}>
+            <Animated.View style={action}>
+            {/* Rester appuyé accélère le courant. */}
             <Button label={`Mélanger ${n > 1 ? `ces ${n} aliments` : FOODS[chosen[0]].label.toLowerCase()}`} haptic={false} onPress={launch}
               onPressIn={() => {
                 haptics.select();
-                rev.set(withTiming(1, { duration: 1100, easing: Easing.in(Easing.quad) }));
+                rev.set(withTiming(1, { duration: 900, easing: Easing.in(Easing.quad) }));
               }}
-              onPressOut={() => rev.set(withTiming(0, { duration: 500 }))} />
+              onPressOut={() => rev.set(withTiming(0, { duration: 700 }))} />
+            </Animated.View>
           </Animated.View>
         ) : null}
       </View>
