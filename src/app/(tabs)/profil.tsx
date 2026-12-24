@@ -5,6 +5,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Screen, Segmented, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Medal } from '@/components/Medal';
+import { SCENES } from '@/components/Scene';
+import { ShareSheet, StoryBrocco } from '@/components/ShareSheet';
+import { SpinMedal } from '@/components/SpinMedal';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
 import { useCarnet } from '@/lib/recipes';
@@ -34,6 +37,7 @@ export default function Profil() {
   const products = uniqueByProduct(scans);
   const won = badges.filter((b) => b.earned).length;
   const [detail, setDetail] = useState<BadgeState | null>(null);
+  const [shared, setShared] = useState<BadgeState | null>(null);
   const stats = [
     { value: products.length, label: products.length > 1 ? 'produits vérifiés' : 'produit vérifié' },
     { value: products.filter((s) => s.verdict === 'vegan').length, label: '100 % vegan' },
@@ -111,10 +115,9 @@ export default function Profil() {
 
       <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
 
-      <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille">
+      <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille" crown={detail ? { size: 190, node: <SpinMedal key={detail.id} id={detail.id} won={detail.earned} size={190} /> } : undefined}>
         {detail ? (
           <View style={{ alignItems: 'center' }}>
-            <View style={{ marginTop: -110 }}><Medal id={detail.id} won={detail.earned} size={190} /></View>
             <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center', marginTop: 8 }}>{detail.title}</AppText>
             <AppText style={{ textAlign: 'center', marginTop: 6, color: colors.muted }}>{detail.earned ? detail.done : `${detail.how}.`}</AppText>
             {!detail.earned && detail.goal > 1 ? (
@@ -123,10 +126,15 @@ export default function Profil() {
                 <AppText variant="label" style={{ textAlign: 'center' }}>{detail.value} sur {detail.goal}</AppText>
               </View>
             ) : null}
-            <Button label="Fermer" onPress={() => setDetail(null)} style={{ alignSelf: 'stretch', marginTop: 28 }} />
+            <Button label={detail.earned ? 'Partager ma médaille' : 'Fermer'} onPress={() => { if (detail.earned) setShared(detail); setDetail(null); }} style={{ alignSelf: 'stretch', marginTop: 28 }} />
           </View>
         ) : null}
       </Sheet>
+
+      <ShareSheet visible={!!shared} onClose={() => setShared(null)} title="Partager ma médaille" signature="Gagné avec Brocco" scene={SCENES.inconnu} ink={colors.ink} headline={shared?.title ?? ''} name={shared?.done ?? ''}>
+        {shared ? <View style={{ position: 'absolute', left: 14, top: 214 }}><Medal id={shared.id} won size={164} /></View> : null}
+        <StoryBrocco mood="joy" left={150} />
+      </ShareSheet>
     </Screen>
   );
 }

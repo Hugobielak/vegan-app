@@ -5,20 +5,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors } from '@/theme/theme';
 
-type Props = { visible: boolean; onClose: () => void; children: ReactNode; label: string };
+type Props = { visible: boolean; onClose: () => void; children: ReactNode; label: string; /** Objet posé à cheval sur le bord haut, dont on donne la taille. */ crown?: { node: ReactNode; size: number } };
 
 /**
  * La seule petite fenêtre de l'app : elle monte du bas, sans rebond, et suit le clavier.
  * Toucher à côté la ferme. Le contenu reste affiché pendant la fermeture.
  */
-export function Sheet({ visible, onClose, children, label }: Props) {
+export function Sheet({ visible, onClose, children, label, crown }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
-  const [shown, setShown] = useState(children);
+  const [shown, setShown] = useState({ children, crown });
   if (visible && !mounted) setMounted(true);
-  if (visible && shown !== children) setShown(children);
+  if (visible && shown.children !== children) setShown({ children, crown });
+  const now = visible ? { children, crown } : shown;
   const t = useSharedValue(0);
 
   useEffect(() => {
@@ -39,9 +40,12 @@ export function Sheet({ visible, onClose, children, label }: Props) {
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'android' ? undefined : 'padding'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View accessibilityViewIsModal accessibilityLabel={label} style={panel}>
+        <Animated.View accessibilityViewIsModal accessibilityLabel={label} pointerEvents="box-none" style={panel}>
+          {/* Dans les limites de la fenêtre, pour que toute la surface de l'objet réponde au doigt. */}
+          {now.crown ? <View pointerEvents="box-none" style={{ alignItems: 'center', zIndex: 1, marginBottom: -now.crown.size / 2 }}>{now.crown.node}</View> : null}
           <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 38, borderTopRightRadius: 38, paddingHorizontal: 24, paddingTop: 30, paddingBottom: Math.max(insets.bottom, 14) + 10 }}>
-            {visible ? children : shown}
+            {now.crown ? <View style={{ height: now.crown.size / 2 - 20 }} /> : null}
+            {now.children}
           </View>
         </Animated.View>
       </KeyboardAvoidingView>

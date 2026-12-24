@@ -52,6 +52,18 @@ function ItemRow({ item, first }: { item: CourseItem; first: boolean }) {
   );
 }
 
+/** Le sac encaisse chaque article qu'on y met. */
+function Bag({ count, size }: { count: number; size: number }) {
+  const squash = useSharedValue(0);
+  const before = useRef(count);
+  useEffect(() => {
+    if (count > before.current) squash.set(withSequence(withTiming(1, { duration: 110 }), withSpring(0, { damping: 7, stiffness: 260, mass: 0.7 })));
+    before.current = count;
+  }, [count, squash]);
+  const style = useAnimatedStyle(() => ({ transformOrigin: 'bottom', transform: [{ scaleY: 1 - squash.get() * 0.13 }, { scaleX: 1 + squash.get() * 0.09 }, { rotate: `${squash.get() * -4}deg` }] }));
+  return <Animated.View style={[{ marginRight: -22, marginTop: -14 }, style]}><Object3D name="courses" size={size} /></Animated.View>;
+}
+
 export default function Courses() {
   const { width } = useWindowDimensions();
   const items = useCourses();
@@ -90,7 +102,7 @@ export default function Courses() {
           <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>Courses</AppText>
           <AppText accessibilityLiveRegion="polite" style={{ color: colors.muted, marginTop: 4 }}>{status}</AppText>
         </View>
-        <View style={{ marginRight: -22, marginTop: -14 }}><Object3D name="courses" size={width < 360 ? 116 : 172} /></View>
+        <Bag count={items.length} size={width < 360 ? 116 : 172} />
         {party ? <Confetti key={party} /> : null}
       </Appear>
       {items.length ? <View style={{ marginTop: -14 }}><ProgressBar value={(items.length - left) / items.length} track={colors.line} label="Articles pris" /></View> : null}
