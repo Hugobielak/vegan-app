@@ -41,7 +41,7 @@ function Cell({ id, index, width, out, awake, faded, locked, wave, onToggle }: C
     return { transform: [{ translateY: -lift * 17 }, { rotate: `${Math.sin(k * Math.PI * 2) * lift * 11}deg` }, { scaleY: 1 + lift * 0.09 }] };
   });
   // La place reste marquée quand l'aliment est parti.
-  const seat = useAnimatedStyle(() => ({ opacity: withTiming(out ? 0.16 : faded ? 0.42 : 1, { duration: out ? 60 : 260 }) }), [out, faded]);
+  const seat = useAnimatedStyle(() => ({ opacity: withTiming(out ? 0.16 : faded ? 0.5 : 1, { duration: out ? 60 : 260 }) }), [out, faded]);
 
   const press = () => spot.current?.measureInWindow((x, y, w, h) => onToggle(id, { x: x + w / 2, y: y + h / 2 }, index));
   return (

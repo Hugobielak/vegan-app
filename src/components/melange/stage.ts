@@ -3,6 +3,8 @@ import type { SharedValue } from 'react-native-reanimated';
 /** Déroulé du mélange, en secondes. Tout se cale dessus : images, vibrations et arrivée des recettes. */
 export const MIX = { swirl: 0.85, dive: 0.5, spread: 0.75, lid: 2.05, clang: 2.3, pop: 3.25 } as const;
 export const MAX_FOODS = 8;
+/** Pendant le mélange, la caméra s'approche de la marmite. */
+export const ZOOM = 1.34;
 export const FLYER = 66;
 
 /** Moment où le n-ième aliment plonge. */

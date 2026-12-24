@@ -14,3 +14,9 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 8. Ombre `lift` pour les photos et les objets posés, `shadow` pour les boutons et les champs.
 
 Les décors et les objets sont calculés avec Blender, dans la même lumière que Brocco. Les scripts sont dans `scripts/3d`.
+
+## Le mélangeur (`/melange`)
+
+- Les aliments de `Food3D.tsx` existent en deux images, endormi et réveillé. Pour en changer un, remplacer `assets/images/aliments/nom.webp` et `nom-dodo.webp` (carré, fond transparent). Leur `tint`, qui colore la soupe, est la seule couleur écrite hors du thème avec celles de `Brocco.tsx`.
+- Tout le déroulé du mélange est dans `components/melange/stage.ts`. Une seule horloge fait bouger la ronde, la marmite et la vapeur ; elle s'arrête quand l'écran est caché.
+- Scripts : `aliment.py`, `marmite.py`, `studio.py melange`, puis `post_aliments.py` et `post_marmite.py`.

@@ -33,7 +33,7 @@ export function Results({ mixes, stage, top, bottom, still }: Props) {
   const x = useSharedValue(0);
   const birth = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    birth.set(withTiming(1, { duration: 760, easing: Easing.out(Easing.poly(4)) }));
+    birth.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.poly(4)) }));
   }, [birth]);
 
   const cardW = Math.min(width - 84, 340);
@@ -117,7 +117,7 @@ function MixCard({ mix, index, width, height, step, x, birth, fromY }: CardProps
     };
   });
   const seat = Math.min(58, (width - 24) / Math.max(1, used.length) + 6);
-  const facts = [recipe.price !== null ? `${euros(recipe.price)} par personne` : null, recipe.protein !== null ? `${Math.round(recipe.protein)}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
+  const facts = [recipe.price !== null ? `${euros(recipe.price)} / pers.` : null, recipe.protein !== null ? `${Math.round(recipe.protein)}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
   return (
     <Animated.View style={[{ width, height }, style]}>
       <PressableScale accessibilityLabel={`Voir ${recipe.title}`} scaleTo={0.98} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: recipe.id } })}
