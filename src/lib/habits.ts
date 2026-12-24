@@ -66,6 +66,8 @@ export function weekOf(days: string[], now = new Date()) {
 }
 
 export const finishOnboarding = () => patch({ onboarded: true });
+/** Rejoue le premier lancement. Les recettes, les scans et les médailles ne bougent pas. */
+export const replayOnboarding = () => patch({ onboarded: false });
 
 export function answerQuiz(saidVegan: boolean, right: boolean) {
   const h = store.get();
