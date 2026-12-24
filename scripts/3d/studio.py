@@ -36,8 +36,11 @@ if verdict:
     camera((0,-15.5,3.5),(0,1,2.62),66)
 else:
     arch(1.15,3.4,4.7,6.3,.5,C['arch'])
-    plinth(1.0,.2,1.75,.62,C['p1']); plinth(-2.15,1.0,.86,1.55,C['p2']); plinth(3.35,1.5,.75,2.0,C['p3'])
-    ball((3.35,1.45,2.42),.42,pl(C['p2'])) # le socle de gauche reste libre : l'app y pose la dernière médaille gagnée
+    plinth(1.0,.2,1.75,.62,C['p1']); plinth(-2.15,1.0,.86,1.55,C['p2']); plinth(-1.25,-.75,.72,.34,C['p3']); plinth(3.35,1.5,.75,2.0,C['p3'])
+    tomato((-2.4,.9,1.93),.95); tomato((-1.78,.78,1.83),.68,(.1,.2,1.3))
+    carrot((-1.2,-.85,.62),(math.pi/2-.05,.1,2.15),.72)
+    mushroom((3.35,1.45,2.0),1.0,'#F0B45A'); mushroom((2.98,1.2,1.98),.55,'#E98B77',(0,-.12,0))
+    ball((3.15,-.75,.36),.36,pl(C['p2'])); 
     camera((0,-16,3.6),(0.05,1,2.95),66)
 # soleil à travers une fenêtre : la lumière dessine sur le mur
 el,az=math.radians(C['el']),math.radians(C['az']); d=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))
