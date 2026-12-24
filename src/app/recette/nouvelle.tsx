@@ -179,7 +179,7 @@ export default function NouvelleRecette() {
           ) : (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button variant="secondary" icon={Images} label="Choisir" accessibilityLabel="Choisir une photo" onPress={() => pick('library')} style={{ flex: 1, paddingHorizontal: 8 }} />
-              <Button variant="secondary" icon={Camera} label="Photographier" accessibilityLabel="Prendre une photo" onPress={() => pick('camera')} style={{ flex: 1.25, paddingHorizontal: 8 }} />
+              <Button variant="secondary" icon={Camera} label="Photo" accessibilityLabel="Prendre une photo" onPress={() => pick('camera')} style={{ flex: 1, paddingHorizontal: 8 }} />
             </View>
           )}
         </Appear>

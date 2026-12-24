@@ -130,7 +130,7 @@ export default function Carnet() {
 
       <Appear index={1} style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField value={query} onChangeText={(t) => { setQuery(t); setShown(PAGE); }} placeholder="Un plat, un ingrédient" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false}
+          <TextField value={query} onChangeText={(t) => { setQuery(t); setShown(PAGE); }} placeholder="Plat, ingrédient" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false}
             style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: query ? 50 : 18 }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Search size={20} color={colors.muted} strokeWidth={2.5} /></View>
           {query ? (
