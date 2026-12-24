@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowRight, Check, Clock as ClockIcon, Share2, ShoppingCart } from 'lucide-react-native';
-import Animated, { Easing, FadeIn, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Food3D, type FoodId } from '@/components/Food3D';
 import { PhotoShade } from '@/components/PhotoShade';
@@ -19,6 +20,8 @@ import { colors, lift, radius } from '@/theme/theme';
 import type { Stage } from './stage';
 
 const GAP = 14;
+/** Place gardée sous les photos pour leur ombre. */
+const SHADOW = 40;
 const lower = (list: Ingredient[]) => list.map((i, n) => (n ? i.name.charAt(0).toLowerCase() + i.name.slice(1) : i.name)).join(', ');
 
 type Props = { mixes: Mix[]; stage: Stage; top: number; bottom: number; still: boolean };
@@ -40,6 +43,18 @@ export function Results({ mixes, stage, top, bottom, still }: Props) {
   const step = cardW + GAP;
   const cardH = Math.min(cardW * 1.32, height - top - bottom - 262);
   const onScroll = useAnimatedScrollHandler((e) => x.set(e.contentOffset.x));
+  const show = (next: number) => {
+    haptics.select();
+    setAt(next);
+  };
+  // Le texte change dès que la photo passe la moitié.
+  const last = mixes.length - 1;
+  useAnimatedReaction(
+    () => Math.min(last, Math.max(0, Math.round(x.get() / step))),
+    (next, before) => {
+      if (before !== null && next !== before) scheduleOnRN(show, next);
+    },
+  );
   const current = mixes[at];
   const { recipe, missing, cupboard } = current;
   const inCart = added.includes(recipe.id);
@@ -54,14 +69,9 @@ export function Results({ mixes, stage, top, bottom, still }: Props) {
   return (
     <View style={{ position: 'absolute', top, left: 0, right: 0, bottom: 0 }}>
       <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll} scrollEventThrottle={16}
-        onMomentumScrollEnd={(e) => {
-          const next = Math.min(mixes.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / step)));
-          if (next !== at) haptics.select();
-          setAt(next);
-        }}
-        style={{ flexGrow: 0, overflow: 'visible' }} contentContainerStyle={{ paddingHorizontal: (width - cardW) / 2, paddingTop: 44, gap: GAP }}>
+        style={{ flexGrow: 0, marginBottom: -SHADOW }} contentContainerStyle={{ paddingHorizontal: (width - cardW) / 2, paddingTop: 48, paddingBottom: SHADOW, gap: GAP }}>
         {mixes.map((m, i) => (
-          <MixCard key={m.recipe.id} mix={m} index={i} width={cardW} height={cardH} step={step} x={x} birth={birth} fromY={stage.mouth - top - 44 - cardH / 2} />
+          <MixCard key={m.recipe.id} mix={m} index={i} width={cardW} height={cardH} step={step} x={x} birth={birth} fromY={stage.mouth - top - 48 - cardH / 2} />
         ))}
       </Animated.ScrollView>
 
