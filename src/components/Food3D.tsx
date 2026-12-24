@@ -58,10 +58,36 @@ const LIST = {
     awake: require('../../assets/images/aliments/concombre.webp'), asleep: require('../../assets/images/aliments/concombre-dodo.webp') },
   pomme: { label: 'Pomme', tint: '#BBD66A', match: only('pommes?(?! de terre)'),
     awake: require('../../assets/images/aliments/pomme.webp'), asleep: require('../../assets/images/aliments/pomme-dodo.webp') },
+  herbes: { label: 'Herbes fraîches', tint: '#6DB552', match: only('(coriandre|persil|basilic|menthe|ciboulette|aneth|herbes? fraiches?)'),
+    awake: require('../../assets/images/aliments/herbes.webp'), asleep: require('../../assets/images/aliments/herbes-dodo.webp') },
+  salade: { label: 'Salade', tint: '#A5D56C', match: only('(salades?|laitues?|roquette|mache|mesclun|chou kale|kale)'),
+    awake: require('../../assets/images/aliments/salade.webp'), asleep: require('../../assets/images/aliments/salade-dodo.webp') },
+  courgette: { label: 'Courgette', tint: '#8CC467', match: only('(courgettes?)'),
+    awake: require('../../assets/images/aliments/courgette.webp'), asleep: require('../../assets/images/aliments/courgette-dodo.webp') },
+  'pomme-de-terre': { label: 'Pomme de terre', tint: '#E3BE86', match: only('(pommes? de terre)'),
+    awake: require('../../assets/images/aliments/pomme-de-terre.webp'), asleep: require('../../assets/images/aliments/pomme-de-terre-dodo.webp') },
+  'petits-pois': { label: 'Petits pois', tint: '#8FCB5B', match: only('(petits pois)'),
+    awake: require('../../assets/images/aliments/petits-pois.webp'), asleep: require('../../assets/images/aliments/petits-pois-dodo.webp') },
+  mais: { label: 'Maïs', tint: '#FBCF4A', match: only('(mais)'),
+    awake: require('../../assets/images/aliments/mais.webp'), asleep: require('../../assets/images/aliments/mais-dodo.webp') },
+  haricots: { label: 'Haricots', tint: '#BC5148', match: only('(haricots? (rouges?|blancs?|noirs?))'),
+    awake: require('../../assets/images/aliments/haricots.webp'), asleep: require('../../assets/images/aliments/haricots-dodo.webp') },
+  'chou-rouge': { label: 'Chou rouge', tint: '#9A5BAB', match: only('(choux? rouges?)'),
+    awake: require('../../assets/images/aliments/chou-rouge.webp'), asleep: require('../../assets/images/aliments/chou-rouge-dodo.webp') },
+  piment: { label: 'Piment', tint: '#E9493F', match: only('(piments?(?! doux))'),
+    awake: require('../../assets/images/aliments/piment.webp'), asleep: require('../../assets/images/aliments/piment-dodo.webp') },
+  noix: { label: 'Noix', tint: '#C08A55', match: only('(noix(?! de (coco|muscade))|noisettes?|amandes?|cacahuetes?)'),
+    awake: require('../../assets/images/aliments/noix.webp'), asleep: require('../../assets/images/aliments/noix-dodo.webp') },
+  farine: { label: 'Farine', tint: '#FBF3E2', match: only('(farine)'),
+    awake: require('../../assets/images/aliments/farine.webp'), asleep: require('../../assets/images/aliments/farine-dodo.webp') },
+  'fruits-rouges': { label: 'Fruits rouges', tint: '#F0596A', match: only('(fraises?|framboises?|myrtilles?|mures?|fruits rouges)'),
+    awake: require('../../assets/images/aliments/fruits-rouges.webp'), asleep: require('../../assets/images/aliments/fruits-rouges-dodo.webp') },
 } satisfies Record<string, Food>;
 
 export type FoodId = keyof typeof LIST;
 export const FOODS: Record<FoodId, Food> = LIST;
+/** Vers quoi tend tout mélange : un doré de sauce, jamais un marron terne. */
+export const SAUCE = '#F6AE55';
 export const FOOD_IDS = Object.keys(LIST) as FoodId[];
 
 /** L'aliment 3D d'un ingrédient (« 400 g de tomates pelées » : tomate), ou null. Attend le nom sans la quantité. */

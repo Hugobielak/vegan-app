@@ -1,90 +1,157 @@
 import { useEffect } from 'react';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Food3D, type FoodId } from '@/components/Food3D';
-import { diveAt, FLYER, MIX, type Clock, type Stage } from './stage';
+import { Food3D, FOODS, type FoodId } from '@/components/Food3D';
+import { colors } from '@/theme/theme';
+import { MIX, ramp, sinkAt, type Clock, type Stage } from './stage';
 
 export type Point = { x: number; y: number };
 export type Flight = { id: FoodId; from: Point; leaving: boolean };
-export type Layer = 'back' | 'inside' | 'front';
+export const FLIGHT_MS = 640;
 
-const lerp = (a: number, b: number, k: number) => {
-  'worklet';
-  return a + (b - a) * k;
-};
+/** Place de chaque aliment sur l'eau : seul, presque au centre ; nombreux, en couronne. */
+const ring = (count: number) => (count === 1 ? 0.12 : Math.min(0.66, 0.36 + count * 0.04));
 
-/** L'avancée d'un aliment (0 : étagère, 1 : ronde) et sa place dans la ronde. Ses copies démarrent ensemble, donc restent superposées. */
-function useDrive(leaving: boolean, index: number, count: number, settled: boolean, onGone?: () => void) {
-  const fly = useSharedValue(settled ? 1 : 0);
-  const slot = useSharedValue(count ? index / count : 0);
+/** Position sur l'eau, partagée par l'aliment en vol (qui la vise) et celui qui flotte. */
+function useSeat(index: number, count: number) {
+  const angle = useSharedValue((index / count) * Math.PI * 2);
+  const radius = useSharedValue(ring(count));
   useEffect(() => {
-    if (leaving) {
-      fly.set(withTiming(0, { duration: 420, easing: Easing.inOut(Easing.cubic) }, (done) => {
-        if (done && onGone) scheduleOnRN(onGone);
-      }));
-    } else fly.set(withDelay(90, withTiming(1, { duration: 680, easing: Easing.out(Easing.cubic) })));
-    // Le trajet part une seule fois par changement de sens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaving]);
-  useEffect(() => {
-    if (!leaving) slot.set(withSpring(index / count, { damping: 16, stiffness: 90 }));
-  }, [count, index, leaving, slot]);
-  return { fly, slot };
+    angle.set(withTiming((index / count) * Math.PI * 2, { duration: 800, easing: Easing.inOut(Easing.cubic) }));
+    radius.set(withTiming(ring(count), { duration: 800, easing: Easing.inOut(Easing.cubic) }));
+  }, [angle, count, index, radius]);
+  return { angle, radius };
 }
 
-type Props = Flight & { index: number; count: number; layer: Layer; stage: Stage; clock: Clock; still: boolean; onGone: (id: FoodId) => void };
+type Props = Flight & { index: number; count: number; stage: Stage; clock: Clock; drift: SharedValue<number>; still: boolean };
 
-/**
- * Un aliment qui saute de l'étagère, tourne autour de Brocco, puis plonge.
- * Il est dessiné dans trois couches (derrière Brocco, dans la marmite, devant) et une seule est visible à la fois.
- */
-export function Flyer({ id, from, leaving, index, count, layer, stage, clock, still, onGone }: Props) {
-  const drive = useDrive(leaving, index, count, layer === 'inside', layer === 'front' ? () => onGone(id) : undefined);
+/** L'aliment en l'air : une vraie parabole de l'étagère à la marmite, sans tremblement. */
+export function Flyer({ id, from, leaving, index, count, stage, drift, still, onGone }: Props & { onGone: (id: FoodId) => void }) {
+  const fly = useSharedValue(still ? 1 : 0);
+  const seat = useSeat(index, count);
+  useEffect(() => {
+    if (leaving) {
+      fly.set(1);
+      fly.set(withTiming(0, { duration: still ? 1 : 520, easing: Easing.linear }, (done) => {
+        if (done) scheduleOnRN(onGone, id);
+      }));
+    } else if (!still) fly.set(withTiming(1, { duration: FLIGHT_MS, easing: Easing.linear }));
+    // Un seul trajet par changement de sens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
   const style = useAnimatedStyle(() => {
-    const fly = drive.fly.get();
-    const mix = clock.mix.get();
-    const time = clock.time.get();
-    const energy = clock.energy.get();
-    const beat = clock.beat.get();
-    const angle = drive.slot.get() * Math.PI * 2 + (still ? 0.6 : clock.phase.get());
-    const depth = Math.sin(angle);
-
-    // La ronde : une ellipse vue de face, qui se resserre quand on mélange.
-    const tight = mix > 0 ? Math.min(1, mix / MIX.swirl) : 0;
-    const radius = 1 + beat * 0.12 - tight * 0.3;
-    const wobble = still ? 0 : Math.sin(time * (3 + energy * 4) + index * 1.9) * (4 + energy * 9);
-    const ox = stage.cx + Math.cos(angle) * stage.rx * radius;
-    const oy = stage.cy + depth * stage.ry * radius + wobble - beat * 16 - tight * 26;
-
-    let x = lerp(from.x, ox, fly);
-    let y = lerp(from.y, oy, fly) - Math.sin(Math.PI * fly) * 70;
-    let size = lerp(1.12, 1 + depth * 0.17, fly) + Math.sin(Math.PI * Math.min(1, fly * 1.4)) * 0.3 + beat * 0.08;
-    let turn = still ? 0 : Math.sin(time * (2.2 + energy * 3) + index) * (7 + energy * 12) + (1 - fly) * fly * 300 * (index % 2 ? 1 : -1);
-    let where: Layer = fly > 0.96 && depth < 0 ? 'back' : 'front';
-    let opacity = 1;
-
-    // Le plongeon : monter au-dessus de la marmite, puis tomber derrière son bord.
-    const dive = mix > 0 ? Math.min(1, Math.max(0, (mix - diveAt(index, count)) / MIX.dive)) : 0;
-    if (dive > 0) {
-      const top = stage.mouth - 128;
-      const up = Math.min(1, dive / 0.5);
-      const down = Math.max(0, (dive - 0.5) / 0.5);
-      const ease = up * (2 - up);
-      x = lerp(ox, stage.cx + (index % 3 - 1) * 16 * (1 - down), ease);
-      y = down > 0 ? lerp(top, stage.mouth + 62, down * down) : lerp(oy, top, ease);
-      size = lerp(size, 0.98, ease) - down * 0.24;
-      turn += ease * 40 + down * 170;
-      where = dive > 0.34 ? 'inside' : where;
-      opacity = dive >= 1 ? 0 : 1;
-    }
+    const k = fly.get();
+    const a = seat.angle.get() + drift.get();
+    const tx = stage.cx + Math.cos(a) * stage.rx * seat.radius.get();
+    const ty = stage.cy - Math.sin(a) * stage.ry * seat.radius.get() - stage.food * 0.2;
+    const px = from.x + (tx - from.x) * (0.2 + 0.8 * k) * k;
+    const top = stage.cy - stage.rx * 2.1;
+    const py = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * top + k * k * ty;
+    const grow = Math.sin(Math.PI * k);
     return {
-      opacity: where === layer ? opacity : 0,
-      transform: [{ translateX: x - FLYER / 2 }, { translateY: y - FLYER / 2 }, { rotate: `${turn}deg` }, { scale: size }],
+      opacity: k >= 1 || k <= 0 ? 0 : 1,
+      transform: [{ translateX: px - stage.food / 2 }, { translateY: py - stage.food / 2 }, { rotate: `${(index % 2 ? 1 : -1) * grow * 22}deg` }, { scale: 1.12 - 0.12 * k + grow * 0.34 }],
     };
   });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: stage.food, height: stage.food }, style]}><Food3D id={id} size={stage.food} /></Animated.View>;
+}
+
+/** L'aliment dans l'eau : le bas est immergé, il suit le courant, puis le tourbillon l'avale. */
+export function Floater({ id, leaving, index, count, stage, clock, drift, still }: Props) {
+  // 0 : flotte, 1 : entièrement sous l'eau.
+  const under = useSharedValue(still ? 0 : 1);
+  const seat = useSeat(index, count);
+  const { food } = stage;
+  const dry = food * 0.8;
+  useEffect(() => {
+    if (leaving) under.set(1);
+    else if (!still) under.set(withDelay(FLIGHT_MS - 30, withSpring(0, { damping: 9, stiffness: 95, mass: 0.8 })));
+  }, [leaving, still, under]);
+
+  const place = useAnimatedStyle(() => {
+    const mix = clock.mix.get();
+    const swallow = mix > 0 ? ramp(mix, sinkAt(index, count) - 0.45, sinkAt(index, count) + MIX.dip) : 0;
+    const a = seat.angle.get() + drift.get();
+    const r = seat.radius.get() * (1 - swallow * 0.82);
+    const depth = Math.sin(a);
+    return {
+      zIndex: 20 - Math.round(depth * r * 12),
+      transform: [
+        { translateX: stage.cx + Math.cos(a) * stage.rx * r - food / 2 },
+        // Au centre du tourbillon, la surface est plus basse.
+        { translateY: stage.cy - depth * stage.ry * r - dry + swallow * stage.ry * 0.28 },
+        { scale: 1 - depth * 0.07 - swallow * 0.2 },
+      ],
+    };
+  });
+  const body = useAnimatedStyle(() => {
+    const mix = clock.mix.get();
+    const swallow = mix > 0 ? ramp(mix, sinkAt(index, count), sinkAt(index, count) + MIX.dip) : 0;
+    const bob = still ? 0 : Math.sin(clock.time.get() * 1.5 + index * 1.7) * food * 0.018;
+    const lean = still ? 0 : Math.sin(clock.time.get() * 1.1 + index * 2.3) * 3 + clock.whirl.get() * 13;
+    return { transform: [{ translateY: bob + (under.get() + swallow) * dry * 1.06 }, { rotate: `${lean}deg` }] };
+  });
+  const water = useAnimatedStyle(() => {
+    const mix = clock.mix.get();
+    const swallow = mix > 0 ? ramp(mix, sinkAt(index, count) + 0.2, sinkAt(index, count) + MIX.dip) : 0;
+    return { opacity: Math.min(1, Math.max(0, 1 - under.get())) * (1 - swallow) };
+  });
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: FLYER, height: FLYER }, style]}>
-      <Food3D id={id} size={FLYER} />
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: food, height: dry }, place]}>
+      {/* Ombre douce sur l'eau */}
+      <Animated.View style={[{ position: 'absolute', left: -food * 0.12, top: dry - food * 0.3, width: food * 1.3, height: food * 0.5 }, water]}>
+        <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <Defs><RadialGradient id="onde" cx="50%" cy="50%" r="50%"><Stop offset="0.35" stopColor={colors.photoShade} stopOpacity={0.34} /><Stop offset="1" stopColor={colors.photoShade} stopOpacity={0} /></RadialGradient></Defs>
+          <Ellipse cx={50} cy={50} rx={50} ry={50} fill="url(#onde)" />
+        </Svg>
+      </Animated.View>
+      <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderBottomLeftRadius: food * 0.34, borderBottomRightRadius: food * 0.34 }]}>
+        <Animated.View style={body}><Food3D id={id} size={food} /></Animated.View>
+      </View>
+      <Animated.View style={[{ position: 'absolute', left: food * 0.02, top: dry - food * 0.16, width: food * 0.96, height: food * 0.2, borderBottomLeftRadius: food * 0.5, borderBottomRightRadius: food * 0.5, borderBottomWidth: 2, borderColor: colors.veil }, water]} />
     </Animated.View>
   );
 }
+
+const DROPS = Array.from({ length: 9 }, (_, i) => {
+  const a = Math.PI * (0.1 + 0.8 * (i / 8));
+  return { dx: Math.cos(a) * (0.5 + ((i * 37) % 10) / 16), up: 0.65 + ((i * 53) % 10) / 16, size: 0.07 + ((i * 29) % 7) / 110 };
+});
+
+/** Deux ronds dans l'eau et une couronne de gouttes, à l'arrivée d'un aliment ou de la recette. */
+export function Splash({ tint, x, y, size, delay, still }: { tint: string; x: number; y: number; size: number; delay: number; still: boolean }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    if (!still) t.set(withDelay(delay, withTiming(1, { duration: 760, easing: Easing.linear })));
+  }, [delay, still, t]);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
+      <Ring t={t} size={size} lag={0} />
+      <Ring t={t} size={size} lag={0.22} />
+      {DROPS.map((d, i) => <Drop key={i} t={t} drop={d} size={size} tint={tint} />)}
+    </View>
+  );
+}
+
+function Ring({ t, size, lag }: { t: SharedValue<number>; size: number; lag: number }) {
+  const style = useAnimatedStyle(() => {
+    const k = Math.max(0, Math.min(1, (t.get() - lag) / (1 - lag)));
+    const out = 1 - (1 - k) * (1 - k);
+    return { opacity: k > 0 && k < 1 ? (1 - k) * 0.85 : 0, transform: [{ scaleY: 0.5 }, { scale: 0.35 + out * 0.95 }] };
+  });
+  const w = size * 1.7;
+  return <Animated.View style={[{ position: 'absolute', left: -w / 2, top: -w / 2, width: w, height: w, borderRadius: w / 2, borderWidth: 2.5, borderColor: colors.white }, style]} />;
+}
+
+function Drop({ t, drop, size, tint }: { t: SharedValue<number>; drop: (typeof DROPS)[number]; size: number; tint: string }) {
+  const w = size * drop.size * 1.7;
+  const style = useAnimatedStyle(() => {
+    const k = Math.min(1, t.get() / 0.72);
+    return { opacity: k > 0 && k < 1 ? 1 : 0, transform: [{ translateX: drop.dx * size * k }, { translateY: -drop.up * size * 4 * k * (1 - k) }, { scale: 1 - k * 0.45 }] };
+  });
+  return <Animated.View style={[{ position: 'absolute', left: -w / 2, top: -w / 2, width: w, height: w, borderRadius: w / 2, backgroundColor: tint, borderWidth: 1, borderColor: colors.veil }, style]} />;
+}
+
+export const tintOf = (id: FoodId) => FOODS[id].tint;
