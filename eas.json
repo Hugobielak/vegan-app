@@ -24,7 +24,8 @@
     "production": {
       "ios": {
         "appName": "Vegato : Recette Vegan & Scan",
-        "language": "fr-FR"
+        "language": "fr-FR",
+        "ascAppId": "6851613705"
       }
     }
   }
