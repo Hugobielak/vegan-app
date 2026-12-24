@@ -38,13 +38,9 @@ export function BadgeMoment() {
   // Le badge le plus difficile est à l'honneur, les autres l'accompagnent.
   const [main, ...others] = [...(open ?? [])].reverse();
   return (
-    <Sheet visible={!!open} onClose={close} label="Badge gagné">
+    <Sheet visible={!!open} onClose={close} label="Badge gagné" crown={main ? { size: 204, node: <View><Flip id={main.id} /><Confetti delay={620} /></View> } : undefined}>
       {main ? (
         <View style={{ alignItems: 'center' }}>
-          <View style={{ marginTop: -118 }}>
-            <Flip id={main.id} />
-            <Confetti delay={620} />
-          </View>
           <Animated.View entering={FadeInDown.delay(420).duration(380)} style={{ alignItems: 'center', marginTop: 10 }}>
             <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center' }}>{main.title}</AppText>
             <AppText style={{ textAlign: 'center', marginTop: 6, color: colors.muted }}>{main.done}</AppText>

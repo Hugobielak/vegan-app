@@ -58,7 +58,8 @@
           "color": "#2F6B45",
           "defaultChannel": "defi"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

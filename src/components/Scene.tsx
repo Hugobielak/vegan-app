@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTilt } from '@/lib/tilt';
 import type { ScanVerdict } from '@/lib/database.types';
 
 type SceneName = 'jour' | 'soir' | 'melange' | ScanVerdict;
-const SCENES: Record<SceneName, ImageSource> = {
+export const SCENES: Record<SceneName, ImageSource> = {
   jour: require('../../assets/images/scenes/jour.webp'),
   soir: require('../../assets/images/scenes/soir.webp'),
   melange: require('../../assets/images/scenes/melange.webp'),
@@ -17,6 +18,8 @@ const SCENES: Record<SceneName, ImageSource> = {
 };
 /** Hauteur / largeur des rendus. */
 const RATIO = 1290 / 1170;
+/** Marge autour du décor, pour qu'il puisse glisser sans montrer ses bords. */
+const BLEED = 1.06;
 
 /** Les décors sont des photos de studio en 3D : un seul par écran, tout en haut, bord à bord. */
 export function useSceneSize() {
@@ -27,21 +30,23 @@ export function useSceneSize() {
   return {
     width, height,
     /** Place un point du décor (de 0 à 1) à l'écran, même quand l'image est agrandie pour l'encoche. */
-    at: (x: number, y: number) => ({ x: width / 2 + (x - 0.5) * width * zoom, y: y * height }),
+    at: (x: number, y: number) => ({ x: width / 2 + (x - 0.5) * width * zoom * BLEED, y: height - (1 - y) * height * BLEED }),
   };
 }
 
 /** Le fond glisse moins vite que ce qui est posé dessus : l'écran a de la profondeur. */
 export function Scene({ name, scroll, children }: { name: SceneName; scroll: SharedValue<number>; children?: ReactNode }) {
   const { width, height } = useSceneSize();
+  const tilt = useTilt();
   const back = useAnimatedStyle(() => ({
     transformOrigin: 'bottom',
     transform: [
+      { translateX: tilt.get() * -9 },
       { translateY: scroll.get() > 0 ? scroll.get() * 0.32 : 0 },
-      { scale: interpolate(scroll.get(), [-height, 0], [2, 1], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
+      { scale: interpolate(scroll.get(), [-height, 0], [2 * BLEED, BLEED], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
     ],
   }));
-  const front = useAnimatedStyle(() => ({ transform: [{ translateY: scroll.get() > 0 ? scroll.get() * 0.18 : 0 }] }));
+  const front = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.get() * -14 }, { translateY: scroll.get() > 0 ? scroll.get() * 0.18 : 0 }] }));
   return (
     <View style={{ width, height }}>
       <Animated.View style={[{ position: 'absolute', width, height }, back]}>

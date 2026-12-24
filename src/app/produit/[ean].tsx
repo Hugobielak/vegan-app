@@ -4,12 +4,14 @@ import { View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, ShoppingCart } from 'lucide-react-native';
+import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, Share2, ShoppingCart } from 'lucide-react-native';
 import { Appear, AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { Seal } from '@/components/Object3D';
-import { Scene, useSceneSize } from '@/components/Scene';
+import { ShareSheet, StoryBrocco } from '@/components/ShareSheet';
+import { BURST_MS, VerdictBurst } from '@/components/VerdictBurst';
+import { Scene, SCENES, useSceneSize } from '@/components/Scene';
 import { colors, lift, springs, tones, type Tone } from '@/theme/theme';
 import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
@@ -57,8 +59,8 @@ export default function Produit() {
         if (!product) return setState({ kind: 'missing' });
         const analysis = analyzeVegan(product);
         setState({ kind: 'ok', product, analysis });
-        if (analysis.verdict === 'vegan') haptics.success();
-        else haptics.warning();
+        // Un nouveau scan vibre quand le sceau tombe, dans VerdictBurst.
+        if (nouveau !== '1') (analysis.verdict === 'vegan' ? haptics.success : haptics.warning)();
         if (nouveau === '1' && !recorded.current) {
           recorded.current = true;
           recordScan(ean, productName(product), analysis.verdict);
@@ -97,12 +99,12 @@ export default function Produit() {
       </View>
     );
   }
-  return <Fiche product={state.product} analysis={state.analysis} onBack={back} />;
+  return <Fiche product={state.product} analysis={state.analysis} fresh={nouveau === '1'} onBack={back} />;
 }
 
 const PRINT = { width: 158, height: 196 };
 
-function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: VeganAnalysis; onBack: () => void }) {
+function Fiche({ product, analysis, fresh, onBack }: { product: OffProduct; analysis: VeganAnalysis; fresh: boolean; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const scene = useSceneSize();
   const courses = useCourses();
@@ -121,6 +123,12 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
   // Le dessus du podium, dans le décor.
   const floor = scene.at(0.5, 0.775);
   const mascot = image ? 138 : 196;
+  const seal = image ? { x: floor.x - 110, y: floor.y - 170, size: 104 } : { x: floor.x - 94, y: floor.y - 176, size: 112 };
+  // Un nouveau scan a droit à sa révélation ; un produit rouvert s'affiche tout de suite.
+  const reduced = useReducedMotion();
+  const [burst, setBurst] = useState(fresh && !reduced);
+  const [late] = useState(fresh && !reduced ? BURST_MS - 200 : 0);
+  const [sharing, setSharing] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -129,21 +137,21 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
           {image ? (
             <View style={{ position: 'absolute', left: floor.x - PRINT.width + 30, top: floor.y - PRINT.height + 4 }}>
               <Print uri={image} label={name} />
-              <Stamp verdict={verdict} style={{ position: 'absolute', left: -34, top: -30 }} size={104} />
             </View>
-          ) : <Stamp verdict={verdict} style={{ position: 'absolute', left: floor.x - 150, top: floor.y - 232 }} size={112} />}
+          ) : null}
           <View style={{ position: 'absolute', left: image ? floor.x + 14 : floor.x - mascot / 2, top: floor.y + (image ? 14 : 6) - mascot * 1.2 * 0.94 }}>
             <Reveal shake={verdict === 'non_vegan'}><Brocco mood={MOOD[verdict]} size={mascot} label="" playful /></Reveal>
           </View>
-          {vegan ? <Confetti delay={420} /> : null}
+          {burst ? null : <Stamp verdict={verdict} still={late > 0} style={{ position: 'absolute', left: seal.x - seal.size / 2, top: seal.y - seal.size / 2 }} size={seal.size} />}
+          {vegan ? <Confetti delay={late || 420} /> : null}
         </Scene>
 
         <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 30 }}>
           <View accessibilityLiveRegion="polite">
-            <Animated.View entering={FadeInDown.delay(180).duration(420)}>
+            <Animated.View entering={FadeInDown.delay(late + 180).duration(420)}>
               <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={{ color: ink }}>{TITLE[verdict]}</AppText>
             </Animated.View>
-            <Animated.View entering={FadeInDown.delay(260).duration(420)} style={{ marginTop: 14 }}>
+            <Animated.View entering={FadeInDown.delay(late + 260).duration(420)} style={{ marginTop: 14 }}>
               <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{name}</AppText>
               <AppText style={{ color: colors.muted }}>{[meta, subtitle(analysis)].filter(Boolean).join('. ')}</AppText>
             </Animated.View>
@@ -190,6 +198,7 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
       </Animated.ScrollView>
 
       <View style={{ position: 'absolute', top: insets.top + 10, left: 18 }}><IconButton icon={ChevronLeft} label="Retour" onPress={onBack} /></View>
+      <View style={{ position: 'absolute', top: insets.top + 10, right: 18 }}><IconButton icon={Share2} label="Partager ce verdict" onPress={() => setSharing(true)} /></View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
         <Button label="Scanner un autre" icon={ScanBarcode} onPress={onBack} style={{ flex: 1 }} />
@@ -198,6 +207,14 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
           {listed ? <Check size={23} color={colors.green} strokeWidth={2.8} /> : <ShoppingCart size={22} color={colors.ink} strokeWidth={2.3} />}
         </PressableScale>
       </View>
+
+      {burst ? <VerdictBurst verdict={verdict} title={TITLE[verdict]} from={floor} to={seal} onDone={() => setBurst(false)} /> : null}
+
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Partager le verdict" scene={SCENES[verdict]} ink={ink} headline={TITLE[verdict]} name={name}>
+        {image ? <View style={{ position: 'absolute', left: 26, top: 196 }}><Print uri={image} label={name} /></View> : null}
+        <View style={{ position: 'absolute', left: image ? 4 : 34, top: image ? 168 : 180, transform: [{ rotate: '-10deg' }] }}><Seal verdict={verdict} size={84} /></View>
+        <StoryBrocco mood={MOOD[verdict] === 'joy' ? 'joy' : MOOD[verdict] === 'wow' ? 'wow' : 'worried'} left={image ? 156 : 60} size={image ? 104 : 150} />
+      </ShareSheet>
     </View>
   );
 }
@@ -212,8 +229,8 @@ function Print({ uri, label }: { uri: string; label: string }) {
 }
 
 /** Le sceau du verdict arrive de haut et s'écrase sur la photo, comme un coup de tampon. */
-function Stamp({ verdict, size, style }: { verdict: ScanVerdict; size: number; style: ViewStyle }) {
-  const reduced = useReducedMotion();
+function Stamp({ verdict, size, still, style }: { verdict: ScanVerdict; size: number; still: boolean; style: ViewStyle }) {
+  const reduced = useReducedMotion() || still;
   const t = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
     if (!reduced) t.set(withDelay(360, withSpring(1, { damping: 13, stiffness: 260, mass: 0.8 })));
