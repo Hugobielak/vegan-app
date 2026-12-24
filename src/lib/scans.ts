@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { dayKey, markActive } from './habits';
 import { createStore } from './store';
-import { supabase } from './supabase';
+import { supabase, supabaseConfigured } from './supabase';
 import type { Scan, ScanVerdict } from './database.types';
 
 const HISTORY = 200;
@@ -20,7 +20,7 @@ const newestFirst = (a: Scan, b: Scan) => b.scanned_at.localeCompare(a.scanned_a
 
 let syncing = false;
 async function sync() {
-  if (syncing) return;
+  if (!supabaseConfigured || syncing) return;
   syncing = true;
   try {
     const { data: auth } = await supabase.auth.getSession();

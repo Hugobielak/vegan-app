@@ -20,6 +20,8 @@ Ou, sans CLI : ouvre **SQL Editor** et exécute, dans l'ordre, chaque fichier de
 
 ## 3. Entrée sans compte
 
+**Coupé dans le code depuis le 24 décembre 2026** (`ONLINE_BACKUP` dans `src/lib/supabase.ts`) : l'app n'envoie rien à Supabase, comme l'annonce la politique de confidentialité. Ne le rouvrir qu'avec la sauvegarde en ligne, après avoir mis à jour la politique et les déclarations des stores. La suite décrit le fonctionnement prévu.
+
 Pas d'écran de connexion : au premier lancement, l'app crée un compte invité (connexion anonyme Supabase). Le profil, les scans et le carnet sont liés à ce compte, sur ce téléphone.
 
 1. (Désactivé au 24 décembre 2026 : l'app marche sans, mais rien n'est sauvegardé en ligne.) **Authentication > Sign In / Providers** : activer **Allow anonymous sign-ins**.
