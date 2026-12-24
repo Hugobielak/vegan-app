@@ -1,0 +1,706 @@
+/* Tout est rangé sous #accueil3d : rien ne déborde sur le reste de l’app web. */
+#accueil3d {
+  --ink: #2a2633;
+  --lav: #5a46a0;
+  --haut: 0px;
+  --bas: 0px;
+  --titre: Caprasimo;
+  position: relative;
+  color: var(--ink);
+  font:
+    600 16px/1.4 Nunito3D,
+    ui-rounded,
+    system-ui,
+    sans-serif;
+  touch-action: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: #ffb36b;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#accueil3d * {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+#accueil3d button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#accueil3d button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+#accueil3d #toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#accueil3d section {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+}
+#accueil3d section button,
+#accueil3d section input {
+  pointer-events: auto;
+}
+#accueil3d .nuit {
+  color: #fff;
+}
+#accueil3d #haut {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(var(--haut) + 14px) 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: color 0.5s;
+}
+#accueil3d #haut[hidden] {
+  display: none;
+}
+#accueil3d #ret {
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px -10px;
+  display: grid;
+  place-items: center;
+}
+#accueil3d #ret svg {
+  width: 24px;
+}
+#accueil3d #jauge {
+  flex: 1;
+  height: 5px;
+  border-radius: 9px;
+  overflow: hidden;
+  position: relative;
+}
+#accueil3d #jauge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.18;
+}
+#accueil3d #jauge i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: currentColor;
+  transform-origin: 0 0;
+  transition: transform 0.9s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+#accueil3d h1 {
+  font-family: var(--titre), Nunito3D, sans-serif;
+  margin: 0;
+  /* Caprasimo n'a qu'une graisse : plus haut, le navigateur la grossirait artificiellement. */
+  font-weight: 400;
+  font-size: min(10cqw, 5.4cqh);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+#accueil3d .t {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(max(20px, var(--bas)) + 78px);
+}
+#accueil3d .t p {
+  margin: 10px 0 0;
+  font-size: min(4.3cqw, 17px);
+  line-height: 1.38;
+  opacity: 0.86;
+  text-wrap: pretty;
+}
+#accueil3d .t .src {
+  font-size: 12.5px;
+  margin-top: 8px;
+  opacity: 0.72;
+}
+#accueil3d .b {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: max(20px, var(--bas));
+  display: grid;
+  gap: 2px;
+}
+#accueil3d .go {
+  height: 58px;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
+  transition:
+    transform 0.16s,
+    background-color 0.4s,
+    color 0.4s;
+}
+#accueil3d .nuit .go {
+  background: #fff;
+  color: var(--ink);
+}
+#accueil3d .go:active {
+  transform: scale(0.965);
+}
+#accueil3d .lien {
+  min-height: 44px;
+  font-weight: 800;
+  font-size: 15.5px;
+}
+#accueil3d .mot {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity;
+}
+#accueil3d .gros {
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums;
+  font-size: min(29cqw, 15.5cqh);
+  white-space: nowrap;
+  margin-bottom: 0.12em;
+}
+#accueil3d .gros small {
+  font-size: 0.265em;
+  letter-spacing: -0.02em;
+}
+#accueil3d .cap {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--haut) + min(64px, 8cqh));
+  text-align: center;
+  font-weight: 900;
+  font-size: min(5.8cqw, 24px);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+#accueil3d .centre {
+  top: calc(var(--haut) + min(62px, 7.6cqh));
+  bottom: auto;
+  text-align: center;
+}
+#accueil3d #frigo {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: max(14px, var(--bas));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#accueil3d #frigo button {
+  height: min(31cqw, 14.6cqh);
+  display: grid;
+  align-items: end;
+  font-weight: 800;
+  font-size: 15px;
+  transition: opacity 0.3s;
+}
+#accueil3d #frigo button[disabled] {
+  opacity: 0;
+}
+#accueil3d .bilan p {
+  margin: 8px 0 18px;
+}
+#accueil3d .jours {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+#accueil3d .jours button {
+  flex: 1;
+  height: 44px;
+  border-radius: 99px;
+  font-weight: 900;
+  font-size: 15px;
+  transition:
+    background-color 0.35s,
+    color 0.35s;
+  background: rgba(255, 255, 255, 0.4);
+}
+#accueil3d .jours .ici {
+  background: var(--ink);
+  color: #fff;
+}
+#accueil3d .duo {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--haut) + 22px);
+  height: 54px;
+  border-radius: 99px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(42, 38, 51, 0.09);
+  transition: background-color 0.5s;
+}
+#accueil3d .duo button {
+  position: relative;
+  font-weight: 900;
+  font-size: 17px;
+  transition: color 0.35s;
+}
+#accueil3d .duo i {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  border-radius: 99px;
+  background: #fff;
+  transition: transform 0.55s cubic-bezier(0.3, 1.25, 0.45, 1);
+}
+#accueil3d .nuit .duo {
+  background: rgba(255, 255, 255, 0.14);
+}
+#accueil3d .prem .duo i {
+  transform: translateX(100%);
+}
+#accueil3d .prem .duo button:last-of-type {
+  color: var(--ink);
+}
+#accueil3d .haute {
+  bottom: calc(max(20px, var(--bas)) + 138px);
+}
+#accueil3d .basse {
+  bottom: calc(max(20px, var(--bas)) + 64px);
+}
+#accueil3d .offre {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: max(8px, var(--bas));
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+#accueil3d .offre > * {
+  pointer-events: auto;
+}
+#accueil3d .offre h1 {
+  font-size: min(8.6cqw, 4.7cqh);
+}
+#accueil3d .offre .go {
+  margin-top: 12px;
+}
+#accueil3d .petit {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+#accueil3d .brocco {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+#accueil3d #charge {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: #ffb36b;
+  font-weight: 900;
+  font-size: 18px;
+  transition: opacity 0.5s;
+}
+#accueil3d #charge div {
+  width: 160px;
+  height: 6px;
+  border-radius: 9px;
+  background: rgba(42, 38, 51, 0.16);
+  overflow: hidden;
+}
+#accueil3d #charge i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: 0 0;
+  transform: scaleX(0);
+}
+#accueil3d .loi {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12.5px;
+  opacity: 0.66;
+}
+#accueil3d .loi button {
+  min-height: 40px;
+  padding: 0 9px;
+}
+#accueil3d #fermer {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  top: calc(var(--haut) + 25px);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+#accueil3d #fermer svg {
+  width: 24px;
+}
+#accueil3d.paywall .duo {
+  right: 76px;
+}
+#accueil3d .attend {
+  visibility: hidden;
+}
+#accueil3d .t.deux {
+  bottom: calc(max(20px, var(--bas)) + 124px);
+}
+
+#accueil3d .prem .offre h1,
+#accueil3d .offre:not(.feuille) h1 {
+  text-align: start;
+}
+#accueil3d #dit {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+#accueil3d #dit li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  text-align: start;
+  border-top: 1px solid rgba(42, 38, 51, 0.1);
+}
+#accueil3d #dit li:first-child {
+  border-top: 0;
+}
+#accueil3d .nuit #dit li {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+#accueil3d #dit img {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  object-fit: contain;
+}
+#accueil3d #dit span {
+  flex: 1;
+  font-size: 14.5px;
+  line-height: 1.3;
+  color: #6a6472;
+}
+#accueil3d .nuit #dit span {
+  color: #cfe3d3;
+}
+#accueil3d #dit b {
+  display: block;
+  font-size: 17.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--ink);
+}
+#accueil3d .nuit #dit b {
+  color: #fff;
+}
+#accueil3d #dit i {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2f6b45;
+  color: #fff;
+}
+#accueil3d .nuit #dit i {
+  background: #c9ec8b;
+  color: #17432b;
+}
+#accueil3d #dit i svg {
+  width: 15px;
+}
+#accueil3d #note {
+  margin: 9px 0 4px;
+}
+#accueil3d .feuille {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 24px max(4px, var(--bas));
+  border-radius: 34px 34px 0 0;
+  background: #fff;
+  box-shadow: 0 -12px 34px rgba(122, 66, 6, 0.12);
+}
+#accueil3d .montant {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+#accueil3d .montant strong {
+  font-weight: 900;
+  font-size: 54px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+#accueil3d .montant span {
+  text-align: start;
+  line-height: 1.25;
+}
+#accueil3d .montant b {
+  display: block;
+  font-weight: 900;
+  font-size: 17px;
+}
+#accueil3d .montant small {
+  font-size: 13.5px;
+  color: #6a6472;
+  font-variant-numeric: tabular-nums;
+}
+#accueil3d .regle {
+  position: relative;
+  height: 52px;
+}
+#accueil3d .regle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+  touch-action: none;
+}
+#accueil3d .rail {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: #f3ebde;
+  overflow: hidden;
+}
+#accueil3d .rail b {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: #2f6b45;
+}
+#accueil3d .rail u {
+  position: absolute;
+  top: 22px;
+  left: calc(22px + var(--u) * (100% - 52px));
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cdbfa9;
+}
+#accueil3d .bille {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #e8604a;
+  box-shadow: 0 3px 10px rgba(20, 40, 28, 0.28);
+}
+#accueil3d .bille svg {
+  width: 24px;
+}
+#accueil3d .regle input:focus-visible ~ .bille {
+  outline: 3px solid var(--lav);
+  outline-offset: 2px;
+}
+#accueil3d .crans {
+  position: relative;
+  height: 36px;
+}
+#accueil3d .crans button {
+  position: absolute;
+  left: calc(26px + var(--u) * (100% - 52px));
+  height: 36px;
+  padding: 0 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 14px;
+  color: #6a6472;
+  font-variant-numeric: tabular-nums;
+}
+#accueil3d .crans button:first-child {
+  left: 0;
+  transform: none;
+}
+#accueil3d .crans button:last-child {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+#accueil3d .crans [aria-pressed='true'] {
+  color: #2f6b45;
+  font-weight: 900;
+}
+#accueil3d .inclus {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-weight: 800;
+  font-size: 15px;
+}
+#accueil3d .inclus svg {
+  width: 18px;
+  color: #2f6b45;
+}
+#accueil3d .feuille .petit {
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+#accueil3d .amis {
+  position: absolute;
+  left: 50%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#accueil3d .amis img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.92);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.22s,
+    transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+#accueil3d .amis img[data-h='2'] {
+  height: 120%;
+}
+#accueil3d .amis .la {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+#accueil3d .bulle {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--haut) + 56px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 9px 18px 10px;
+  border-radius: 22px;
+  background: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.35;
+  box-shadow: 0 8px 20px rgba(122, 66, 6, 0.12);
+}
+#accueil3d .bulle b {
+  display: block;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.25;
+}
+#accueil3d .bulle::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px);
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 0 0 4px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+#accueil3d.paywall #jauge {
+  visibility: hidden;
+}
+@container (max-height: 700px) {
+  #accueil3d #dit {
+    margin: 2px 0 0;
+  }
+  #accueil3d #dit li {
+    padding: 3px 0;
+  }
+  #accueil3d #dit img {
+    width: 38px;
+    height: 38px;
+  }
+  #accueil3d #dit b {
+    font-size: 16px;
+  }
+  #accueil3d #dit span {
+    font-size: 13px;
+  }
+  #accueil3d #note {
+    margin: 6px 0 0;
+  }
+  #accueil3d .offre .go {
+    height: 52px;
+    margin-top: 8px;
+  }
+  #accueil3d .feuille {
+    padding-top: 14px;
+    border-radius: 28px 28px 0 0;
+  }
+  #accueil3d .montant {
+    margin: 4px 0 8px;
+  }
+  #accueil3d .montant strong {
+    font-size: 44px;
+  }
+  #accueil3d .crans,
+  #accueil3d .crans button {
+    height: 32px;
+  }
+  #accueil3d .inclus {
+    margin: 0;
+    font-size: 14px;
+  }
+  #accueil3d .feuille .petit {
+    margin-top: 7px;
+    font-size: 13px;
+  }
+  #accueil3d .bulle {
+    top: calc(var(--haut) + 48px);
+    padding: 6px 16px 7px;
+    font-size: 13px;
+  }
+}

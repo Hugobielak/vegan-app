@@ -14,9 +14,10 @@ import { SpinMedal } from '@/components/SpinMedal';
 import { Week } from '@/components/Week';
 import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
+import { cancelPremium, usePremium } from '@/lib/premium';
 import { useCarnet } from '@/lib/recipes';
 import { useBadges, type BadgeState } from '@/lib/badges';
-import { useHabits } from '@/lib/habits';
+import { replayOnboarding, useHabits } from '@/lib/habits';
 import { disableReminder, enableReminder, REMINDER_TIMES, remindersSupported } from '@/lib/reminders';
 import { uniqueByProduct, useScans } from '@/lib/scans';
 import type { Diet } from '@/lib/database.types';
@@ -29,6 +30,7 @@ const DIETS: { value: Diet; label: string }[] = [
 
 export default function Profil() {
   const { profile, updateProfile } = useAuth();
+  const { premium, simulated } = usePremium();
   const scans = useScans();
   const carnet = useCarnet();
   const badges = useBadges();
@@ -55,7 +57,7 @@ export default function Profil() {
       <View style={{ alignSelf: 'flex-start', marginBottom: -84, zIndex: 1 }}><IconButton icon={ArrowLeft} label="Revenir à l’accueil" onPress={() => router.navigate('/')} /></View>
       <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: -8 }}>
         <View style={{ flex: 1, paddingBottom: 12 }}>
-          <AppText variant="label" style={{ color: colors.muted }}>{profile.premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
+          <AppText variant="label" style={{ color: colors.muted }}>{premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
           <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{profile.first_name ?? 'Mon profil'}</AppText>
         </View>
         <Brocco mood="happy" size={112} label="" playful />
@@ -64,7 +66,7 @@ export default function Profil() {
       <Appear index={1} style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline, paddingVertical: 18 }}>
         {stats.map((s, i) => (
           <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
-            <AppText variant="title" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1.2 }}>{s.value}</AppText>
+            <AppText variant="title" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1.2, fontVariant: ['tabular-nums'] }}>{s.value}</AppText>
             <AppText variant="caption">{s.label}</AppText>
           </View>
         ))}
@@ -132,6 +134,8 @@ export default function Profil() {
           </View>
         </View>
         {remindersSupported ? <ReminderRow /> : null}
+        {simulated ? <Button label="Arrêter le Premium de test" variant="secondary" onPress={cancelPremium} /> : premium ? null : <Button label="Passer Premium" onPress={() => router.push('/premium')} />}
+        <Button label="Revoir l’accueil" variant="secondary" onPress={replayOnboarding} />
       </Appear>
 
       <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>

@@ -10,14 +10,14 @@ import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { PhotoShade } from '@/components/PhotoShade';
 import { CountUp } from '@/components/recettes/CountUp';
+import { MenuCover } from '@/components/recettes/MenuCover';
 import { MenuPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
-import { addFromRecipe } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
-import { scale } from '@/lib/quantities';
-import { duration, euros, ideasOfTheDay, inPantry, isStaple, keepRecipe, menuPrice, servingsFor, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { duration, euros, ideasOfTheDay, keepRecipe, menuPrice, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { planRecipes, shopFor } from '@/lib/semaine';
 import { colors, lift, shadow, springs } from '@/theme/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -31,9 +31,18 @@ export default function Idees() {
   const [deck] = useState(() => ideasOfTheDay(carnet, new Date()));
   const [at, setAt] = useState(0);
   const [kept, setKept] = useState<Recipe[]>([]);
+  // La pile attend sous sa couverture.
+  const [cover, setCover] = useState<'fermée' | 'tourne' | null>(deck.length ? 'fermée' : null);
+  const covered = cover === 'fermée';
   // Ordre donné par les boutons à la carte du dessus : elle part toute seule du bon côté.
   const household = useAuth().profile?.household_size;
   const [order, setOrder] = useState<boolean | null>(null);
+
+  const shown = useSharedValue(covered ? 0 : 1);
+  useEffect(() => {
+    if (!covered) shown.set(withTiming(1, { duration: 420 }));
+  }, [covered, shown]);
+  const tools = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: (1 - shown.get()) * 24 }] }));
 
   function settle(keep: boolean) {
     const recipe = deck[at];
@@ -52,22 +61,23 @@ export default function Idees() {
       <View style={{ flex: 1, paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 12) + 10, paddingHorizontal: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon={X} label="Fermer" onPress={close} />
-          <AppText variant="label" accessibilityRole="header" style={{ flex: 1, fontSize: 16 }}>{at < deck.length ? 'Compose ton menu' : ''}</AppText>
-          {at < deck.length ? <AppText variant="label" style={{ color: colors.muted }}>{at + 1} / {deck.length}</AppText> : null}
+          <AppText variant="label" accessibilityRole="header" style={{ flex: 1, fontSize: 16 }}>{at < deck.length && !covered ? 'Compose ton menu' : ''}</AppText>
+          {at < deck.length && !covered ? <AppText variant="label" style={{ color: colors.muted }}>{at + 1} / {deck.length}</AppText> : null}
         </View>
 
         {at < deck.length ? (
           <>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, zIndex: cover ? 1 : 0 }}>
+              {cover ? <MenuCover recipes={deck} onOpen={() => setCover('tourne')} onGone={() => setCover(null)} /> : null}
               {deck.slice(at, at + 3).reverse().map((r, i, all) => (
-                <SwipeCard key={r.id} recipe={r} depth={all.length - 1 - i} order={i === all.length - 1 ? order : null} width={width} onSettle={settle} />
+                <SwipeCard key={r.id} hidden={covered} recipe={r} depth={all.length - 1 - i} order={i === all.length - 1 ? order : null} width={width} onSettle={settle} />
               ))}
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Animated.View aria-hidden={covered} pointerEvents={covered ? 'none' : 'auto'} style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, tools]}>
               <RoundButton icon={X} label="Passer" bg={colors.surface} fg={colors.ink} onPress={() => setOrder(false)} />
               <Tally recipes={kept} price={menuPrice(kept, household)} />
               <RoundButton icon={Heart} label="Garder dans le menu" bg={colors.ink} fg={colors.white} big onPress={() => setOrder(true)} />
-            </View>
+            </Animated.View>
           </>
         ) : <Bilan kept={kept} />}
       </View>
@@ -84,7 +94,7 @@ function RoundButton({ icon: Icon, label, bg, fg, big, onPress }: { icon: typeof
   );
 }
 
-function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; depth: number; order: boolean | null; width: number; onSettle: (keep: boolean) => void }) {
+function SwipeCard({ recipe, hidden, depth, order, width, onSettle }: { recipe: Recipe; hidden: boolean; depth: number; order: boolean | null; width: number; onSettle: (keep: boolean) => void }) {
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const level = useSharedValue(depth);
@@ -103,7 +113,7 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   }, [order]);
 
   const pan = usePanGesture({
-    enabled: depth === 0 && order === null,
+    enabled: !hidden && depth === 0 && order === null,
     activeOffsetX: [-8, 8],
     onUpdate: (e) => {
       'worklet';
@@ -144,7 +154,7 @@ function SwipeCard({ recipe, depth, order, width, onSettle }: { recipe: Recipe; 
   const facts = [recipe.minutes ? duration(recipe.minutes) : null, recipe.price !== null ? `${euros(recipe.price)}/pers.` : null, recipe.protein !== null ? `${recipe.protein}\u00A0g prot.` : null].filter(Boolean).join('  ·  ');
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View aria-hidden={depth > 0} pointerEvents={depth ? 'none' : 'auto'}
+      <Animated.View aria-hidden={hidden || depth > 0} pointerEvents={hidden || depth ? 'none' : 'auto'}
         style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 34, borderRadius: 40, backgroundColor: colors.photoShade }, lift, card]}>
         <View style={{ flex: 1, borderRadius: 40, overflow: 'hidden' }}>
           <RecipePhoto recipe={recipe} iconSize={200} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -196,16 +206,14 @@ const Stamp = ({ label, bg }: { label: string; bg: string }) => (
 const FAN = [[0, 0, -7], [1, 0.12, 5], [0.5, 0.62, -2], [0.02, 0.72, 6], [1, 0.8, -6]] as const;
 
 function Bilan({ kept }: { kept: Recipe[] }) {
+  const carnet = useCarnet();
   const { profile } = useAuth();
   const pantry = usePantry();
   const n = kept.length;
   const { width, height } = useWindowDimensions();
 
   function shop() {
-    kept.forEach((r) => {
-      const servings = servingsFor(r, profile?.household_size);
-      addFromRecipe(r.id, r.ingredients.filter((i) => !(isStaple(i) && inPantry(pantry, i.name))).map((i) => scale(i, servings / r.servings)));
-    });
+    shopFor(kept, profile?.household_size, pantry);
     haptics.success();
     router.dismissTo('/courses');
   }
@@ -244,7 +252,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
               <Button variant="secondary" label="" icon={Share2} accessibilityLabel="Partager mon menu" onPress={() => setSharing(true)} style={{ width: 58, paddingHorizontal: 0, gap: 0 }} />
             </View>
           ) : null}
-          <Button variant={n ? 'secondary' : 'primary'} label="Retour au carnet" onPress={close} />
+          {n ? <Button variant="secondary" label="Mettre dans ma semaine" haptic={false} onPress={() => { planRecipes(kept, carnet); haptics.success(); router.replace('/semaine'); }} /> : <Button label="Retour au carnet" onPress={close} />}
         </View>
       </Animated.View>
       <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton menu en affiche" poster={<MenuPoster recipes={kept} price={menuPrice(kept, people)} people={people} />} />

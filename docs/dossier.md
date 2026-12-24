@@ -10,8 +10,9 @@ App de cuisine 100 % vegan pour l'App Store et le Play Store. Elle réunit :
 - des recettes pas chères, un menu de la semaine et une liste de courses ;
 - un carnet pour enregistrer ses recettes (ajout manuel, lien d'un site).
 
-Objectif business : 10 k€+ de revenu mensuel récurrent. Abonnement 39,99 €/an avec 7 jours d'essai, ou 5,99 €/mois.
-Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans et imports illimités, menus, courses automatiques.
+Objectif business : 10 k€+ de revenu mensuel récurrent. Abonnement annuel à prix choisi (19,99, 29,99 ou 39,99 €, mêmes fonctions) avec 7 jours d'essai. Proposition à confirmer par Hugo, à changer dans `src/lib/premium.ts`.
+Gratuit : scans illimités, 30 recettes, 1 mélange par jour. Premium : 155 recettes, mélanges illimités, menu de la semaine et courses automatiques.
+Pas encore codé : la limite de 30 recettes, le menu de la semaine et les courses automatiques. À faire avant toute vente, avec les vrais achats (RevenueCat), les conditions et la confidentialité.
 
 ## Décisions
 
@@ -24,7 +25,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 | Brique | Choix |
 | --- | --- |
 | App | Expo SDK 58, TypeScript, Expo Router (routes dans `src/app/`) |
-| Style | Nunito 600 à 900, thème dans `src/theme/theme.ts` |
+| Style | Titres en Caprasimo (`fonts.title`), textes en Nunito 600 à 900, thème dans `src/theme/theme.ts` |
 | Animations | Reanimated (ressorts communs dans `theme.ts`, `Appear`, `PressableScale`, `Confetti`), vibrations dans `src/lib/haptics.ts` |
 | Icônes | lucide-react-native |
 | Scan | expo-camera + API Open Food Facts (attribution ODbL) |
@@ -53,7 +54,7 @@ Gratuit : 10 scans par jour, 3 imports par mois, le catalogue. Premium : scans e
 
 1. Socle et design system (fait).
 2. Supabase, comptes et migrations (fait : `supabase/migrations`, entrée sans compte (connexion anonyme), e-mail facultatif pour la newsletter, profil. Mise en route : `docs/supabase.md`).
-3. Recettes, menu de la semaine, courses. Fait : liste de courses manuelle, rangée par rayon et gardée sur le téléphone (`src/lib/courses.ts`). Fait aussi : 155 recettes de départ (`src/data/catalogue.ts`, prix et protéines estimés), carnet, fiche avec portions, mode cuisine avec minuteurs (`src/lib/cooking.ts`), idées du jour à balayer, envoi des ingrédients vers les courses avec quantités additionnées. Tout est gardé sur le téléphone. À faire : menu de la semaine, catalogue de 150 recettes, synchronisation avec les tables Supabase, notification quand un minuteur finit et que l'app est fermée.
+3. Recettes, menu de la semaine, courses. Fait : liste de courses manuelle, rangée par rayon et gardée sur le téléphone (`src/lib/courses.ts`). Fait aussi : 155 recettes de départ (`src/data/catalogue.ts`, prix et protéines estimés), carnet, fiche avec portions, mode cuisine avec minuteurs (`src/lib/cooking.ts`), idées du jour à balayer, envoi des ingrédients vers les courses avec quantités additionnées. Tout est gardé sur le téléphone. Menu de la semaine fait (`src/lib/semaine.ts`, écran `/semaine`), notification de fin de minuteur faite (`src/lib/timerAlerts.ts`). À faire : synchronisation avec les tables Supabase.
 4. Scan vegan (fait : caméra, analyse Open Food Facts dans `src/lib/openFoodFacts.ts`, fiche produit, historique, 10 scans par jour).
-5. Carnet : ajout manuel fait (`src/app/recette/nouvelle.tsx`, ingrédients animaux repérés par `src/lib/veganCheck.ts`). À faire : import par lien.
+5. Carnet : ajout manuel fait (`src/app/recette/nouvelle.tsx`, ingrédients animaux repérés par `src/lib/veganCheck.ts`). Import par lien d'un site fait (`src/lib/importRecipe.ts`, bloc schema.org de la page ; pas les vidéos).
 6. Onboarding, paywall, publication.

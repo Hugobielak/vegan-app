@@ -5,7 +5,7 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 ## Règles
 
 1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
-2. Un seul titre `display` par écran, aligné à gauche. Les titres de section font 23 à 25 px.
+2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 23 à 25 px.
 3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (26 à 38 px). Une carte blanche ne sert que pour ce qui se touche.
 4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
 5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
@@ -21,6 +21,7 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - Un nouvel aliment : le modéliser dans `scripts/3d/aliment.py`, lancer `post_aliments.py`, l'ajouter à `LIST` et à un rayon de `FAMILIES` dans `Food3D.tsx`. Il doit mener à au moins trois recettes du catalogue.
 - La marmite ne bouge jamais. Le décor, le bord avant, le liquide et la cuillère sortent de la même caméra (`bol.py`, puis `post_bol.py`) et se superposent au pixel près ; leurs places sont dans `components/melange/stage.ts`.
 - Le liquide (`Broth.tsx`) : une couleur de fond, un bras de couleur par aliment, puis le relief 3D. Tout suit une seule horloge, qui s'arrête quand l'écran est caché.
+- Brocco (`Cook.tsx`) est derrière la marmite et remue lui-même : une planche d'images tirée de la vidéo « marmite » (`scripts/brocco/touilleur.py`, qui retire sa marmite et sa petite cuillère et mesure son poing), puis la cuillère 3D tenue par ce poing, puis le poing par-dessus. Pendant le choix, il est au repos (son animation habituelle) et la cuillère est posée contre le bord ; il ne l'attrape et ne remue que quand on appuie sur « Mélanger » (demande de Hugo). Il se tasse pendant le vol d'un aliment et se dresse au plongeon. Sa taille (`stage.cook`) le garde sous le titre : vérifier avec une encoche de 59 points, que le navigateur n'a pas.
 - Le déroulé du mélange (`MIX`) est aussi dans `stage.ts`. La cuillère vient de `cuillere.py`, les dés et les gouttes de `de.py`.
 - Proportions : `post_aliments.py` met tous les aliments à la même surface et écrit leurs tailles dans `foodSizes.ts`. S'en servir (`sizeOf`) pour les poser ou les plonger, jamais une marge fixe.
 - Fluidité : le relief tient en deux bandes d'images (`Relief.tsx`), les recettes sont préparées avant la fin du mélange, et `foodsOf` garde ses résultats en mémoire. Ne pas ajouter une vue animée par image.
@@ -42,3 +43,18 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
 - Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.
 - Mode cuisine : le minuteur est une barre à part, sous la marmite (`StepTimer`). Épices et liquides d’une étape s’animent avec la salière ou la burette 3D (`Season`, couleurs dans `src/lib/seasonings.ts`). Toucher la marmite rejoue la pincée.
+
+## Police des titres
+
+Les gros titres sont en Caprasimo (`fonts.title`), appliquée toute seule par `AppText` : `display`, `title`, et `h2` à partir de 23 points.
+Les textes, les boutons, les petites lignes d’amorce et les chiffres (`fontVariant: ['tabular-nums']`) restent en Nunito.
+
+## L'accueil en 3D et le paywall (`/bienvenue`, `/premium`)
+
+- Une seule scène WebGL (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `moteur.js` : rendu, légumes, caméra, textes. `scenes.js` : un écran par `def(...)`. `Parcours.tsx` : le côté natif (achat, vibrations, issue de secours).
+- Les mêmes 161 légumes passent d'une œuvre à l'autre avec `assemble`. Chaque écran a une seule œuvre, un titre et une phrase.
+- Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.
+- Tout est embarqué dans `ressources.json` (maillages et polices) : rien à charger par le réseau. Pour changer un modèle, voir `scripts/3d/accueil`.
+- Le paywall tient en deux écrans : `duo` (bascule Gratuit ou Premium, trois lignes avec un objet 3D, ce qu'on a et ce que ça change) puis `prix` (curseur et montants à toucher dans une feuille blanche ; la couronne de Brocco s'agrandit avec le montant ; il remercie toujours, il n'est jamais triste au prix le plus bas). L'œuvre se cale entre les textes avec `vise`.
+- Des légumes rangés : anneaux ou lignes à écarts égaux, sans chevauchement (`anneaux`, `rosace`).
+- Le prix, les paliers et la limite de mélanges sont dans `src/lib/premium.ts`.

@@ -1,3 +1,4 @@
+import { Caprasimo_400Regular } from '@expo-google-fonts/caprasimo';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,7 +28,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const [fontsLoaded, fontError] = useFonts({ Caprasimo_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   const { onboarded, reminder } = useHabits();
   // Une police qui ne charge pas ne doit pas bloquer l'app : on affiche alors la police du téléphone.
   const loaded = fontsLoaded || !!fontError;
@@ -57,6 +58,8 @@ function RootStack() {
           <Stack.Screen name="recette/nouvelle" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="cuisine/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="melange" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="semaine" />
           <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>

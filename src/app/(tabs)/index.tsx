@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ArrowRight, ChevronRight, Clock, Flame, User } from 'lucide-react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInUp, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear, AppText, Button, PressableScale, ProgressBar } from '@/components/ui';
+import { Appear, AppText, Button, Headline, PressableScale, ProgressBar } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { DailyQuiz } from '@/components/DailyQuiz';
@@ -23,6 +23,7 @@ import { useBadges } from '@/lib/badges';
 import { isFresh, useCooking } from '@/lib/cooking';
 import { streakOf, useHabits, weekOf } from '@/lib/habits';
 import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
+import { useSemaine, weekAhead } from '@/lib/semaine';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
 
@@ -40,6 +41,7 @@ export default function Home() {
   const scans = uniqueByProduct(useScans()).slice(0, 8);
   useScanSync();
   const carnet = useCarnet();
+  const menu = useSemaine();
   const cooking = useCooking();
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
@@ -48,7 +50,7 @@ export default function Home() {
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
-  const tonight = inProgress ?? ideasOfTheDay(carnet, now, 1)[0];
+  const tonight = inProgress ?? weekAhead(menu, carnet, now)[0].recipe ?? ideasOfTheDay(carnet, now, 1)[0];
   const name = profile.first_name;
   // Le dessus du socle vert, dans le décor.
   const feet = scene.at(0.632, 0.775);
@@ -60,8 +62,7 @@ export default function Home() {
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 28 }}>
           <Scene name={evening ? 'soir' : 'jour'} scroll={scroll}>
             <Animated.View entering={FadeInUp.duration(500)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 80 }}>
-              <AppText variant="label" style={{ opacity: 0.72 }}>{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}</AppText>
-              <AppText variant="display" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header" style={{ marginTop: 4 }}>{evening ? 'Bonsoir' : 'Bonjour'}{name ? `\n${name}` : ''}</AppText>
+              <Headline over={`${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`} lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} />
             </Animated.View>
             <PressableScale accessibilityLabel="Mon profil et mes médailles" hitSlop={8} scaleTo={0.9} onPress={() => router.navigate('/profil')}
               style={[{ position: 'absolute', top: insets.top + 14, right: 20, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, shadow]}>

@@ -3,7 +3,7 @@ import sys; from detourage import *
 from PIL import Image
 from multiprocessing import Pool
 W,H=420,504; TOP=72; name,src,start,ext=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
-if name=='cloche': W=600  # la cloche levée dépasse sur la droite
+if name in('cloche','grimace'): W=600  # la cloche levée dépasse sur la droite
 rd=lambda i:np.clip(cv2.imread(f'{src}/{i+1:03d}.png').astype(np.float32)*(255/252.5),0,255).astype(np.uint8)
 top=lambda im:np.where(im.min(2)<150)[0].min()
 def extend(i,ref):
@@ -69,7 +69,7 @@ def gaps(im,x):
 def outline(im):
     """Toque, assiette et cloche sont blanches ou grises sur blanc : la silhouette vient des gris les plus légers, et les pieds de leur couleur, à cause de l'ombre au sol."""
     f=np.clip(im.astype(np.float32)/255,0,1); n0=im.shape[0]; b=cv2.GaussianBlur(f,(0,0),1.6); mn=b.min(2); sat=f.max(2)-f.min(2); y=np.arange(n0)[:,None]/n0
-    colour=nd.binary_opening((sat>.16)|(f.max(2)<.42),iterations=1); low=.835 if name=='cloche' else .80
+    colour=nd.binary_opening((sat>.16)|(f.max(2)<.42),iterations=1); low=.835 if name in('cloche','grimace') else .80
     # le blanc et le gris, sans le mince liseré flou autour des parties colorées
     pale=nd.binary_opening((mn<.978)&~colour&(y<low),iterations=4)
     if name=='gouter': wide=cv2.GaussianBlur(f,(0,0),2.6).min(2); pale|=nd.binary_opening((wide<.9885)&~nd.binary_dilation(colour,iterations=3)&(y<.24),iterations=5)
@@ -88,6 +88,9 @@ def outline(im):
         # vrai trou (entre un bras et la tête) : blanc pur, bordé de vert, sans pupille à côté
         gap=m.sum()>150 and np.median(mn[sl][m])>.97 and (sat[sl][ring]>.2).mean()>.3 and black[sl][ring].mean()<.06
         if not gap: core[sl]|=m
+    if name=='grimace':
+        # petits restes de blanc dans les angles (sous l'assiette, contre la cloche) : ils touchent le fond, on les lui rend
+        out=~core; core&=~nd.binary_propagation(out,mask=out|((f.min(2)>.955)&(sat<.05)&nd.binary_dilation(out,iterations=16))); core=nd.binary_opening(core,iterations=2)
     inner=nd.binary_erosion(core,iterations=3); outer=nd.binary_dilation(core,iterations=2)
     idx=nd.distance_transform_edt(~inner,return_distances=False,return_indices=True); F=f[idx[0],idx[1]]; d=1-F
     a=np.clip(((1-f)*d).sum(2)/np.maximum((d*d).sum(2),1e-3),0,1); soft=cv2.GaussianBlur(core.astype(np.float32),(0,0),1.1); a=np.where((d.max(2)<.45)|(F.max(2)-F.min(2)<.1),soft,a)
@@ -108,23 +111,28 @@ def pot(im,x):
     edge=(POT>.02)&~inside; idx=nd.distance_transform_edt(~nd.binary_erosion(inside,iterations=2),return_distances=False,return_indices=True); x[edge,:3]=f[idx[0],idx[1]][edge]
     low=np.arange(a.shape[0])>a.shape[0]*.70; a[low]=POT[low]; x[...,3]=a; return x
 def one(a):
-    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=im if im.shape[1]==1120 else cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=outline(im) if name in('cloche','gouter') else gaps(im,matte(im))
+    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=im if im.shape[1]==1120 else cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=outline(im) if name in('cloche','gouter','grimace') else gaps(im,matte(im))
     if name=='marmite': x=pot(im,x)
     if geo is None: return x
     cx,by,sc,h=geo; M=np.float32([[sc,0,W/2-cx*sc],[0,sc,h-H+H*225/240-by*sc]])
     y=unpre(cv2.warpAffine(cv2.GaussianBlur(premul(x),(0,0),.55),M,(W,h),flags=cv2.INTER_LINEAR)); return cv2.cvtColor((y*255).round().astype(np.uint8),cv2.COLOR_BGRA2RGBA)
 if __name__=='__main__':
-    x=one((0,None,None)); ys,xs=np.where(x[...,3]>.5); h=round(H*1.2) if ext else H; geo=((xs.min()+xs.max())/2,ys.max(),H*.9/(ys.max()-ys.min()),h)
+    x=one((12 if name=='grimace' else 0,None,None)); ys,xs=np.where(x[...,3]>.5); h=round(H*1.2) if ext else H; geo=((xs.min()+xs.max())/2,ys.max(),H*.9/(ys.max()-ys.min()),h)
     cut=[i for i in range(144) if ext and top(rd(i))<4]; ref={i:min((min(cut)-1,max(cut)+1),key=lambda q:abs(q-i)) for i in cut}; print(cut)
     order=[(start+j)%144 for j in range(144)]
-    with Pool(2) as p: fr=p.map(one,[(i,ref.get(i),geo) for i in order])
+    with Pool(4) as p: fr=p.map(one,[(i,ref.get(i),geo) for i in order])
     I=[Image.fromarray(f) for f in fr]
     if name=='cloche':
         # l'attente, en aller-retour, puis l'ouverture, un peu plus vive, qui s'arrête sur l'assiette vide
         a=I[0:26]+I[24:0:-1]; o=I[36:92]
         a[0].save('/tmp/an/cloche-attente.webp',save_all=True,append_images=a[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
         o[0].save('/tmp/an/cloche-ouvre.webp',save_all=True,append_images=o[1:],duration=[28]*(len(o)-1)+[60000],loop=1,quality=76,method=4,minimize_size=True)
-    if name!='cloche': I[0].save(f'/tmp/an/{name}.webp',save_all=True,append_images=I[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
+    if name=='grimace':
+        # la main monte et la cloche se lève en accéléré, pour que la grimace tombe avec le sceau ; la fin reste à sa vitesse
+        t=[(i,30) for i in range(24,48,2)]+[(i,28) for i in range(48,60)]+[(i,36) for i in range(60,90,2)]+[(i,42) for i in range(90,144)]
+        o=[I[i] for i,_ in t]; o[0].save('/tmp/an/grimace.webp',save_all=True,append_images=o[1:],duration=[d for _,d in t[:-1]]+[60000],loop=1,quality=76,method=4,minimize_size=True)
+        I[140].save('/tmp/an/grimace-pose.webp',quality=82,method=4)
+    if name not in('cloche','grimace'): I[0].save(f'/tmp/an/{name}.webp',save_all=True,append_images=I[1:],duration=42,loop=0,quality=74,method=4,minimize_size=True)
     pick=[order.index(q) for q in ([14,20,26,30,33,34,36,38,41,44,45,50] if ext else range(0,144,12))]
     m=Image.new('RGBA',(W*6,h*2),'#5A46A0')
     for j,q in enumerate(pick): m.alpha_composite(I[q],(j%6*W,j//6*h))

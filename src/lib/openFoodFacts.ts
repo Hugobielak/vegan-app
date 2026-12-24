@@ -2,7 +2,7 @@
  * Open Food Facts : données sous licence ODbL, attribution « Source : Open Food Facts » obligatoire.
  * API : https://openfoodfacts.github.io/openfoodfacts-server/api/
  */
-import { ingredientLabel, productLabel } from './label';
+import { ingredientLabel, productLabel, splitList } from './label';
 import { readLocal, writeLocal } from './storage';
 import { judge, type VeganAnalysis } from './verdict';
 
@@ -137,10 +137,21 @@ export const inSentence = (name: string) => (/^E\d/.test(name) ? name : name ===
 export function analyzeVegan(p: OffProduct): VeganAnalysis {
   const french = frenchNames(p);
   const foreign = !!p.ingredients_lc && p.ingredients_lc !== 'fr';
-  return judge(p, (i, status) => {
+  const base = judge(p, (i, status) => {
     const name = french(i);
     if (!name && foreign && status === 'note') return 'Arômes';
     // Un mot étranger sans traduction ne dit rien à la personne : on ne le montre que s'il compte pour le verdict.
     return !name && foreign && status === 'ok' ? '' : ingredientLabel(name ?? i.text);
   });
+  // La base découpe la liste dans une seule langue, parfois l'espagnol, alors que l'étiquette française existe : on lit les deux.
+  if (!foreign || !p.ingredients_text_fr) return base;
+  const ingredients = splitList(p.ingredients_text_fr);
+  if (!ingredients.some((i) => ingredientLabel(i.text))) return base;
+  const label = judge({ ...p, ingredients }, (i) => ingredientLabel(i.text));
+  // Un ingrédient animal vu dans l'une des deux listes suffit. Sinon, l'étiquette française lève les doutes nés d'une autre langue.
+  if (label.culprits.length) return label.verdict === base.verdict || !base.culprits.length ? label : base;
+  // Même réponse : on montre les noms français de l'étiquette.
+  if (label.verdict === base.verdict && !label.unreadable) return label;
+  if (base.culprits.length || base.verdict !== 'inconnu' || base.knownDoubt) return base;
+  return label;
 }

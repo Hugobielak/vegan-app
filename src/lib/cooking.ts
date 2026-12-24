@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createStore } from './store';
+import { syncTimerAlerts } from './timerAlerts';
 
 /**
  * Recette en cours. Gardée sur le téléphone : on peut répondre à un appel ou aller voir ses courses, puis reprendre au même endroit.
@@ -13,7 +14,9 @@ export const useCooking = store.useValue;
 
 const patch = (change: Partial<Cooking>) => {
   const c = store.get();
-  if (c) store.set({ ...c, ...change, at: Date.now() });
+  if (!c) return;
+  store.set({ ...c, ...change, at: Date.now() });
+  if (change.timers) syncTimerAlerts(change.timers);
 };
 
 /** Démarre, ou reprend si c'est la même recette. */
@@ -21,10 +24,14 @@ export function startCooking(recipeId: string, servings: number) {
   const c = store.get();
   if (c?.recipeId === recipeId && isFresh(c)) return patch({ servings });
   store.set({ recipeId, servings, step: 0, timers: [], at: Date.now() });
+  syncTimerAlerts([]);
 }
 
 export const goToStep = (step: number) => patch({ step });
-export const stopCooking = () => store.set(null);
+export function stopCooking() {
+  store.set(null);
+  syncTimerAlerts([]);
+}
 /** Au-delà de six heures, on ne propose plus de reprendre. */
 export const isFresh = (c: Cooking, now = Date.now()) => now - c.at < 6 * 3_600_000;
 

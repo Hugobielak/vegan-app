@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText, Button, Sheet } from '@/components/ui';
+import { haptics } from '@/lib/haptics';
+import { buyPremium, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
+import { colors } from '@/theme/theme';
+import Accueil3D from './Accueil3D';
+import type { Depart, Lien, Vibration } from './scenes';
+
+const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
+/** Si la 3D n'est toujours pas là après ce délai, on propose d'entrer sans elle. */
+const PATIENCE_MS = 12000;
+const LIENS: Record<Lien, { title: string; text: string }> = {
+  conditions: { title: 'Conditions', text: 'Le texte sera ajouté avant la publication.' },
+  confidentialite: { title: 'Confidentialité', text: 'Le texte sera ajouté avant la publication. Pour l’instant, tes données restent sur ce téléphone.' },
+  restaurer: { title: 'Restaurer un achat', text: 'Ça marchera avec les vrais achats. Dans cette version de test, il n’y a rien à restaurer.' },
+};
+
+type Props = { depart: Depart; onFin: (recette: string | null) => void };
+
+/** L'accueil en 3D et le paywall partagent la même scène. Ici, le côté natif : achat, vibrations et issue de secours. */
+export function Parcours({ depart, onFin }: Props) {
+  const insets = useSafeAreaInsets();
+  const [ready, setReady] = useState(false);
+  const [late, setLate] = useState(false);
+  const [price, setPrice] = useState<number | null>(null);
+  const [link, setLink] = useState<Lien | null>(null);
+  const answer = useRef<((paid: boolean) => void) | null>(null);
+
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setLate(true), PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  function close(paid: boolean) {
+    if (paid && price !== null) buyPremium(price);
+    setPrice(null);
+    answer.current?.(paid);
+    answer.current = null;
+  }
+  const vibre = async (genre: Vibration) => {
+    if (genre === 'succes') haptics.success();
+    else if (genre === 'fort') haptics.strong();
+    else haptics.select();
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.honey }}>
+      <StatusBar style="auto" />
+      <Accueil3D
+        depart={depart}
+        paywall={depart === 'duo'}
+        marges={{ haut: insets.top, bas: insets.bottom }}
+        prix={PRICES}
+        prixConseille={SUGGESTED_PRICE}
+        pret={async () => setReady(true)}
+        vibre={vibre}
+        acheter={(chosen) => new Promise<boolean>((resolve) => {
+          answer.current = resolve;
+          setPrice(chosen);
+        })}
+        loi={async (lien) => setLink(lien)}
+        fin={async (recette) => onFin(recette)}
+        fermer={async () => onFin(null)}
+        dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', style: { flex: 1 } }}
+      />
+
+      {late && !ready ? (
+        <Animated.View entering={FadeIn} style={{ position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 24, gap: 12 }}>
+          <AppText variant="label" style={{ textAlign: 'center' }}>L’animation met du temps à s’ouvrir.</AppText>
+          <Button label="Entrer dans l’app" onPress={() => onFin(null)} />
+        </Animated.View>
+      ) : null}
+
+      <Sheet visible={price !== null} onClose={() => close(false)} label="Achat simulé">
+        <AppText variant="title" accessibilityRole="header">Achat simulé</AppText>
+        <AppText style={{ marginTop: 8, color: colors.muted }}>
+          {`Version de test\u00A0: tu ne paies rien. Dans la vraie app, le téléphone demanderait ici de confirmer 7 jours gratuits, puis ${euros(price ?? SUGGESTED_PRICE)} par an.`}
+        </AppText>
+        <View style={{ gap: 10, marginTop: 24 }}>
+          <Button label="Simuler l’achat" onPress={() => close(true)} />
+          <Button label="Annuler" variant="secondary" onPress={() => close(false)} />
+        </View>
+      </Sheet>
+      <Sheet visible={!!link} onClose={() => setLink(null)} label={link ? LIENS[link].title : 'Information'}>
+        {link ? (
+          <>
+            <AppText variant="title" accessibilityRole="header">{LIENS[link].title}</AppText>
+            <AppText style={{ marginTop: 8, color: colors.muted }}>{LIENS[link].text}</AppText>
+            <Button label="Fermer" onPress={() => setLink(null)} style={{ marginTop: 24 }} />
+          </>
+        ) : null}
+      </Sheet>
+    </View>
+  );
+}

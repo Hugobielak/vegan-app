@@ -4,6 +4,7 @@
  * Principe : la justesse passe avant la simplicité. On répond clairement quand rien d'animal n'est en jeu, et on garde
  * « à vérifier » pour un vrai doute, en nommant l'ingrédient. Sources et mesures : docs/verdict.md.
  */
+import { PLANT_WORDS } from '@/data/plantWords';
 import type { ScanVerdict } from './database.types';
 import type { OffIngredient, OffProduct } from './openFoodFacts';
 
@@ -12,6 +13,8 @@ export type IngredientStatus = 'ok' | 'note' | 'doute' | 'vegetarien' | 'non';
 export type AnalyzedIngredient = { name: string; status: IngredientStatus };
 export type VeganAnalysis = {
   verdict: ScanVerdict;
+  /** Un des doutes vient de la base elle-même, pas d'un mot que l'app ne connaît pas. */
+  knownDoubt: boolean;
   /** Vrai si la fiche n'a pas de liste d'ingrédients. */
   uncertain: boolean;
   /** Une partie de la liste ne se lit pas (autre alphabet, photo floue) : elle peut cacher quelque chose. */
@@ -31,15 +34,30 @@ const plain = (t = '') => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').
 
 // Open Food Facts les classe « peut-être vegan ». En Europe, ils ne sont pas d'origine animale, ou l'allergène serait écrit
 // (la lécithine d'œuf doit être signalée comme œuf, le lait du chocolat noir comme lait).
-const CLEAR = /^en:(.*-)?(sugar|sugars|sugar-cube|sugar-syrup|molasses|syrup|caramel|sourdough|alcohol|dark-chocolate|dark-chocolate-chunks|chocolate-powder|tomato-concentrate)$|^en:(e322i*|e170i*|e101i*|e375|e150[a-d]?|spirulina-concentrate|(apple|orange|lemon|lime|citrus|grapefruit|fruit|plant|vegetable|tea|malt)-extract|vegetable-oil|vegetable-fat|oil|e160ai*)$|^fr:sucre-/;
+const CLEAR = /^en:(.*-)?(sugar|sugars|sugar-cube|sugar-syrup|molasses|syrup|caramel|sourdough|alcohol|durum-wheat-semolina-pasta|dark-chocolate|dark-chocolate-chunks|chocolate-powder|tomato-concentrate)$|^en:(e322i*|e170i*|e101i*|e375|e960[a-d]?|e150[a-d]?|spirulina-concentrate|(apple|orange|lemon|lime|citrus|grapefruit|fruit|plant|vegetable|tea|malt)-extract|vegetable-oil|vegetable-fat|oil|e160ai*)$|^fr:sucre-/;
 const FLAVOUR = /flavou?r|^fr:aromes?\b/;
 
 // Filet de sécurité : ces mots l'emportent quand Open Food Facts n'a pas reconnu l'ingrédient.
-const PLANT_MILK = /\b(laits?|boissons?|cremes?|beurres?|yaourts?|fromages?|steaks?|saucisses?) (vegetale?s?|vegan|de |d |au |a la |a l )?(vegetale?s?|vegan|coco|noix de coco|amandes?|soja|avoine|riz|cajou|noisettes?|cacao|cacahuetes?|arachides?|karite|sesame|tartre|epeautre|chanvre|tournesol|pistaches?|marrons?|mangue|cassis|menthe)\b/g;
-const DAIRY = /\b(laits?|lactoserum|lactose|beurre|babeurre|cremes?|fromages?|yaourts?|caseines?|caseinates?|oeufs?|ovalbumine|miel|emmental|parmesan|mozzarella|cheddar|gruyere|mascarpone|ricotta|whey|milk|butter|cream|cheese|eggs?|honey)\b/;
-const MEAT = /\b(viandes?|boeuf|veau|porc|jambon|lard|lardons?|bacon|saindoux|suif|poulet|volaille|dinde|canard|agneau|gelatine|presure|poissons?|saumon|thon|anchois|crevettes?|crustaces?|cochenille|carmins?|collagene|gelatin|beef|pork|chicken|fish)\b/;
+const NUTS = 'coco|noix de coco|amandes?|soja|avoine|riz|cajou|noisettes?|cacahuetes?|arachides?|sesame|epeautre|chanvre|tournesol|pistaches?|quinoa';
+/** Laits, crèmes et beurres végétaux. « Yaourt au cacao » ou « fromage au sésame » n'en sont pas : ce sont des parfums. */
+const PLANT_MILK = new RegExp(
+  [
+    `\\b(laits?|boissons?|cremes?) (de |d )?(${NUTS})\\b`,
+    `\\b(beurres?|puree|cremes?) (de |d )(${NUTS}|cacao|karite|mangue|illipe|kokum)\\b`,
+    '\\bcremes? de (tartre|marrons?|chataignes?|cassis|menthe|mures?|framboises?|peches?|cacao|riz|balsamique)\\b',
+    '\\b(laits?|boissons?|cremes?|beurres?|yaourts?|desserts?|fromages?|steaks?|saucisses?|specialites?|viandes?) (au soja|de soja|soja|vegetale?s?|vegetaux|vegane?s?)\\b',
+    '\\b(coconut|almond|soya?|oat|rice|cashew|hazelnut|peanut|nut|cocoa|shea|plant|plant based|vegan|vegetable) (milk|cream|butter|drink|yogh?urt|cheese|meat)\\b',
+    '\\bcream of (tartar|coconut)\\b',
+    '\\b(leche|latte|crema|manteca|burro|mantequilla) (de|di) (coco|cocco|cacao|almendras|mandorle|soja|soia)\\b',
+  ].join('|'),
+  'g',
+);
+/** Produits laitiers, œufs, produits de la ruche. */
+const DAIRY = /\b(laits?|lactes?|lactoserum|lactose|beurres?|babeurre|cremes?|fromages?|fromagere?s?|yaourts?|caseines?|caseinates?|oeufs?|ovalbumine|ovoproduits?|albumen|miel|abeilles?|propolis|gelee royale|emmental|parmesan|parmigiano|pecorino|mozzarella|cheddar|gruyere|mascarpone|ricotta|roquefort|camembert|reblochon|feta|brie|chevre|brebis|kefir|skyr|ghee|petit suisse|whey|milk|butter|buttermilk|cream|cheese|yogh?urts?|eggs?|honey|beeswax|casein|caseinate|milch|molke|sahne|kase|kaese|ei|eier|eigelb|honig|leche|queso|mantequilla|nata|huevos?|miele|latte|burro|formaggio|uov[ao]|melk|kaas|boter|eieren)\b/;
+/** Viandes, poissons, fruits de mer, insectes et ce qu'on en tire. */
+const MEAT = /\b(viandes?|animale?s?|animaux|os|sang|boeuf|veau|porc|porcine?s?|bovine?s?|jambon|lard|lardons?|bacon|saindoux|suif|couenne|boyaux?|poulet|poule|volailles?|dinde|dindonneau|canard|oie|pintade|chapon|cailles|lapin|agneau|mouton|gibier|sanglier|cerf|chevreuil|cheval|foies?|rognons?|tripes|saucisses?|saucissons?|chorizo|merguez|andouilles?|andouillettes?|boudins?|rillettes|mortadelle|salami|pancetta|prosciutto|coppa|gelatine|presure|collagene|keratine|elastine|lanoline|squalene|castoreum|gomme laque|shellac|poissons?|saumon|thon|anchois|cabillaud|morue|colin|merlu|merlan|lieu (noir|jaune)|sardines?|maquereaux?|harengs?|truites?|dorade|daurade|raie|sole|limande|anguilles?|surimi|caviar|tarama|fumet|nuoc mam|calamars?|calmars?|encornets?|seiches?|poulpes?|moules|huitres?|palourdes?|bulots?|bigorneaux|saint jacques|petoncles?|ormeaux?|fruits de mer|crevettes?|gambas|langoustes?|langoustines?|homards?|crabes?|ecrevisses?|krill|crustaces?|mollusques?|oursins?|escargots?|grenouilles?|insectes?|grillons?|criquets?|tenebrions?|acheta|vers de farine|cochenille|carmins?|gelatin|isinglass|rennet|beef|pork|veal|lamb|ham|turkey|duck|chicken|meat|liver|lard|tallow|bone|fish|tuna|salmon|cod|anchov(y|ies)|shrimps?|prawns?|crab|lobsters?|mussels?|oysters?|clams?|squid|octopus|crickets?|cochineal|carmine|schwein|schweinefleisch|rindfleisch|huhn|fisch|carne|cerdo|pollo|jamon|pescado|atun|gelatina|vlees|vis|kip)\b/;
 /** Morceaux de phrase de l'emballage pris pour des ingrédients. */
-const NOISE = /trace|peut contenir|peuvent|contenir|allergen|agriculture|biologique|equitable|raffine|origine|minimum|valeurs|nutrition|energie|conserver|en gras|attention|enfants|informations?|issus?\b|originaire|exprimes? en|^des et|francais|cultives?|convient|^\d|^.{0,2}$/;
+const NOISE = /trace|contient |peut contenir|peuvent|contenir|allergen|agriculture|biologique|equitable|raffine|origine|minimum|valeurs|nutrition|energie|conserver|en gras|attention|enfants|informations?|issus?\b|originaire|exprimes? en|^des et|francais|cultives?|convient|^\d|^.{0,2}$/;
 /** Végétal, minéral ou simple nom de fonction (« acidifiant : … »), écrit d'une façon qu'Open Food Facts ne connaît pas. */
 const HARMLESS = /\b(farines?|ble|epeautre|avoine|avoune|seigle|orge|mais|riz|quinoa|sarrasin|petales?|flocons?|son|sucres?|sirop|coco|cocos|cacao|chocolat noir|canne|betteraves?|fruits?|pommes?|figues?|raisins?|abricots?|dattes?|orange|citron|fraises?|framboises?|carottes?|tomates?|oignons?|pommes? de terre|legumes?|plantes?|menthe|mentha|menthol|eucalyptus|melisse|huiles?|lin|colza|tournesol|cire de carna?uba|gomme|amidon|fecule|pectines?|sel|eau|eaux|epices?|poivre|curcuma|vanille|spiruline|charbon vegetal|carotenes?|tocopherols?|levures?|soja|pois|lentilles?|haricots?|noix|amandes?|amandons?|noisettes?|cacahuetes?|sesame|graines?|acidifiants?|acidity regulator|correcteurs? d acidite|anti ?ox[iy]d[ai]nts?|antioxidant|colou?r|colorants?|emulsifiants?|epaississants?|gelifiants?|stabilisants?|conservateurs?|sweetener|edulcorants?|glazing agent|agents? d enrobage|(agents? )?anti ?agglomerants?|anti caking agent|raising agent|poudres? a lever|minerals?|mineraux|carotene|vitamine c|gruau|malt|agave|glycosides de steviol|bicarbonates?|chlorures?|nitrates?|sulfates?|calcium|magnesium|sodium|potassium|jus|juice|tomatoes|vegetable|acid malate|acides? (citrique|phosphorique|malique|tartrique|ascorbique|carbonique)|vert|moutarde|cafeine|saccharose|sulfite|algues?|flax|(extraits?|jus|pulpe) d agrumes)\b/;
 
@@ -56,16 +74,34 @@ const worse = (a: IngredientStatus, b: IngredientStatus) => (RANK[b] > RANK[a] ?
 const NOTICE = /\b(traces?|peuvent contenir|peut contenir|may contain|suitable for|convient aux?)\b/;
 const isNotice = (i: OffIngredient) => i.vegan !== 'no' && plain(i.text).search(NOTICE) === 0;
 
+/** Additifs écrits par leur seul code. Les autres sont végétaux, minéraux ou de synthèse. */
+const CODE = /^e ?(\d{3,4})[a-z]{0,4}$/;
+const ANIMAL_CODES = [120, 428, 441, 542, 904];
+const HIVE_CODES = [901, 1105];
+const UNSURE_CODES = [304, 422, 430, 431, 432, 433, 434, 435, 436, 442, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 481, 482, 483, 484, 491, 492, 493, 494, 495, 570, 572, 585, 626, 627, 628, 629, 630, 631, 632, 633, 634, 635, 640, 910, 913, 920, 921, 966];
+const codeStatus = (n: number): IngredientStatus => (ANIMAL_CODES.includes(n) ? 'non' : HIVE_CODES.includes(n) ? 'vegetarien' : UNSURE_CODES.includes(n) ? 'doute' : 'ok');
+
+/** Tous les mots sont-ils connus pour être végétaux, minéraux ou neutres ? « Jus de moules » ne passe pas grâce à « jus ». */
+function allKnown(text: string) {
+  // Un autre alphabet ne se lit pas : on ne peut rien promettre.
+  if (/[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(text)) return false;
+  return (text.match(/[a-z]{2,}/g) ?? []).every((w) => PLANT_WORDS.has(w) || HARMLESS.test(w));
+}
+
 function statusOf(i: OffIngredient, animalTaste: boolean): IngredientStatus {
   if (i.vegan === 'no') return i.vegetarian === 'yes' ? 'vegetarien' : 'non';
   const id = i.id ?? '';
   const text = plain(i.text);
   const nested = !!i.ingredients?.length;
   if (id === 'en:cholecalciferol' || id === 'en:vitamin-d' || /^vitamines? d3?$/.test(text)) return 'doute';
-  if (i.vegan === 'yes') return 'ok';
+  if (i.vegan === 'yes' || /^en:e960[a-d]?$/.test(id)) return 'ok';
   if (FLAVOUR.test(id) || /^aromes?\b/.test(text)) return animalTaste || ANIMAL_TASTE.test(plain(id)) || ANIMAL_TASTE.test(text) ? 'doute' : 'note';
   if (i.vegan === 'maybe') return CLEAR.test(id) || /\b(origine )?vegetale?s?\b/.test(text) || nested ? 'ok' : 'doute';
   // Ingrédient non reconnu : on lit les mots.
+  const code = CODE.exec(text);
+  if (code) return codeStatus(Number(code[1]));
+  // Les ferments sont des bactéries, même ceux « de yaourt ».
+  if (/^(ferments?|cultures?) (de |du )?(yaourts?|lactiques?)$/.test(text)) return 'ok';
   const notice = text.search(NOTICE);
   if (notice >= 0) {
     // Ce qui suit « peut contenir » ne compte pas ; ce qui précède, si.
@@ -73,17 +109,41 @@ function statusOf(i: OffIngredient, animalTaste: boolean): IngredientStatus {
     return MEAT.test(before) ? 'non' : DAIRY.test(before) ? 'vegetarien' : 'ok';
   }
   if (/acides? gras|fatty acid|glycerides?|stearate/.test(text)) return 'doute';
-  const rest = text.replace(PLANT_MILK, ' ').replace(/\bsans [a-z]+/g, ' ');
+  const rest = text.replace(PLANT_MILK, ' ').replace(/\b(sans|aucune?)( [a-z]+){0,3} d origine animale/g, ' ').replace(/\bsans [a-z]+/g, ' ');
   if (/\b(saveur|gout)\b/.test(rest) && (MEAT.test(rest) || DAIRY.test(rest))) return 'doute';
   if (MEAT.test(rest)) return 'non';
   if (DAIRY.test(rest)) return 'vegetarien';
-  return nested || NOISE.test(text) || HARMLESS.test(text) ? 'ok' : 'doute';
+  return nested || NOISE.test(text) || allKnown(rest) ? 'ok' : 'doute';
 }
 
 // Un produit à un seul ingrédient n'a pas toujours de liste. Ces familles-là ne laissent pas de place au doute.
 const SINGLE = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:beet-sugars', 'en:lump-sugar', 'en:mineral-waters', 'en:spring-waters', 'en:salts', 'en:rices', 'en:olive-oils', 'en:sunflower-oils', 'en:wheat-flours', 'en:fresh-fruits', 'en:fresh-vegetables', 'en:dried-lentils'];
 const SUGARS = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:beet-sugars', 'en:lump-sugar', 'en:brown-sugars'];
 const ANIMAL_ALLERGENS = ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs'];
+
+/** Rayons où tout est d'origine animale : des œufs ou du beurre n'ont souvent pas de liste d'ingrédients. */
+const ANIMAL_AISLES: [RegExp, string, IngredientStatus][] = [
+  [/^en:(eggs|chicken-eggs|fresh-eggs|duck-eggs|quail-eggs|.*-chicken-eggs|.*-eggs)$/, 'Œufs', 'vegetarien'],
+  [/^en:(honeys|flower-honeys|.*-honeys)$/, 'Miel', 'vegetarien'],
+  [/^en:(butters|cow-milks|milks|goat-milks|sheep-milks|homogenized-milks|fermented-milk-products|animal-milks|(whole|skimmed|semi-skimmed)-milks)$/, 'Lait', 'vegetarien'],
+  [/^en:(cheeses|cow-cheeses|goat-cheeses|sheep-s-milk-cheeses)$/, 'Lait', 'vegetarien'],
+  [/^en:(meats|beef|pork|poultries|chickens|hams|sausages|beef-meat|pork-meat)$/, 'Viande', 'non'],
+  [/^en:(fishes|salmons|tunas|seafood|shellfish|crustaceans|molluscs|shrimps|oysters|mussels)$/, 'Poisson ou fruits de mer', 'non'],
+];
+const PLANT_AISLES = /plant-based-(milk|egg|meat|cheese|butter|cream|yogurt|fish|alternative)|plant-milks|milk-substitutes|egg-substitutes|meat-(analogues|alternatives)|dairy-substitutes|substitutes|vegan|chocolate/;
+/** Un titre qui commence ainsi ne laisse pas de doute, même sans rayon : « 6 œufs plein air », « Miel de lavande ». */
+const TITLES: [RegExp, string, IngredientStatus][] = [
+  // Même au milieu du titre : des pâtes aux œufs ne sont pas vegan non plus.
+  [/^(?!.*\b(sans|free|chocolat|chocolate|paques|easter|surprise|praline|substitut|substitute|replacer|remplace)\b).*\b(oeufs?|eggs?)\b/, 'Œufs', 'vegetarien'],
+  [/^miels?\b/, 'Miel', 'vegetarien'],
+];
+
+/** Ce qu'est le produit lui-même, quand sa liste manque ou ne se lit pas. */
+function animalItself(categories: string[], title: string): AnalyzedIngredient | null {
+  if (PLANT_AISLES.test(categories.join(' ')) || /\b(vegan|vegetal)/.test(title)) return null;
+  const found = ANIMAL_AISLES.find(([r]) => categories.some((c) => r.test(c))) ?? TITLES.find(([r]) => r.test(title));
+  return found ? { name: found[1], status: found[2] } : null;
+}
 
 /** Quand le nom ne se lit pas (phrase de l'emballage), on garde au moins ce qui pose problème. */
 const FAMILIES: [RegExp, string][] = [[/lait|milk|lact|whey/, 'Lait'], [/beurre|butter/, 'Beurre'], [/creme|cream/, 'Crème'], [/fromage|cheese/, 'Fromage'], [/oeuf|egg|ovalb/, 'Œuf'], [/miel|honey/, 'Miel'], [/porc|pork|lard|jambon/, 'Porc'], [/veau|boeuf|beef/, 'Bœuf ou veau'], [/poulet|volaille|dinde|canard|chicken/, 'Volaille'], [/poisson|fish|thon|saumon/, 'Poisson'], [/gelatin/, 'Gélatine']];
@@ -100,10 +160,12 @@ export function judge(p: OffProduct, nameOf: (i: OffIngredient, status: Ingredie
 
   const doubts: AnalyzedIngredient[] = [];
   let unreadable = false;
+  let knownDoubt = false;
   const read = (i: OffIngredient): IngredientStatus => {
     if (isNotice(i)) return 'ok';
     const own = statusOf(i, animalTaste);
     if (own === 'doute' && i.text) {
+      if (i.vegan === 'maybe') knownDoubt = true;
       const name = nameOf(i, own);
       if (name) doubts.push({ name, status: own });
       else unreadable = true;
@@ -145,8 +207,15 @@ export function judge(p: OffProduct, nameOf: (i: OffIngredient, status: Ingredie
     verdict = doubts.length || unreadable || allergen ? 'inconnu' : 'vegan';
   }
 
+  const itself = verdict === 'inconnu' ? animalItself(categories, title) : null;
+  if (itself) {
+    ingredients.unshift(itself);
+    culprits.push(itself);
+    verdict = itself.status === 'non' ? 'non_vegan' : 'vegetarien';
+  }
+
   const note = verdict !== 'vegan' || certified ? null : ingredients.some((i) => i.status === 'note') ? 'aromes' : categories.some((c) => SUGARS.includes(c)) ? 'sucre' : null;
   // On n'affiche ni l'illisible, ni deux fois le même nom.
   const shown = ingredients.filter((i, k) => i.name && ingredients.findIndex((o) => o.name.toLowerCase() === i.name.toLowerCase() && o.status === i.status) === k);
-  return { verdict, uncertain, certified, unreadable: unreadable && verdict === 'inconnu', ingredients: shown, culprits: shown.filter((i) => i.status === 'non' || i.status === 'vegetarien'), doubts: verdict === 'inconnu' ? doubts : [], note };
+  return { verdict, knownDoubt, uncertain: uncertain && !itself, certified, unreadable: unreadable && verdict === 'inconnu', ingredients: shown, culprits: shown.filter((i) => i.status === 'non' || i.status === 'vegetarien'), doubts: verdict === 'inconnu' ? doubts : [], note };
 }

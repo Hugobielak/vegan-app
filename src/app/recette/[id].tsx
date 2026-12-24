@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
+import { CalendarPlus, Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
 import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
   Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
@@ -14,12 +14,14 @@ import { PhotoShade } from '@/components/PhotoShade';
 import { BagDrop } from '@/components/recettes/BagDrop';
 import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
+import { PlanSheet } from '@/components/recettes/PlanSheet';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Stepper } from '@/components/recettes/Stepper';
 import { useAuth } from '@/lib/auth';
 import { clock, goToStep, isFresh, startCooking, useCooking } from '@/lib/cooking';
 import { addFromRecipe, recipeItemState, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
+import { siteOf } from '@/lib/importRecipe';
 import { formatAmount, scale, type Ingredient } from '@/lib/quantities';
 import { duration, euros, findRecipe, inPantry, servingsFor, isStaple, timesCooked, togglePantry, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
@@ -63,6 +65,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   const [picked, setServings] = useState<number | null>(null);
   const servings = picked ?? resumable?.servings ?? household;
   const [have, setHave] = useState<string[]>([]);
+  const [planning, setPlanning] = useState(false);
   const [added, setAdded] = useState<Ingredient[] | null>(null);
 
   const ingredients = recipe.ingredients.map((i) => scale(i, servings / recipe.servings));
@@ -138,12 +141,17 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
         <View style={{ marginTop: -34, paddingTop: 28, paddingHorizontal: 22, gap: 34, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34 }}>
           <Appear index={1} style={{ gap: 22 }}>
             {recipe.pitch ? <AppText style={{ fontSize: 18, lineHeight: 26 }}>{recipe.pitch}</AppText> : null}
+            {recipe.link ? (
+              <PressableScale accessibilityLabel={`Voir la page d’origine sur ${siteOf(recipe.link)}`} hitSlop={10} onPress={() => void Linking.openURL(recipe.link!)}>
+                <AppText variant="label" style={{ color: colors.muted }}>D’après <AppText variant="label" style={{ color: colors.green }}>{siteOf(recipe.link)}</AppText></AppText>
+              </PressableScale>
+            ) : null}
             {stats.length ? (
               <View style={{ flexDirection: 'row' }}>
                 {stats.map((s, i) => (
                   <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
                     <Animated.View key={s.value} entering={FadeIn.duration(240)}>
-                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9 }}>{s.value}</AppText>
+                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9, fontVariant: ['tabular-nums'] }}>{s.value}</AppText>
                     </Animated.View>
                     <AppText variant="caption" numberOfLines={1}>{s.label}</AppText>
                   </View>
@@ -156,7 +164,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
             <Appear index={2}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                 <View style={{ flex: 1 }}>
-                  <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
+                  <AppText variant="h2" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
                   <AppText variant="caption">Pour {servings} portion{servings > 1 ? 's' : ''}{'\n'}Coche ce que tu as</AppText>
                 </View>
                 <Stepper value={servings} onChange={setServings} label="Portions" max={24} valueWidth={40} />
@@ -196,15 +204,20 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       </Animated.View>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' }}>
         <IconButton icon={ChevronLeft} label="Retour" bg={colors.bar} onPress={back} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <IconButton icon={CalendarPlus} label="Mettre dans ma semaine" bg={colors.bar} onPress={() => setPlanning(true)} />
         {recipe.source === 'manuel'
           ? <IconButton icon={PencilLine} label="Modifier la recette" bg={colors.bar} onPress={() => router.push({ pathname: '/recette/nouvelle', params: { id: recipe.id } })} />
           : <HeartButton id={recipe.id} title={recipe.title} saved={saved} />}
+        </View>
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 4, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
         {recipe.ingredients.length ? <Button variant="secondary" label={cart.label} disabled={cart.disabled} onPress={cart.onPress} haptic={false} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
         {recipe.steps.length ? <Button label={resumable && resumable.step > 0 ? 'Reprendre' : 'Cuisiner'} onPress={() => cook()} style={[{ flex: 1, paddingHorizontal: 8 }, shadow]} /> : null}
       </View>
+
+      <PlanSheet recipe={planning ? recipe : null} onClose={() => setPlanning(false)} />
 
       <Sheet visible={added !== null} onClose={() => setAdded(null)} label="Ajouté aux courses">
         <View style={{ alignItems: 'center' }}>

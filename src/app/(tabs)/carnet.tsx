@@ -1,20 +1,22 @@
 import { useDeferredValue, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
-import { PhotoShade } from '@/components/PhotoShade';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { MenuStage } from '@/components/recettes/MenuStage';
+import { WeekStrip } from '@/components/recettes/WeekStrip';
+import { useSemaine, weekAhead } from '@/lib/semaine';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { photoSource } from '@/lib/photos';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
-import { colors, lift, radius } from '@/theme/theme';
+import { colors, lift } from '@/theme/theme';
 
 const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -47,26 +49,18 @@ function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
   );
 }
 
-/** Le moment fort de l'écran : la première idée du jour en grand, les suivantes dépassent derrière. */
-function Ideas({ ideas }: { ideas: Recipe[] }) {
+/** Le moment fort de l'écran : les plats du jour tournent autour de Brocco. Touchée, la carte s'ouvre sur les recettes à balayer. */
+function Ideas({ ideas, moving }: { ideas: Recipe[]; moving: boolean }) {
+  const { width } = useWindowDimensions();
+  const wide = width - 40;
+  const tall = Math.min(420, wide * 1.16);
   return (
-    <PressableScale accessibilityLabel="Voir les idées du jour" onPress={() => router.push('/idees')} scaleTo={0.98} style={{ height: 306 }}>
-      {ideas.slice(1, 3).reverse().map((r, i) => (
-        <RecipePhoto key={r.id} recipe={r} style={{ position: 'absolute', left: i ? 13 : 28, right: i ? 13 : 28, bottom: i ? 11 : 0, height: 120, borderRadius: radius.xl, opacity: i ? 0.8 : 0.5 }} />
-      ))}
-      <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 22, borderRadius: radius.xl, backgroundColor: colors.photoShade }, lift]}>
-        <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
-          <RecipePhoto recipe={ideas[0]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <PhotoShade from={0.25} />
-          <View style={{ position: 'absolute', left: 22, right: 18, bottom: 20, flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <AppText variant="title" style={{ fontSize: 29, lineHeight: 33, letterSpacing: -1, color: colors.white }}>{'On mange quoi\u00A0?'}</AppText>
-              <AppText variant="label" style={{ color: colors.white, opacity: 0.84 }}>{ideas.length} idées pour composer ton menu</AppText>
-            </View>
-            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRight size={23} color={colors.ink} strokeWidth={2.6} />
-            </View>
-          </View>
+    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.97} style={[{ height: tall, borderRadius: 40, backgroundColor: colors.honey }, lift]}>
+      <View style={{ flex: 1, borderRadius: 40, overflow: 'hidden' }}>
+        <MenuStage recipes={ideas} width={wide} height={tall} foot={84} moving={moving} />
+        <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 60, borderRadius: 30, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 7 }}>
+          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17.5, color: colors.white }}>{ideas.length} idées pour ce soir</AppText>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={21} color={colors.ink} strokeWidth={2.6} /></View>
         </View>
       </View>
     </PressableScale>
@@ -104,6 +98,8 @@ export default function Carnet() {
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
+  const menu = useSemaine();
+  const focused = useIsFocused();
   const [filter, setFilter] = useState<Filter>('tout');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -148,8 +144,10 @@ export default function Carnet() {
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
       {!query && ideas.length > 2 ? (
-        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} /></Appear></Animated.View>
+        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} moving={focused} /></Appear></Animated.View>
       ) : null}
+
+      {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} /></Appear></Animated.View> : null}
 
       {!query && shots.length ? <Animated.View layout={layout} entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)}><Dishes shots={shots} carnet={carnet} /></Animated.View> : null}
 
