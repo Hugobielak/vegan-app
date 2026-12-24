@@ -9,7 +9,7 @@ s.cycles.max_bounces=8; world('#FFF8F0',.6)
 if len(sys.argv)>6: s.render.threads_mode='FIXED'; s.render.threads=int(sys.argv[6])
 pl=lambda c:mat(c,.78,.10,90,.06)
 el,D,T=math.radians(31),13,Vector((0,0,.62))
-c=bpy.data.cameras.new('c'); c.sensor_fit='HORIZONTAL'; c.lens=36*D/4.5; cam=bpy.data.objects.new('c',c); s.collection.objects.link(cam)
+c=bpy.data.cameras.new('c'); c.sensor_fit='HORIZONTAL'; c.lens=36*D/5.1; cam=bpy.data.objects.new('c',c); s.collection.objects.link(cam)
 cam.location=T+Vector((0,-math.cos(el),math.sin(el)))*D; cam.rotation_euler=(T-cam.location).to_track_quat('-Z','Y').to_euler(); s.camera=cam
 c.shift_y=.016; c.dof.use_dof=True; c.dof.focus_distance=D-.6; c.dof.aperture_fstop=.9
 LEVEL=.80; R=1.185
