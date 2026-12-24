@@ -8,9 +8,9 @@ import { haptics } from '@/lib/haptics';
 
 /**
  * happy : au repos · wave : salue · joy : saute de joie (vegan, réussite) · wow : cherche à la loupe (à vérifier, chargement)
- * worried : inquiet (pas vegan, erreur) · chef : toque et cuillère (recette)
+ * worried : inquiet (pas vegan, erreur) · chef : toque et cuillère (recette) · stir : remue une marmite vide
  */
-export type BroccoMood = 'happy' | 'joy' | 'wow' | 'wave' | 'worried' | 'chef';
+export type BroccoMood = 'happy' | 'joy' | 'wow' | 'wave' | 'worried' | 'chef' | 'stir';
 
 const POSE: ImageSource = require('../../assets/images/brocco/pose.webp');
 
@@ -26,6 +26,7 @@ const MOODS: Record<BroccoMood, { clip: ImageSource; first: ImageSource; still: 
   wow: still(require('../../assets/images/brocco/wow.webp'), require('../../assets/images/brocco/anim-loupe.webp')),
   worried: still(require('../../assets/images/brocco/worried.webp'), require('../../assets/images/brocco/anim-inquiet.webp')),
   chef: still(require('../../assets/images/brocco/chef.webp'), require('../../assets/images/brocco/anim-toque.webp')),
+  stir: still(require('../../assets/images/brocco/stir.webp'), require('../../assets/images/brocco/anim-marmite.webp')),
 };
 function still(image: ImageSource, clip: ImageSource) {
   return { clip, first: image, still: image };
