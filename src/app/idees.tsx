@@ -15,10 +15,9 @@ import { MenuPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
-import { addFromRecipe } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
-import { scale } from '@/lib/quantities';
-import { duration, euros, ideasOfTheDay, inPantry, isStaple, keepRecipe, menuPrice, servingsFor, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { duration, euros, ideasOfTheDay, keepRecipe, menuPrice, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
+import { planRecipes, shopFor } from '@/lib/semaine';
 import { colors, lift, shadow, springs } from '@/theme/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -207,16 +206,14 @@ const Stamp = ({ label, bg }: { label: string; bg: string }) => (
 const FAN = [[0, 0, -7], [1, 0.12, 5], [0.5, 0.62, -2], [0.02, 0.72, 6], [1, 0.8, -6]] as const;
 
 function Bilan({ kept }: { kept: Recipe[] }) {
+  const carnet = useCarnet();
   const { profile } = useAuth();
   const pantry = usePantry();
   const n = kept.length;
   const { width, height } = useWindowDimensions();
 
   function shop() {
-    kept.forEach((r) => {
-      const servings = servingsFor(r, profile?.household_size);
-      addFromRecipe(r.id, r.ingredients.filter((i) => !(isStaple(i) && inPantry(pantry, i.name))).map((i) => scale(i, servings / r.servings)));
-    });
+    shopFor(kept, profile?.household_size, pantry);
     haptics.success();
     router.dismissTo('/courses');
   }
@@ -255,7 +252,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
               <Button variant="secondary" label="" icon={Share2} accessibilityLabel="Partager mon menu" onPress={() => setSharing(true)} style={{ width: 58, paddingHorizontal: 0, gap: 0 }} />
             </View>
           ) : null}
-          <Button variant={n ? 'secondary' : 'primary'} label="Retour au carnet" onPress={close} />
+          {n ? <Button variant="secondary" label="Mettre dans ma semaine" haptic={false} onPress={() => { planRecipes(kept, carnet); haptics.success(); router.replace('/semaine'); }} /> : <Button label="Retour au carnet" onPress={close} />}
         </View>
       </Animated.View>
       <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton menu en affiche" poster={<MenuPoster recipes={kept} price={menuPrice(kept, people)} people={people} />} />

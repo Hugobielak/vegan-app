@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight, Camera, Check, Images, Plus, Share2, Timer, X } from 'lucide-react-native';
+import { ArrowRight, Camera, Check, Images, Link, Plus, Share2, Timer, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, interpolateColor, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
@@ -13,6 +13,7 @@ import { VeganPoster } from '@/components/recettes/Posters';
 import { Stepper } from '@/components/recettes/Stepper';
 import { ShareSheet } from '@/components/ShareSheet';
 import { clock } from '@/lib/cooking';
+import { importRecipe, siteOf, type Imported, type ImportProblem } from '@/lib/importRecipe';
 import { haptics } from '@/lib/haptics';
 import { createStore } from '@/lib/store';
 import { deletePhoto, keepPhoto, photoSource } from '@/lib/photos';
@@ -22,14 +23,14 @@ import { veganSwap } from '@/lib/veganCheck';
 import { colors, fonts, lift, radius } from '@/theme/theme';
 
 /** Ce qu'on tape, gardé tel quel : quantités et minuteurs sont relus à l'affichage. */
-type Draft = { title: string; photo: string | null; minutes: number; servings: number; ingredients: string[]; steps: string[] };
+type Draft = { title: string; photo: string | null; minutes: number; servings: number; ingredients: string[]; steps: string[]; link?: string };
 const BLANK: Draft = { title: '', photo: null, minutes: 30, servings: 2, ingredients: [], steps: [] };
 const draftStore = createStore<Draft>('brouillon.v1', BLANK);
 const layout = LinearTransition.duration(280).easing(Easing.out(Easing.cubic));
 
 const fromRecipe = (r: Recipe): Draft => ({
   title: r.title, photo: typeof r.photo === 'string' ? r.photo : null, minutes: r.minutes ?? 30, servings: r.servings,
-  ingredients: r.ingredients.map(writeIngredient), steps: r.steps.map((s) => s.text),
+  ingredients: r.ingredients.map(writeIngredient), steps: r.steps.map((s) => s.text), link: r.link,
 });
 const isBlank = (d: Draft) => !d.title && !d.photo && !d.ingredients.length && !d.steps.length;
 const close = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -92,6 +93,13 @@ export default function NouvelleRecette() {
     return applyPhoto(await ImagePicker.launchCameraAsync(options));
   }
 
+  /** Remplit la fiche avec la recette du site. La photo suit si elle se télécharge. */
+  async function fill(found: Imported) {
+    const photo = found.image ? await keepPhoto(found.image).catch(() => null) : null;
+    haptics.success();
+    change({ title: found.title.slice(0, 80), photo, minutes: Math.min(300, Math.max(5, found.minutes ?? 30)), servings: found.servings ?? 4, ingredients: found.ingredients, steps: found.steps, link: found.link });
+  }
+
   function save() {
     // Ce qui est encore dans les champs compte aussi : on ne perd pas la dernière ligne.
     const ingredients = [...draft.ingredients, ...lines(ingredient)];
@@ -109,7 +117,7 @@ export default function NouvelleRecette() {
     }
     const saved = saveMine({
       title: draft.title.trim(), pitch: null, photo: draft.photo, minutes: draft.minutes, servings: draft.servings, price: null, protein: null, tags: [],
-      ingredients: ingredients.map(parseIngredient), steps: steps.map((text) => ({ text, seconds: findTimer(text) })),
+      ingredients: ingredients.map(parseIngredient), steps: steps.map((text) => ({ text, seconds: findTimer(text) })), link: draft.link,
     }, edited?.id);
     haptics.success();
     if (edited) return close();
@@ -168,6 +176,9 @@ export default function NouvelleRecette() {
             <AppText variant="display" accessibilityRole="header" style={{ flex: 1, paddingBottom: 6 }}>{edited ? 'Modifier\nla recette' : 'Nouvelle\nrecette'}</AppText>
             <Brocco mood="chef" size={112} label="" playful />
           </View>
+          {edited ? null : draft.link ? (
+            <AppText accessibilityLiveRegion="polite" style={{ color: colors.muted }}>Importée de {siteOf(draft.link)}. Relis, corrige, puis enregistre.</AppText>
+          ) : isBlank(draft) ? <LinkField onImport={fill} /> : null}
           {draft.photo ? (
             <Animated.View entering={FadeIn.duration(300)} style={[{ borderRadius: radius.xl, backgroundColor: colors.line }, lift]}>
               <Image source={photoSource(draft.photo)} style={{ height: 300, borderRadius: radius.xl }} contentFit="cover" transition={200} accessibilityLabel="Photo de ta recette" />
@@ -297,6 +308,45 @@ export default function NouvelleRecette() {
         </View>
       </Sheet>
     </KeyboardAvoidingView>
+  );
+}
+
+const PROBLEMS: Record<ImportProblem, string> = {
+  lien: 'Ce n’est pas un lien. Copie l’adresse de la page de la recette.',
+  video: 'Les vidéos ne se lisent pas encore. Colle le lien d’un site de recettes.',
+  reseau: 'Le site ne répond pas ou refuse la lecture. Réessaie, ou recopie la recette.',
+  absente: 'Aucune recette lisible sur cette page. Vérifie que le lien mène bien à une recette.',
+};
+
+/** Colle le lien d'un site : la fiche se remplit toute seule. */
+function LinkField({ onImport }: { onImport: (found: Imported) => Promise<void> }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ImportProblem | null>(null);
+  async function go() {
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    setProblem(null);
+    const found = await importRecipe(text);
+    if (typeof found === 'string') {
+      haptics.warning();
+      setProblem(found);
+      setBusy(false);
+    } else await onImport(found);
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      <View>
+        <TextField value={text} onChangeText={(t) => { setText(t); setProblem(null); }} placeholder="Colle le lien d’une recette" accessibilityLabel="Lien d’une recette à importer" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go" editable={!busy} onSubmitEditing={go}
+          style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: 68 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Link size={20} color={colors.muted} strokeWidth={2.5} /></View>
+        <PressableScale accessibilityLabel="Importer la recette" onPress={go} disabled={busy} scaleTo={0.9}
+          style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {busy ? <ActivityIndicator color={colors.white} /> : <ArrowRight size={22} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} />}
+        </PressableScale>
+      </View>
+      {problem ? <Animated.View entering={FadeInDown.duration(200)} accessibilityLiveRegion="assertive"><AppText variant="label" style={{ color: colors.roseInk, lineHeight: 20 }}>{PROBLEMS[problem]}</AppText></Animated.View> : null}
+    </View>
   );
 }
 

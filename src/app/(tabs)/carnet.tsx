@@ -10,7 +10,9 @@ import { Object3D } from '@/components/Object3D';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { WeekStrip } from '@/components/recettes/WeekStrip';
 import { SCENES } from '@/components/Scene';
+import { useSemaine, weekAhead } from '@/lib/semaine';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { photoSource } from '@/lib/photos';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
@@ -112,6 +114,7 @@ export default function Carnet() {
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
+  const menu = useSemaine();
   const [filter, setFilter] = useState<Filter>('tout');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -158,6 +161,8 @@ export default function Carnet() {
       {!query && ideas.length > 2 ? (
         <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} /></Appear></Animated.View>
       ) : null}
+
+      {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} /></Appear></Animated.View> : null}
 
       {!query && shots.length ? <Animated.View layout={layout} entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)}><Dishes shots={shots} carnet={carnet} /></Animated.View> : null}
 
