@@ -12,7 +12,7 @@ for f in sorted(os.listdir('out')):
         al=a[...,3];dark=a[...,:3].max(-1)<.25
         al=np.where(dark&(al<.95),np.clip((al-.12)/.88,0,1),al);a[...,3]=al
         im=Image.fromarray((a*255).astype('uint8'));r,g,b,A=im.split()
-        im=ImageEnhance.Color(Image.merge('RGB',(r,g,b))).enhance(1.1);im.putalpha(A);im.save(R+'objets/'+f[2:-4]+'.webp',quality=88,method=6)
+        im=ImageEnhance.Color(Image.merge('RGB',(r,g,b))).enhance(1.45 if 'flamme' in f else 1.1);im.putalpha(A);im.save(R+'objets/'+f[2:-4]+'.webp',quality=88,method=6)
     elif f.startswith('m-'):
         os.makedirs(R+'medailles',exist_ok=True)
         im=Image.open(p).convert('RGBA');im=im.crop((60,50,420,410)) if im.width==480 else im

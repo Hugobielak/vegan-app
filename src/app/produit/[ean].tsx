@@ -44,6 +44,8 @@ function subtitle(a: VeganAnalysis) {
 export default function Produit() {
   const { ean, nouveau } = useLocalSearchParams<{ ean: string; nouveau?: string }>();
   const insets = useSafeAreaInsets();
+  const scene = useSceneSize();
+  const still = useSharedValue(0);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const recorded = useRef(false);
@@ -69,31 +71,32 @@ export default function Produit() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/scan'));
 
   if (state.kind !== 'ok') {
+    // Même décor et même place que le verdict : la fiche se remplit sans changer d'écran.
+    const floor = scene.at(0.5, 0.775);
+    const copy = {
+      loading: { title: 'On regarde…', text: 'Lecture de la liste des ingrédients.' },
+      missing: { title: 'Produit inconnu', text: `Le code ${ean} n’est pas encore dans Open Food Facts. Regarde la liste d’ingrédients sur l’emballage.` },
+      error: { title: 'Pas de connexion', text: 'Vérifie ta connexion Internet, puis réessaie.' },
+    }[state.kind];
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingHorizontal: 20 }}>
-        <IconButton icon={ChevronLeft} label="Retour" onPress={back} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 60 }}>
-          <Brocco mood={state.kind === 'error' ? 'worried' : 'wow'} size={140} label="" playful />
-          {state.kind === 'loading' ? <LoadingDots /> : null}
-          <AppText variant="h2" style={{ textAlign: 'center' }}>
-            {state.kind === 'loading' ? 'On vérifie les ingrédients…' : state.kind === 'missing' ? 'Produit introuvable' : 'Pas de connexion'}
-          </AppText>
-          <AppText variant="caption" style={{ textAlign: 'center' }}>
-            {state.kind === 'loading'
-              ? `Code ${ean}`
-              : state.kind === 'missing'
-                ? 'Ce produit n’est pas encore dans Open Food Facts. Regarde la liste des ingrédients sur l’emballage.'
-                : 'Vérifie ta connexion Internet, puis réessaie.'}
-          </AppText>
-          {state.kind === 'error' ? (
-            <Button label="Réessayer" icon={RefreshCw} onPress={() => { setState({ kind: 'loading' }); setAttempt((a) => a + 1); }} />
-          ) : null}
-          {state.kind === 'missing' ? <Button label="Scanner un autre produit" icon={ScanBarcode} onPress={back} /> : null}
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Scene name="inconnu" scroll={still}>
+          <View style={{ position: 'absolute', left: floor.x - 98, top: floor.y + 6 - 196 * 1.2 * 0.94 }}>
+            <Brocco mood={state.kind === 'loading' || state.kind === 'missing' ? 'wow' : 'worried'} size={196} label="" />
+          </View>
+        </Scene>
+        <View style={{ flex: 1, marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 10 }}>
+          <AppText variant="display" accessibilityRole="header" accessibilityLiveRegion="polite" adjustsFontSizeToFit numberOfLines={1}>{copy.title}</AppText>
+          <AppText style={{ color: colors.muted }}>{copy.text}</AppText>
+          {state.kind === 'loading' ? <LoadingDots /> : (
+            <Button style={{ marginTop: 18 }} label={state.kind === 'error' ? 'Réessayer' : 'Scanner un autre produit'} icon={state.kind === 'error' ? RefreshCw : ScanBarcode}
+              onPress={state.kind === 'error' ? () => { setState({ kind: 'loading' }); setAttempt((n) => n + 1); } : back} />
+          )}
         </View>
+        <View style={{ position: 'absolute', top: insets.top + 10, left: 18 }}><IconButton icon={ChevronLeft} label="Retour" onPress={back} /></View>
       </View>
     );
   }
-
   return <Fiche product={state.product} analysis={state.analysis} onBack={back} />;
 }
 
@@ -111,7 +114,7 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
   const listed = hasItem(courses, name);
   const swap = verdict === 'non_vegan' || verdict === 'vegetarien' ? alternativeFor(product) : null;
   const swapListed = !!swap && hasItem(courses, swap.item);
-  const meta = [product.brands?.split(',')[0]?.trim(), product.quantity].filter(Boolean).join(' · ');
+  const meta = [product.brands?.split(',')[0]?.trim(), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
   const image = product.image_front_url || product.image_front_small_url;
   // Le titre ne prend la couleur que si la nouvelle est tranchée.
   const ink = vegan ? colors.green : verdict === 'non_vegan' ? colors.roseInk : colors.ink;
@@ -176,7 +179,7 @@ function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: V
           <Appear index={7} style={{ gap: 10 }}>
             <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>Dans le détail</AppText>
             <Ingredients analysis={analysis} fallback={product.ingredients_text_fr || product.ingredients_text} />
-            {analysis.doubts.length > 0 ? (
+            {!vegan && analysis.doubts.length > 0 ? (
               <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>
                 <Mark tone="lav">En violet</Mark>{'\u00A0'}: l’origine n’est pas précisée sur l’emballage, elle peut être animale ou végétale. Le fabricant peut te le confirmer.
               </AppText>
@@ -231,7 +234,7 @@ function Ingredients({ analysis, fallback }: { analysis: VeganAnalysis; fallback
     <AppText style={{ fontSize: 15.5, lineHeight: 28 }}>
       {list.map((i, k) => (
         <Fragment key={`${i.name}-${k}`}>
-          {i.status === 'ok' ? (k ? inSentence(i.name) : i.name) : <Mark tone={INGREDIENT_TONE[i.status]}>{k ? inSentence(i.name) : i.name}</Mark>}
+          {i.status === 'ok' || (i.status === 'doute' && analysis.verdict === 'vegan') ? (k ? inSentence(i.name) : i.name) : <Mark tone={INGREDIENT_TONE[i.status]}>{k ? inSentence(i.name) : i.name}</Mark>}
           {k < list.length - 1 ? ', ' : '.'}
         </Fragment>
       ))}

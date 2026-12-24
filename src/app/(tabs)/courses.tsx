@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Check, Plus, Trash2, X } from 'lucide-react-native';
 import Animated, { FadeIn, FadeOut, interpolateColor, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Appear, AppText, Button, PressableScale, ProgressBar, Screen, TextField } from '@/components/ui';
@@ -53,6 +53,7 @@ function ItemRow({ item, first }: { item: CourseItem; first: boolean }) {
 }
 
 export default function Courses() {
+  const { width } = useWindowDimensions();
   const items = useCourses();
   const [text, setText] = useState('');
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -86,10 +87,10 @@ export default function Courses() {
     <Screen style={{ gap: 26 }}>
       <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: 150 }}>
         <View style={{ flex: 1, paddingBottom: 14 }}>
-          <AppText variant="display" accessibilityRole="header">Courses</AppText>
+          <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>Courses</AppText>
           <AppText accessibilityLiveRegion="polite" style={{ color: colors.muted, marginTop: 4 }}>{status}</AppText>
         </View>
-        <View style={{ marginRight: -22, marginTop: -14 }}><Object3D name="courses" size={172} /></View>
+        <View style={{ marginRight: -22, marginTop: -14 }}><Object3D name="courses" size={width < 360 ? 116 : 172} /></View>
         {party ? <Confetti key={party} /> : null}
       </Appear>
       {items.length ? <View style={{ marginTop: -14 }}><ProgressBar value={(items.length - left) / items.length} track={colors.line} label="Articles pris" /></View> : null}
