@@ -220,7 +220,7 @@ function PotTimer({ label, seconds, timer, now, step, width, onPress, children }
         {children}
         {seconds ? (
           <Animated.View key={step} entering={FadeIn.delay(200).duration(300)} pointerEvents="none"
-            style={{ position: 'absolute', left: 0, right: 0, top: height * 0.47, height: height * 0.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: height * 0.47, height: height * 0.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Icon size={width * 0.062} color={colors.ink} fill={colors.ink} />
             <AppText maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: width * (left >= 3600 ? 0.105 : 0.135), lineHeight: width * 0.16, letterSpacing: -1.6, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
           </Animated.View>

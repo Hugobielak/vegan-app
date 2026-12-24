@@ -15,7 +15,7 @@ export const COCOTTE_RATIO = 460 / 884;
 
 export type Food = { name: string; image: ImageSource };
 /** Places dans la cocotte (centre, en part de la largeur et de la hauteur), du fond vers le bord. */
-const SPOTS = [[0.38, 0.27], [0.6, 0.27], [0.49, 0.32], [0.3, 0.35], [0.69, 0.35], [0.41, 0.4], [0.58, 0.4]] as const;
+const SPOTS = [[0.38, 0.18], [0.61, 0.18], [0.5, 0.24], [0.29, 0.26], [0.71, 0.26], [0.41, 0.31], [0.59, 0.31]] as const;
 
 type Props = {
   width: number;
@@ -64,9 +64,9 @@ export function Cocotte({ width, foods, soup, simmering, hop }: Props) {
       {soup ? <Animated.View entering={FadeIn.delay(300).duration(600)} style={layer}><Image source={SOUPE} style={layer} contentFit="fill" accessible={false} /></Animated.View> : null}
       {shown.map((f, i) => {
         const spot = (first + i) % SPOTS.length;
-        return <Falling key={f.name} food={f} x={SPOTS[spot][0] * width} y={SPOTS[spot][1] * height} size={width * 0.2} order={i} boil={boil} hop={hop} still={reduced} depth={spot} />;
+        return <Falling key={f.name} food={f} x={SPOTS[spot][0] * width} y={SPOTS[spot][1] * height} size={width * 0.23} order={i} boil={boil} hop={hop} still={reduced} depth={spot} />;
       })}
-      <Image source={AVANT} style={layer} contentFit="fill" accessible={false} />
+      <Image source={AVANT} style={[layer, { zIndex: SPOTS.length }]} contentFit="fill" accessible={false} />
       {alive ? [0, 1, 2].map((i) => <Steam key={i} index={i} width={width} />) : null}
     </Animated.View>
   );
@@ -114,7 +114,7 @@ function Steam({ index, width }: { index: number; width: number }) {
   });
   const w = width * 0.34;
   return (
-    <Animated.View style={[{ position: 'absolute', left: width * (0.2 + index * 0.13), top: -width * 0.02, width: w, height: w }, style]}>
+    <Animated.View style={[{ position: 'absolute', zIndex: SPOTS.length + 1, left: width * (0.2 + index * 0.13), top: -width * 0.02, width: w, height: w }, style]}>
       <Svg width={w} height={w} viewBox="0 0 100 100">
         <Defs>
           <RadialGradient id={`vapeur${index}`} cx="50%" cy="50%" r="50%">
