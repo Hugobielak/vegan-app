@@ -76,6 +76,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "hugoblk",
+    "extra": {
+      "eas": {
+        "projectId": "96162f52-e026-403a-b892-deef58a51947"
+      }
     }
   }
 }
