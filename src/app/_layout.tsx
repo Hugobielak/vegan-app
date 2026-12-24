@@ -11,7 +11,7 @@ import {
 } from '@expo-google-fonts/nunito';
 import { colors } from '@/theme/theme';
 import { AuthProvider } from '@/lib/auth';
-import { BadgeToast } from '@/components/BadgeToast';
+import { BadgeMoment } from '@/components/BadgeMoment';
 import { useHabits } from '@/lib/habits';
 import { syncReminders } from '@/lib/reminders';
 
@@ -59,7 +59,7 @@ function RootStack() {
           <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
-      <BadgeToast />
+      <BadgeMoment />
     </>
   );
 }

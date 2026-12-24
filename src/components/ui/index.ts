@@ -8,3 +8,4 @@ export * from './ProgressBar';
 export * from './Screen';
 export * from './Segmented';
 export * from './TextField';
+export * from './Sheet';

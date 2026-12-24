@@ -56,7 +56,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       style={{
         position: 'absolute', left: 0, right: 0, bottom: 0,
         height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom, paddingTop: 10, paddingHorizontal: 8,
-        backgroundColor: colors.bar, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+        backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
         flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start',
         shadowColor: colors.ink, shadowOpacity: 0.06, shadowRadius: 20, shadowOffset: { width: 0, height: -6 }, elevation: 12,
       }}>

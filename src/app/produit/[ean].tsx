@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
-import { ScrollView, View } from 'react-native';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import Animated, { Easing, FadeInDown, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Info, Plus, RefreshCw, ScanBarcode, ShoppingCart, TriangleAlert } from 'lucide-react-native';
-import { Appear, AppText, Button, Card, Chip, IconButton } from '@/components/ui';
+import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, ShoppingCart } from 'lucide-react-native';
+import { Appear, AppText, Button, IconButton, PressableScale } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
-import { colors, radius, springs, tones, type Tone } from '@/theme/theme';
+import { Seal } from '@/components/Object3D';
+import { Scene, useSceneSize } from '@/components/Scene';
+import { colors, lift, springs, tones, type Tone } from '@/theme/theme';
 import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import { analyzeVegan, fetchProduct, inSentence, productName, type IngredientStatus, type OffProduct, type VeganAnalysis } from '@/lib/openFoodFacts';
-import { recordScan, VERDICT_TONE } from '@/lib/scans';
+import { recordScan } from '@/lib/scans';
 import type { ScanVerdict } from '@/lib/database.types';
 
 type State =
@@ -45,7 +47,6 @@ export default function Produit() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const recorded = useRef(false);
-  const courses = useCourses();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -66,7 +67,6 @@ export default function Produit() {
   }, [ean, nouveau, attempt]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/scan'));
-  const tone: Tone = state.kind === 'ok' ? VERDICT_TONE[state.analysis.verdict] : 'surface';
 
   if (state.kind !== 'ok') {
     return (
@@ -94,113 +94,148 @@ export default function Produit() {
     );
   }
 
-  const { product, analysis } = state;
-  const vegan = analysis.verdict === 'vegan';
+  return <Fiche product={state.product} analysis={state.analysis} onBack={back} />;
+}
+
+const PRINT = { width: 158, height: 196 };
+
+function Fiche({ product, analysis, onBack }: { product: OffProduct; analysis: VeganAnalysis; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const scene = useSceneSize();
+  const courses = useCourses();
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
+  const { verdict } = analysis;
+  const vegan = verdict === 'vegan';
   const name = productName(product);
   const listed = hasItem(courses, name);
-  const swap = analysis.verdict === 'non_vegan' || analysis.verdict === 'vegetarien' ? alternativeFor(product) : null;
+  const swap = verdict === 'non_vegan' || verdict === 'vegetarien' ? alternativeFor(product) : null;
   const swapListed = !!swap && hasItem(courses, swap.item);
   const meta = [product.brands?.split(',')[0]?.trim(), product.quantity].filter(Boolean).join(' · ');
-  const image = product.image_front_small_url || product.image_front_url;
+  const image = product.image_front_url || product.image_front_small_url;
+  // Le titre ne prend la couleur que si la nouvelle est tranchée.
+  const ink = vegan ? colors.green : verdict === 'non_vegan' ? colors.roseInk : colors.ink;
+  // Le dessus du podium, dans le décor.
+  const floor = scene.at(0.5, 0.775);
+  const mascot = image ? 138 : 196;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32, gap: 14 }}>
-      <View style={{ backgroundColor: tones[tone].bg, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 62, overflow: 'hidden',
-        borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, alignItems: 'center', gap: 4 }}>
-        <View style={{ position: 'absolute', width: 340, height: 340, borderRadius: 170, top: insets.top - 6, backgroundColor: colors.veilSoft }} />
-        <View style={{ position: 'absolute', width: 230, height: 230, borderRadius: 115, top: insets.top + 49, backgroundColor: colors.veilSoft }} />
-        <View style={{ alignSelf: 'stretch', zIndex: 1 }}>
-          <IconButton icon={ChevronLeft} label="Retour" onPress={back} />
-        </View>
-        <Reveal shake={analysis.verdict === 'non_vegan'}>
-          <Brocco mood={MOOD[analysis.verdict]} size={150} label="" playful />
-        </Reveal>
-        <Animated.View entering={FadeInDown.delay(160).springify().damping(13)} accessibilityLiveRegion="polite">
-          <AppText variant="title" accessibilityRole="header" style={{ color: tones[tone].fg, fontSize: 32, lineHeight: 40, textAlign: 'center' }}>{TITLE[analysis.verdict]}</AppText>
-        </Animated.View>
-        <Animated.View entering={FadeIn.delay(300)}>
-          <AppText variant="label" style={{ color: tones[tone].fg, fontSize: 14.5, textAlign: 'center' }}>{subtitle(analysis)}</AppText>
-        </Animated.View>
-        {vegan ? <Confetti delay={180} /> : null}
-      </View>
-
-      <View style={{ paddingHorizontal: 20, gap: 14, marginTop: -40 }}>
-        <Appear index={3}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.butter, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <ScanBarcode size={26} color={colors.butterInk} />
-            {image ? <Image source={image} style={{ position: 'absolute', width: 64, height: 64 }} contentFit="cover" transition={250} /> : null}
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <AppText variant="label" style={{ fontSize: 17 }} numberOfLines={2}>{name}</AppText>
-            {meta ? <AppText variant="caption">{meta}</AppText> : null}
-          </View>
-        </Card>
-        </Appear>
-
-        {analysis.culprits.length > 0 ? (
-          <Card tone="rose" style={{ flexDirection: 'row', gap: 10 }}>
-            <TriangleAlert size={20} color={colors.roseInk} />
-            <AppText variant="label" style={{ flex: 1, color: colors.roseInk }}>
-              Contient : {analysis.culprits.map((c) => inSentence(c.name)).join(', ')}.
-            </AppText>
-          </Card>
-        ) : null}
-
-        {swap ? (
-          <Appear index={4}>
-            <Card tone="matcha" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="caption" style={{ color: colors.green }}>Essaie à la place</AppText>
-                <AppText variant="label" style={{ fontSize: 17, lineHeight: 23 }}>{swap.item}</AppText>
-                <AppText variant="caption">{swap.tip}</AppText>
-              </View>
-              <IconButton icon={swapListed ? Check : Plus} label={swapListed ? `${swap.item} : dans ta liste` : `Ajouter ${swap.item} aux courses`}
-                bg={swapListed ? colors.green : colors.ink} color={colors.white} onPress={() => !swapListed && addItem(swap.item)} />
-            </Card>
-          </Appear>
-        ) : null}
-
-        {analysis.doubts.length > 0 ? (
-          <Card tone="lav" style={{ flexDirection: 'row', gap: 10 }}>
-            <Info size={20} color={colors.lavInk} />
-            <AppText variant="caption" style={{ flex: 1, color: colors.lavInk, fontSize: 13.5 }}>
-              Bon à savoir : {analysis.doubts.map((c) => inSentence(c.name)).join(', ')} {analysis.doubts.length > 1 ? 'peuvent' : 'peut'} être d’origine animale ou végétale. Le fabricant peut te le confirmer.
-            </AppText>
-          </Card>
-        ) : null}
-
-        <Appear index={5}>
-        <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <AppText variant="h2" style={{ fontSize: 18 }}>Ingrédients</AppText>
-            <AppText variant="caption" style={{ fontSize: 11.5 }}>Source : Open Food Facts</AppText>
-          </View>
-          {analysis.ingredients.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {analysis.ingredients.map((i, k) => (
-                <Animated.View key={`${i.name}-${k}`} entering={ZoomIn.delay(380 + Math.min(k, 14) * 35).duration(220)} style={i.status === 'ok' ? { borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill } : undefined}>
-                  <Chip label={i.name} tone={INGREDIENT_TONE[i.status]} />
-                </Animated.View>
-              ))}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+        <Scene name={verdict} scroll={scroll}>
+          {image ? (
+            <View style={{ position: 'absolute', left: floor.x - PRINT.width + 30, top: floor.y - PRINT.height + 4 }}>
+              <Print uri={image} label={name} />
+              <Stamp verdict={verdict} style={{ position: 'absolute', left: -34, top: -30 }} size={104} />
             </View>
-          ) : (
-            <AppText variant="caption">
-              {product.ingredients_text_fr || product.ingredients_text || 'Liste des ingrédients non renseignée.'}
-            </AppText>
-          )}
-        </Card>
-        </Appear>
+          ) : <Stamp verdict={verdict} style={{ position: 'absolute', left: floor.x - 150, top: floor.y - 232 }} size={112} />}
+          <View style={{ position: 'absolute', left: image ? floor.x + 14 : floor.x - mascot / 2, top: floor.y + (image ? 14 : 6) - mascot * 1.2 * 0.94 }}>
+            <Reveal shake={verdict === 'non_vegan'}><Brocco mood={MOOD[verdict]} size={mascot} label="" playful /></Reveal>
+          </View>
+          {vegan ? <Confetti delay={420} /> : null}
+        </Scene>
 
-        <Appear index={6} style={{ gap: 10 }}>
-          <Button label="Scanner un autre produit" icon={ScanBarcode} onPress={back} />
-          <Button label={listed ? 'Dans ta liste de courses' : 'Ajouter aux courses'} icon={listed ? Check : ShoppingCart} variant="secondary" disabled={listed} onPress={() => addItem(name)} />
-        </Appear>
-        <AppText variant="caption" style={{ textAlign: 'center', fontSize: 11 }}>
-          Données Open Food Facts (licence ODbL). Vérifie toujours l’emballage en cas d’allergie.
-        </AppText>
+        <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 30 }}>
+          <View accessibilityLiveRegion="polite">
+            <Animated.View entering={FadeInDown.delay(180).duration(420)}>
+              <AppText variant="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={{ color: ink }}>{TITLE[verdict]}</AppText>
+            </Animated.View>
+            <Animated.View entering={FadeInDown.delay(260).duration(420)} style={{ marginTop: 14 }}>
+              <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{name}</AppText>
+              <AppText style={{ color: colors.muted }}>{[meta, subtitle(analysis)].filter(Boolean).join('. ')}</AppText>
+            </Animated.View>
+          </View>
+
+          {analysis.culprits.length > 0 ? (
+            <Appear index={5} style={{ gap: 2 }}>
+              {analysis.culprits.map((c, k) => (
+                <View key={`${c.name}-${k}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: k === analysis.culprits.length - 1 ? 1 : 0, borderColor: colors.hairline }}>
+                  <AppText variant="h2" style={{ flex: 1, fontSize: 17, lineHeight: 23 }}>{c.name}</AppText>
+                  <AppText variant="label" style={{ color: c.status === 'non' ? colors.roseInk : colors.butterInk }}>{c.status === 'non' ? 'Origine animale' : 'Lait, œuf ou miel'}</AppText>
+                </View>
+              ))}
+            </Appear>
+          ) : null}
+
+          {swap ? (
+            <Appear index={6}>
+              <View style={[{ borderRadius: 30, backgroundColor: colors.green, padding: 22, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }, lift]}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <AppText variant="label" style={{ color: colors.laser }}>À la place</AppText>
+                  <AppText variant="title" style={{ fontSize: 24, lineHeight: 29, color: colors.white }}>{swap.item}</AppText>
+                  <AppText variant="caption" style={{ color: colors.white, opacity: 0.86, marginTop: 4 }}>{swap.tip}</AppText>
+                </View>
+                <PressableScale accessibilityLabel={swapListed ? `${swap.item} : dans ta liste` : `Ajouter ${swap.item} aux courses`} scaleTo={0.88} onPress={() => !swapListed && addItem(swap.item)}
+                  style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: swapListed ? colors.laser : colors.white, alignItems: 'center', justifyContent: 'center' }}>
+                  {swapListed ? <Check size={25} color={colors.green} strokeWidth={3} /> : <Plus size={25} color={colors.green} strokeWidth={3} />}
+                </PressableScale>
+              </View>
+            </Appear>
+          ) : null}
+
+          <Appear index={7} style={{ gap: 10 }}>
+            <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>Dans le détail</AppText>
+            <Ingredients analysis={analysis} fallback={product.ingredients_text_fr || product.ingredients_text} />
+            {analysis.doubts.length > 0 ? (
+              <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>
+                <Mark tone="lav">En violet</Mark>{'\u00A0'}: l’origine n’est pas précisée sur l’emballage, elle peut être animale ou végétale. Le fabricant peut te le confirmer.
+              </AppText>
+            ) : null}
+            <AppText variant="caption" style={{ fontSize: 11.5, lineHeight: 16, color: colors.faint }}>Données Open Food Facts (licence ODbL). En cas d’allergie, vérifie toujours l’emballage.</AppText>
+          </Appear>
+        </View>
+      </Animated.ScrollView>
+
+      <View style={{ position: 'absolute', top: insets.top + 10, left: 18 }}><IconButton icon={ChevronLeft} label="Retour" onPress={onBack} /></View>
+
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
+        <Button label="Scanner un autre" icon={ScanBarcode} onPress={onBack} style={{ flex: 1 }} />
+        <PressableScale accessibilityLabel={listed ? 'Dans ta liste de courses' : 'Ajouter ce produit aux courses'} onPress={() => !listed && addItem(name)}
+          style={{ width: 58, height: 58, borderRadius: 21, backgroundColor: listed ? colors.matcha : colors.surface, borderWidth: 1.5, borderColor: listed ? colors.matcha : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {listed ? <Check size={23} color={colors.green} strokeWidth={2.8} /> : <ShoppingCart size={22} color={colors.ink} strokeWidth={2.3} />}
+        </PressableScale>
       </View>
-    </ScrollView>
+    </View>
+  );
+}
+
+/** La photo du produit, comme un tirage posé debout sur le podium. */
+function Print({ uri, label }: { uri: string; label: string }) {
+  return (
+    <Animated.View entering={FadeInDown.duration(480)} style={[{ ...PRINT, borderRadius: 24, padding: 7, backgroundColor: colors.white, transform: [{ rotate: '-4deg' }] }, lift]}>
+      <Image source={uri} accessibilityLabel={label} style={{ flex: 1, borderRadius: 18, backgroundColor: colors.line }} contentFit="cover" transition={250} />
+    </Animated.View>
+  );
+}
+
+/** Le sceau du verdict arrive de haut et s'écrase sur la photo, comme un coup de tampon. */
+function Stamp({ verdict, size, style }: { verdict: ScanVerdict; size: number; style: ViewStyle }) {
+  const reduced = useReducedMotion();
+  const t = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) t.set(withDelay(360, withSpring(1, { damping: 13, stiffness: 260, mass: 0.8 })));
+  }, [reduced, t]);
+  const move = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get() * 3), transform: [{ scale: 2.3 - t.get() * 1.3 }, { rotate: `${-34 + t.get() * 24}deg` }] }));
+  return <Animated.View style={[style, move]}><Seal verdict={verdict} size={size} /></Animated.View>;
+}
+
+const Mark = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
+  <AppText style={{ fontSize: 15, lineHeight: 26, color: tones[tone].fg, backgroundColor: tones[tone].bg }}>{'\u00A0'}{children}{'\u00A0'}</AppText>
+);
+
+/** La liste d'ingrédients se lit comme sur l'emballage, avec les mots importants surlignés. */
+function Ingredients({ analysis, fallback }: { analysis: VeganAnalysis; fallback?: string }) {
+  const list = analysis.ingredients;
+  if (!list.length) return <AppText style={{ lineHeight: 24, color: colors.muted }}>{fallback || 'Liste des ingrédients non renseignée.'}</AppText>;
+  return (
+    <AppText style={{ fontSize: 15.5, lineHeight: 28 }}>
+      {list.map((i, k) => (
+        <Fragment key={`${i.name}-${k}`}>
+          {i.status === 'ok' ? (k ? inSentence(i.name) : i.name) : <Mark tone={INGREDIENT_TONE[i.status]}>{k ? inSentence(i.name) : i.name}</Mark>}
+          {k < list.length - 1 ? ', ' : '.'}
+        </Fragment>
+      ))}
+    </AppText>
   );
 }
 

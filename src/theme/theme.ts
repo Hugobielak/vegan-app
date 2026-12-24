@@ -26,6 +26,9 @@ export const colors = {
   veilSoft: 'rgba(255, 255, 255, 0.34)',
   bar: 'rgba(255, 255, 255, 0.97)',
   clear: 'transparent',
+  // Dégradé posé en bas des grandes photos, pour lire le texte
+  photoShade: '#17120F',
+  hairline: 'rgba(42, 38, 51, 0.09)',
 } as const;
 
 export const fonts = {
@@ -37,6 +40,15 @@ export const fonts = {
 
 export const radius = { sm: 14, md: 20, lg: 28, xl: 36, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
+
+/** Ombre des objets « posés » : photos, tirages, grandes cartes. */
+export const lift = {
+  shadowColor: '#4A3522',
+  shadowOpacity: 0.2,
+  shadowRadius: 26,
+  shadowOffset: { width: 0, height: 16 },
+  elevation: 9,
+} as const;
 
 export const shadow = {
   shadowColor: '#2A2633',

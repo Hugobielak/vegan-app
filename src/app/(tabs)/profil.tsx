@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
-import { CloudUpload, Minus, Plus } from 'lucide-react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
-import { Appear, AppText, Button, Card, Chip, IconButton, ProgressBar, Screen, Segmented, TextField } from '@/components/ui';
+import { Minus, Plus } from 'lucide-react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Screen, Segmented, Sheet, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { colors, fonts, tones, type Tone } from '@/theme/theme';
+import { Medal } from '@/components/Medal';
+import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
-import { remaining, useCourses } from '@/lib/courses';
+import { useCarnet } from '@/lib/recipes';
 import { useBadges, type BadgeState } from '@/lib/badges';
 import { useHabits } from '@/lib/habits';
 import { disableReminder, enableReminder, REMINDER_TIMES, remindersSupported } from '@/lib/reminders';
@@ -22,7 +23,7 @@ const DIETS: { value: Diet; label: string }[] = [
 export default function Profil() {
   const { profile, updateProfile } = useAuth();
   const scans = useScans();
-  const courses = useCourses();
+  const carnet = useCarnet();
   const badges = useBadges();
   // null = pas modifié : on affiche la valeur enregistrée.
   const [draftName, setDraftName] = useState<string | null>(null);
@@ -31,131 +32,111 @@ export default function Profil() {
   const household = profile.household_size;
 
   const products = uniqueByProduct(scans);
-  const stats: { value: number; label: string; tone: Tone }[] = [
-    { value: products.length, label: products.length > 1 ? 'Produits vérifiés' : 'Produit vérifié', tone: 'rose' },
-    { value: products.filter((s) => s.verdict === 'vegan').length, label: '100 % vegan', tone: 'matcha' },
-    { value: remaining(courses), label: 'À acheter', tone: 'butter' },
+  const won = badges.filter((b) => b.earned).length;
+  const [detail, setDetail] = useState<BadgeState | null>(null);
+  const stats = [
+    { value: products.length, label: products.length > 1 ? 'produits vérifiés' : 'produit vérifié' },
+    { value: products.filter((s) => s.verdict === 'vegan').length, label: '100 % vegan' },
+    { value: carnet.saved.length, label: carnet.saved.length > 1 ? 'recettes gardées' : 'recette gardée' },
   ];
 
   return (
-    <Screen>
-      <Appear style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <View style={{ width: 70, height: 70, borderRadius: 24, backgroundColor: colors.lav, alignItems: 'center', justifyContent: 'center' }}>
-          {profile.first_name ? (
-            <AppText style={{ fontFamily: fonts.black, fontSize: 28, lineHeight: 36, color: colors.lavInk }}>{profile.first_name.charAt(0).toUpperCase()}</AppText>
-          ) : (
-            <Brocco mood="wave" size={52} label="" />
-          )}
+    <Screen style={{ gap: 36 }}>
+      <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: -8 }}>
+        <View style={{ flex: 1, paddingBottom: 12 }}>
+          <AppText variant="label" style={{ color: colors.muted }}>{profile.premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
+          <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{profile.first_name ?? 'Mon profil'}</AppText>
         </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="title" numberOfLines={1}>{profile.first_name ?? 'Mon profil'}</AppText>
-          <AppText variant="caption">{DIETS.find((d) => d.value === profile.diet)?.label} · {household} personne{household > 1 ? 's' : ''}</AppText>
-        </View>
-        {profile.premium ? <Chip label="Premium" tone="butter" /> : null}
+        <Brocco mood="happy" size={112} label="" playful />
       </Appear>
 
-      <Appear index={1} style={{ flexDirection: 'row', gap: 10 }}>
-        {stats.map((s) => (
-          <View key={s.label} style={{ flex: 1, borderRadius: 24, padding: 13, backgroundColor: tones[s.tone].bg }}>
-            <AppText variant="title" style={{ fontSize: 26, lineHeight: 34 }}>{s.value}</AppText>
-            <AppText variant="caption" style={{ fontSize: 12, lineHeight: 16, color: tones[s.tone].fg }}>{s.label}</AppText>
+      <Appear index={1} style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline, paddingVertical: 18 }}>
+        {stats.map((s, i) => (
+          <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
+            <AppText variant="title" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1.2 }}>{s.value}</AppText>
+            <AppText variant="caption">{s.label}</AppText>
           </View>
         ))}
       </Appear>
 
-      <Appear index={2}>
-        <Card style={{ gap: 20, padding: 18 }}>
-          <TextField
-            flat
-            label="Prénom"
-            value={firstName}
-            onChangeText={setDraftName}
-            placeholder="Ton prénom"
-            autoComplete="given-name"
-            returnKeyType="done"
-            maxLength={30}
-            onEndEditing={() => {
-              if (firstName.trim() !== (profile.first_name ?? '')) updateProfile({ first_name: firstName.trim() || null });
-              setDraftName(null);
-            }}
-          />
-
-          <View style={{ gap: 8 }}>
-            <AppText variant="label">Régime</AppText>
-            <Segmented options={DIETS} value={profile.diet} onChange={(diet) => updateProfile({ diet })} />
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <AppText variant="label">Taille du foyer</AppText>
-              <AppText variant="caption">Pour adapter les portions</AppText>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <IconButton icon={Minus} label="Une personne de moins" bg={colors.bg} disabled={household <= 1} onPress={() => updateProfile({ household_size: household - 1 })} />
-              <Animated.View key={household} entering={ZoomIn.duration(180)} style={{ minWidth: 28 }}>
-                <AppText variant="h2" style={{ textAlign: 'center' }}>{household}</AppText>
-              </Animated.View>
-              <IconButton icon={Plus} label="Une personne de plus" bg={colors.bg} disabled={household >= 12} onPress={() => updateProfile({ household_size: household + 1 })} />
-            </View>
-          </View>
-        </Card>
+      <Appear index={2} style={{ gap: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ma collection</AppText>
+          <AppText variant="label" style={{ color: colors.muted }}>{won} sur {badges.length}</AppText>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 22, marginHorizontal: -6 }}>
+          {badges.map((b) => (
+            <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => setDetail(b)} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
+              <Medal id={b.id} won={b.earned} size={100} />
+              <AppText variant="label" numberOfLines={1} style={{ fontSize: 13.5, color: b.earned ? colors.ink : colors.muted }}>{b.title}</AppText>
+            </PressableScale>
+          ))}
+        </View>
       </Appear>
 
-      <Appear index={3}>
-        <Card style={{ gap: 14, padding: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <AppText variant="h2" style={{ fontSize: 19 }}>Mes badges</AppText>
-            <AppText variant="caption">{badges.filter((b) => b.earned).length} sur {badges.length}</AppText>
+      <Appear index={3} style={{ gap: 24 }}>
+        <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Mes réglages</AppText>
+        <TextField
+          label="Prénom"
+          value={firstName}
+          onChangeText={setDraftName}
+          placeholder="Ton prénom"
+          autoComplete="given-name"
+          returnKeyType="done"
+          maxLength={30}
+          onEndEditing={() => {
+            if (firstName.trim() !== (profile.first_name ?? '')) updateProfile({ first_name: firstName.trim() || null });
+            setDraftName(null);
+          }}
+        />
+        <View style={{ gap: 8 }}>
+          <AppText variant="label">Régime</AppText>
+          <Segmented options={DIETS} value={profile.diet} onChange={(diet) => updateProfile({ diet })} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="label">Taille du foyer</AppText>
+            <AppText variant="caption">Pour adapter les portions</AppText>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 }}>
-            {badges.map((b) => <BadgeTile key={b.id} badge={b} />)}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IconButton icon={Minus} label="Une personne de moins" disabled={household <= 1} onPress={() => updateProfile({ household_size: household - 1 })} />
+            <Animated.View key={household} entering={FadeIn.duration(180)} style={{ minWidth: 34 }}>
+              <AppText variant="h2" style={{ textAlign: 'center' }}>{household}</AppText>
+            </Animated.View>
+            <IconButton icon={Plus} label="Une personne de plus" disabled={household >= 12} onPress={() => updateProfile({ household_size: household + 1 })} />
           </View>
-        </Card>
+        </View>
+        {remindersSupported ? <ReminderRow /> : null}
       </Appear>
 
-      {remindersSupported ? <Appear index={4}><ReminderCard /></Appear> : null}
+      <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
 
-      <Appear index={5}>
-        <Card tone="lav" style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors.veil, alignItems: 'center', justifyContent: 'center' }}>
-            <CloudUpload size={21} color={colors.lavInk} strokeWidth={2.3} />
+      <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille">
+        {detail ? (
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ marginTop: -110 }}><Medal id={detail.id} won={detail.earned} size={190} /></View>
+            <AppText variant="display" adjustsFontSizeToFit numberOfLines={1} style={{ textAlign: 'center', marginTop: 8 }}>{detail.title}</AppText>
+            <AppText style={{ textAlign: 'center', marginTop: 6, color: colors.muted }}>{detail.earned ? detail.done : `${detail.how}.`}</AppText>
+            {!detail.earned && detail.goal > 1 ? (
+              <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 24 }}>
+                <ProgressBar value={detail.value / detail.goal} track={colors.line} label="Avancement" />
+                <AppText variant="label" style={{ textAlign: 'center' }}>{detail.value} sur {detail.goal}</AppText>
+              </View>
+            ) : null}
+            <Button label="Fermer" onPress={() => setDetail(null)} style={{ alignSelf: 'stretch', marginTop: 28 }} />
           </View>
-          <AppText variant="caption" style={{ flex: 1, color: colors.lavInk }}>
-            Bientôt{'\u00A0'}: sauvegarde avec Apple ou Google, pour tout retrouver sur un autre téléphone.
-          </AppText>
-        </Card>
-      </Appear>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }
 
-function BadgeTile({ badge: b }: { badge: BadgeState }) {
-  const Icon = b.icon;
-  const status = b.earned ? 'gagné' : `${b.value} sur ${b.goal}`;
-  return (
-    <View accessible accessibilityLabel={`${b.title}, ${b.how}, ${status}`} style={{ width: '33.33%', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
-      <View style={{ width: 60, height: 60, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: b.earned ? tones[b.tone].bg : colors.bg }}>
-        <Icon size={27} color={b.earned ? tones[b.tone].fg : colors.faint} strokeWidth={b.earned ? 2.4 : 1.8} />
-      </View>
-      <AppText variant="label" numberOfLines={1} style={{ fontSize: 13, color: b.earned ? colors.ink : colors.muted }}>{b.title}</AppText>
-      {b.earned || b.goal === 1 ? (
-        <AppText variant="caption" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>{b.earned ? 'Gagné' : b.how}</AppText>
-      ) : (
-        <View style={{ alignSelf: 'stretch', paddingHorizontal: 12, gap: 3 }}>
-          <ProgressBar value={b.value / b.goal} track={colors.line} />
-          <AppText variant="caption" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>{b.value} / {b.goal}</AppText>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function ReminderCard() {
+function ReminderRow() {
   const { reminder } = useHabits();
   const [refused, setRefused] = useState(false);
   const turnOn = async (time: string) => setRefused(!(await enableReminder(time)));
   return (
-    <Card style={{ gap: 14, padding: 18 }}>
+    <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <AppText variant="label">Rappel du défi du jour</AppText>
@@ -171,6 +152,6 @@ function ReminderCard() {
           <Button label="Ouvrir les réglages" variant="secondary" onPress={() => Linking.openSettings()} />
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }

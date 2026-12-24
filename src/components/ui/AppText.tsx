@@ -1,8 +1,10 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import { colors, fonts } from '@/theme/theme';
 
-type Variant = 'title' | 'h2' | 'body' | 'label' | 'caption';
+type Variant = 'display' | 'title' | 'h2' | 'body' | 'label' | 'caption';
 const styles: Record<Variant, TextStyle> = {
+  /** Un seul par écran : c'est le moment fort. */
+  display: { fontFamily: fonts.black, fontSize: 42, lineHeight: 44, letterSpacing: -1.9, color: colors.ink },
   title: { fontFamily: fonts.black, fontSize: 28, lineHeight: 36, letterSpacing: -0.8, color: colors.ink },
   h2: { fontFamily: fonts.black, fontSize: 21, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
   body: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.ink },

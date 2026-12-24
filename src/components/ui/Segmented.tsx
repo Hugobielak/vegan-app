@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { AppText } from './AppText';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, springs } from '@/theme/theme';
+import { colors, radius, shadow, springs } from '@/theme/theme';
 
 const PAD = 4;
 
@@ -19,9 +19,9 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * cell }] }));
   return (
     <View accessibilityRole="radiogroup" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', padding: PAD, borderRadius: radius.md, backgroundColor: colors.bg }}>
+      style={{ flexDirection: 'row', padding: PAD, borderRadius: radius.md, backgroundColor: colors.line }}>
       {width > 0 && index >= 0 ? (
-        <Animated.View style={[{ position: 'absolute', top: PAD, bottom: PAD, left: PAD, width: cell, borderRadius: radius.sm + 2, backgroundColor: colors.matcha }, pill]} />
+        <Animated.View style={[{ position: 'absolute', top: PAD, bottom: PAD, left: PAD, width: cell, borderRadius: radius.sm + 2, backgroundColor: colors.surface }, shadow, pill]} />
       ) : null}
       {options.map((o) => (
         <Pressable key={o.value} accessibilityRole="radio" aria-checked={o.value === value}
@@ -31,7 +31,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             onChange(o.value);
           }}
           style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="label" style={{ fontSize: 13.5, color: o.value === value ? colors.green : colors.muted }}>{o.label}</AppText>
+          <AppText variant="label" style={{ fontSize: 13.5, color: o.value === value ? colors.ink : colors.muted }}>{o.label}</AppText>
         </Pressable>
       ))}
     </View>

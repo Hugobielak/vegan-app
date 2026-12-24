@@ -1,0 +1,16 @@
+# Direction visuelle : le studio de Brocco
+
+Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un modèle tout fait.
+
+## Règles
+
+1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
+2. Un seul titre `display` par écran, aligné à gauche. Les titres de section font 23 à 25 px.
+3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (26 à 38 px). Une carte blanche ne sert que pour ce qui se touche.
+4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
+5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
+6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit.
+7. Mouvement : 240 à 450 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
+8. Ombre `lift` pour les photos et les objets posés, `shadow` pour les boutons et les champs.
+
+Les décors et les objets sont calculés avec Blender, dans la même lumière que Brocco. Les scripts sont dans `scripts/3d`.
