@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowRight, Clock, Flame } from 'lucide-react-native';
+import { ArrowRight, Clock, Flame, User } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInUp, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear, AppText, Button, PressableScale } from '@/components/ui';
@@ -56,10 +56,14 @@ export default function Home() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 28 }}>
           <Scene name={evening ? 'soir' : 'jour'} scroll={scroll}>
-            <Animated.View entering={FadeInUp.duration(500)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 22 }}>
+            <Animated.View entering={FadeInUp.duration(500)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 80 }}>
               <AppText variant="label" style={{ opacity: 0.72 }}>{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]}</AppText>
               <AppText variant="display" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header" style={{ marginTop: 4 }}>{evening ? 'Bonsoir' : 'Bonjour'}{name ? `\n${name}` : ''}</AppText>
             </Animated.View>
+            <PressableScale accessibilityLabel="Mon profil et mes médailles" hitSlop={8} scaleTo={0.9} onPress={() => router.navigate('/profil')}
+              style={[{ position: 'absolute', top: insets.top + 14, right: 20, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, shadow]}>
+              {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 20, lineHeight: 26 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={21} color={colors.ink} strokeWidth={2.3} />}
+            </PressableScale>
             <Animated.View entering={FadeIn.delay(150).duration(500)} style={{ position: 'absolute', left: feet.x - BROCCO / 2, top: feet.y - BROCCO * 1.2 * 0.94 }}>
               <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={BROCCO} playful />
             </Animated.View>
