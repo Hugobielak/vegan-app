@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
@@ -10,13 +10,13 @@ import { Object3D } from '@/components/Object3D';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { MenuStage } from '@/components/recettes/MenuStage';
 import { WeekStrip } from '@/components/recettes/WeekStrip';
-import { SCENES } from '@/components/Scene';
 import { useSemaine, weekAhead } from '@/lib/semaine';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { photoSource } from '@/lib/photos';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
-import { colors, fonts, lift, radius } from '@/theme/theme';
+import { colors, lift } from '@/theme/theme';
 
 const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -49,34 +49,18 @@ function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
   );
 }
 
-/** Les assiettes autour de Brocco, sur la couverture du carnet, placées depuis la droite. La dernière n'a sa place que sur un écran assez large. */
-const PLATES = [{ right: 12, top: 14, size: 86 }, { right: 146, top: 112, size: 74 }, { right: 96, top: 58, size: 56 }];
-
-/** Le moment fort de l'écran : la couverture du menu du jour, posée sur la pile de recettes. Touchée, elle s'ouvre. */
-function Ideas({ ideas }: { ideas: Recipe[] }) {
+/** Le moment fort de l'écran : les plats du jour tournent autour de Brocco. Touchée, la carte s'ouvre sur les recettes à balayer. */
+function Ideas({ ideas, moving }: { ideas: Recipe[]; moving: boolean }) {
   const { width } = useWindowDimensions();
+  const wide = width - 40;
+  const tall = Math.min(420, wide * 1.16);
   return (
-    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.98} style={{ height: 306 }}>
-      {ideas.slice(1, 3).reverse().map((r, i) => (
-        <RecipePhoto key={r.id} recipe={r} style={{ position: 'absolute', left: i ? 13 : 28, right: i ? 13 : 28, bottom: i ? 11 : 0, height: 120, borderRadius: radius.xl, opacity: i ? 0.8 : 0.5 }} />
-      ))}
-      <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 22, borderRadius: radius.xl, backgroundColor: colors.honey }, lift]}>
-        <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
-          <Image source={SCENES.melange} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" accessible={false} />
-          {ideas.slice(0, width < 370 ? 2 : 3).map((r, i) => (
-            <View key={r.id} style={[{ position: 'absolute', right: PLATES[i].right, top: PLATES[i].top, width: PLATES[i].size, height: PLATES[i].size, borderRadius: PLATES[i].size / 2, padding: 4, backgroundColor: colors.white }, lift]}>
-              <RecipePhoto recipe={r} iconSize={PLATES[i].size * 0.6} style={{ flex: 1, borderRadius: PLATES[i].size / 2 }} />
-            </View>
-          ))}
-          <View style={{ position: 'absolute', right: 4, bottom: 4 }}><Brocco mood="chef" size={158} label="" /></View>
-          <View style={{ position: 'absolute', left: 22, top: 20 }}>
-            <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: 24, lineHeight: 28, letterSpacing: -0.5 }}>On mange</AppText>
-            <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: width < 370 ? 50 : 56, marginTop: -6 }}>{'quoi\u00A0?'}</AppText>
-          </View>
-          <View style={{ position: 'absolute', left: 18, bottom: 18, height: 54, borderRadius: 27, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 7 }}>
-            <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontSize: 16, color: colors.white }}>{ideas.length} idées</AppText>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={19} color={colors.ink} strokeWidth={2.6} /></View>
-          </View>
+    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.97} style={[{ height: tall, borderRadius: 40, backgroundColor: colors.honey }, lift]}>
+      <View style={{ flex: 1, borderRadius: 40, overflow: 'hidden' }}>
+        <MenuStage recipes={ideas} width={wide} height={tall} foot={84} moving={moving} />
+        <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 60, borderRadius: 30, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 7 }}>
+          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17.5, color: colors.white }}>{ideas.length} idées pour ce soir</AppText>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={21} color={colors.ink} strokeWidth={2.6} /></View>
         </View>
       </View>
     </PressableScale>
@@ -115,6 +99,7 @@ export default function Carnet() {
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
   const menu = useSemaine();
+  const focused = useIsFocused();
   const [filter, setFilter] = useState<Filter>('tout');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
@@ -159,7 +144,7 @@ export default function Carnet() {
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
       {!query && ideas.length > 2 ? (
-        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} /></Appear></Animated.View>
+        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} moving={focused} /></Appear></Animated.View>
       ) : null}
 
       {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} /></Appear></Animated.View> : null}
