@@ -25,7 +25,7 @@ Pas encore codé : la limite de 30 recettes, le menu de la semaine et les course
 | Brique | Choix |
 | --- | --- |
 | App | Expo SDK 58, TypeScript, Expo Router (routes dans `src/app/`) |
-| Style | Nunito 600 à 900, thème dans `src/theme/theme.ts` |
+| Style | Titres en Caprasimo (`fonts.title`), textes en Nunito 600 à 900, thème dans `src/theme/theme.ts` |
 | Animations | Reanimated (ressorts communs dans `theme.ts`, `Appear`, `PressableScale`, `Confetti`), vibrations dans `src/lib/haptics.ts` |
 | Icônes | lucide-react-native |
 | Scan | expo-camera + API Open Food Facts (attribution ODbL) |

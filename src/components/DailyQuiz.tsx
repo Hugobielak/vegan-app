@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Bell } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { AppText, Button, PressableScale } from '@/components/ui';
@@ -14,6 +14,7 @@ import { colors, fonts, radius } from '@/theme/theme';
 
 /** Le défi du jour : une question, deux boutons, une chose apprise. Dix secondes par jour. */
 export function DailyQuiz() {
+  const { width } = useWindowDimensions();
   const { lastQuiz, reminder, reminderAsked } = useHabits();
   const [justPlayed, setJustPlayed] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -35,7 +36,7 @@ export function DailyQuiz() {
         <View style={{ position: 'absolute', right: -46, top: -34, transform: [{ rotate: '10deg' }] }}><Object3D name="question" size={214} /></View>
         <View style={{ paddingRight: 104, gap: 8 }}>
           <AppText variant="label" style={{ color: colors.lavInk }}>Le défi du jour</AppText>
-          <AppText variant="title" style={{ fontSize: 30, lineHeight: 34, letterSpacing: -1.1 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
+          <AppText variant="title" style={{ fontSize: width < 360 ? 22 : 27, lineHeight: width < 360 ? 26 : 31 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {([[true, 'Vegan', colors.green], [false, 'Pas vegan', colors.ink]] as const).map(([value, label, bg]) => (

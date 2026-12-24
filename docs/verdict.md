@@ -38,3 +38,7 @@ Mesure du 24 décembre 2026 sur 949 fiches : 113 avaient au moins un texte bizar
 Un ingrédient inconnu ne passe que si tous ses mots sont dans `src/data/plantWords.ts`. « Jus de moules » ou « huile de foie de morue » ne passent donc plus grâce à « jus » ou « huile ».
 Quand la base a découpé la liste dans une autre langue, on lit aussi l’étiquette française. Un ingrédient animal vu dans l’une des deux listes suffit pour dire non.
 Sur les 949 fiches : « à vérifier » passe de 113 à 101, et une sauce au parmesan classée vegan à tort est corrigée.
+
+## Produit sans liste d’ingrédients
+
+Des œufs, du miel ou du lait n’ont souvent pas de liste. Leur rayon dans Open Food Facts, ou le début de leur nom pour les œufs et le miel, donne alors le verdict (`ANIMAL_AISLES`, `TITLES`). Les substituts végétaux en sont exclus.

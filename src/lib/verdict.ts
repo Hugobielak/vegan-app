@@ -121,6 +121,29 @@ const SINGLE = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:bee
 const SUGARS = ['en:white-sugars', 'en:caster-sugars', 'en:cane-sugars', 'en:beet-sugars', 'en:lump-sugar', 'en:brown-sugars'];
 const ANIMAL_ALLERGENS = ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs'];
 
+/** Rayons où tout est d'origine animale : des œufs ou du beurre n'ont souvent pas de liste d'ingrédients. */
+const ANIMAL_AISLES: [RegExp, string, IngredientStatus][] = [
+  [/^en:(eggs|chicken-eggs|fresh-eggs|duck-eggs|quail-eggs|.*-chicken-eggs|.*-eggs)$/, 'Œufs', 'vegetarien'],
+  [/^en:(honeys|flower-honeys|.*-honeys)$/, 'Miel', 'vegetarien'],
+  [/^en:(butters|cow-milks|milks|goat-milks|sheep-milks|homogenized-milks|fermented-milk-products|animal-milks|(whole|skimmed|semi-skimmed)-milks)$/, 'Lait', 'vegetarien'],
+  [/^en:(cheeses|cow-cheeses|goat-cheeses|sheep-s-milk-cheeses)$/, 'Lait', 'vegetarien'],
+  [/^en:(meats|beef|pork|poultries|chickens|hams|sausages|beef-meat|pork-meat)$/, 'Viande', 'non'],
+  [/^en:(fishes|salmons|tunas|seafood|shellfish|crustaceans|molluscs|shrimps|oysters|mussels)$/, 'Poisson ou fruits de mer', 'non'],
+];
+const PLANT_AISLES = /plant-based-(milk|egg|meat|cheese|butter|cream|yogurt|fish|alternative)|plant-milks|milk-substitutes|egg-substitutes|meat-(analogues|alternatives)|dairy-substitutes|substitutes|vegan|chocolate/;
+/** Un titre qui commence ainsi ne laisse pas de doute, même sans rayon : « 6 œufs plein air », « Miel de lavande ». */
+const TITLES: [RegExp, string, IngredientStatus][] = [
+  [/^(boite de )?(x ?)?(\d+ (x )?)?((gros|petits|moyens|tres gros|extra) )*(oeufs?|eggs?)\b(?! (de paques|en chocolat|vegan|vegeta|surprise|au chocolat|praline|substitute|replacer))/, 'Œufs', 'vegetarien'],
+  [/^miels?\b/, 'Miel', 'vegetarien'],
+];
+
+/** Ce qu'est le produit lui-même, quand sa liste manque ou ne se lit pas. */
+function animalItself(categories: string[], title: string): AnalyzedIngredient | null {
+  if (PLANT_AISLES.test(categories.join(' ')) || /\b(vegan|vegetal)/.test(title)) return null;
+  const found = ANIMAL_AISLES.find(([r]) => categories.some((c) => r.test(c))) ?? TITLES.find(([r]) => r.test(title));
+  return found ? { name: found[1], status: found[2] } : null;
+}
+
 /** Quand le nom ne se lit pas (phrase de l'emballage), on garde au moins ce qui pose problème. */
 const FAMILIES: [RegExp, string][] = [[/lait|milk|lact|whey/, 'Lait'], [/beurre|butter/, 'Beurre'], [/creme|cream/, 'Crème'], [/fromage|cheese/, 'Fromage'], [/oeuf|egg|ovalb/, 'Œuf'], [/miel|honey/, 'Miel'], [/porc|pork|lard|jambon/, 'Porc'], [/veau|boeuf|beef/, 'Bœuf ou veau'], [/poulet|volaille|dinde|canard|chicken/, 'Volaille'], [/poisson|fish|thon|saumon/, 'Poisson'], [/gelatin/, 'Gélatine']];
 const animalIn = (text: string) => FAMILIES.find(([r]) => r.test(plain(text)))?.[1] ?? 'Ingrédient d’origine animale';
@@ -183,8 +206,15 @@ export function judge(p: OffProduct, nameOf: (i: OffIngredient, status: Ingredie
     verdict = doubts.length || unreadable || allergen ? 'inconnu' : 'vegan';
   }
 
+  const itself = verdict === 'inconnu' ? animalItself(categories, title) : null;
+  if (itself) {
+    ingredients.unshift(itself);
+    culprits.push(itself);
+    verdict = itself.status === 'non' ? 'non_vegan' : 'vegetarien';
+  }
+
   const note = verdict !== 'vegan' || certified ? null : ingredients.some((i) => i.status === 'note') ? 'aromes' : categories.some((c) => SUGARS.includes(c)) ? 'sucre' : null;
   // On n'affiche ni l'illisible, ni deux fois le même nom.
   const shown = ingredients.filter((i, k) => i.name && ingredients.findIndex((o) => o.name.toLowerCase() === i.name.toLowerCase() && o.status === i.status) === k);
-  return { verdict, knownDoubt, uncertain, certified, unreadable: unreadable && verdict === 'inconnu', ingredients: shown, culprits: shown.filter((i) => i.status === 'non' || i.status === 'vegetarien'), doubts: verdict === 'inconnu' ? doubts : [], note };
+  return { verdict, knownDoubt, uncertain: uncertain && !itself, certified, unreadable: unreadable && verdict === 'inconnu', ingredients: shown, culprits: shown.filter((i) => i.status === 'non' || i.status === 'vegetarien'), doubts: verdict === 'inconnu' ? doubts : [], note };
 }

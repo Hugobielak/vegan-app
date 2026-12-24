@@ -143,7 +143,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
                 {stats.map((s, i) => (
                   <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
                     <Animated.View key={s.value} entering={FadeIn.duration(240)}>
-                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9 }}>{s.value}</AppText>
+                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9, fontVariant: ['tabular-nums'] }}>{s.value}</AppText>
                     </Animated.View>
                     <AppText variant="caption" numberOfLines={1}>{s.label}</AppText>
                   </View>
@@ -156,7 +156,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
             <Appear index={2}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                 <View style={{ flex: 1 }}>
-                  <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
+                  <AppText variant="h2" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
                   <AppText variant="caption">Pour {servings} portion{servings > 1 ? 's' : ''}{'\n'}Coche ce que tu as</AppText>
                 </View>
                 <Stepper value={servings} onChange={setServings} label="Portions" max={24} valueWidth={40} />
