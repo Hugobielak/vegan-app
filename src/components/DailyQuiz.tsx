@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Bell, Check } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown, FlipInXUp } from 'react-native-reanimated';
-import { AppText, Button, Card, PressableScale } from '@/components/ui';
+import { Bell } from 'lucide-react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { AppText, Button, PressableScale } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
 import { Confetti } from '@/components/Confetti';
@@ -10,7 +10,7 @@ import { answerQuiz, dayKey, dismissReminder, useHabits } from '@/lib/habits';
 import { haptics } from '@/lib/haptics';
 import { quizFor } from '@/lib/quiz';
 import { enableReminder, remindersSupported, syncReminders } from '@/lib/reminders';
-import { colors, radius } from '@/theme/theme';
+import { colors, fonts, radius } from '@/theme/theme';
 
 /** Le défi du jour : une question, deux boutons, une chose apprise. Dix secondes par jour. */
 export function DailyQuiz() {
@@ -50,19 +50,14 @@ export function DailyQuiz() {
 
   const offer = remindersSupported && justPlayed && !reminder && !reminderAsked;
   return (
-    <Animated.View entering={justPlayed ? FlipInXUp.duration(420) : undefined}>
-      <Card tone={answer.right ? 'matcha' : 'butter'} style={{ borderRadius: radius.xl, padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Brocco mood={answer.right ? 'joy' : 'happy'} size={66} label="" playful />
-          <View style={{ flex: 1, gap: 4 }} accessibilityLiveRegion="polite">
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {answer.right ? <Check size={17} color={colors.green} strokeWidth={3.2} /> : null}
-              <AppText variant="label" style={{ fontSize: 16, color: answer.right ? colors.green : colors.butterInk }}>{answer.right ? 'Bien vu\u00A0!' : 'Raté, mais tu le sauras\u00A0!'}</AppText>
-            </View>
-            <AppText variant="label" style={{ lineHeight: 20 }}>{quiz.name}{'\u00A0'}: {quiz.vegan ? 'vegan' : 'pas vegan'}</AppText>
-          </View>
+    <Animated.View entering={justPlayed ? FadeIn.duration(320) : undefined}>
+      <View style={{ borderRadius: radius.xl, padding: 24, gap: 14, backgroundColor: answer.right ? colors.matcha : colors.butter }}>
+        <View style={{ position: 'absolute', right: 8, top: -26 }}><Brocco mood={answer.right ? 'joy' : 'happy'} size={118} label="" playful /></View>
+        <View accessibilityLiveRegion="polite" style={{ paddingRight: 112, gap: 6, minHeight: 84 }}>
+          <AppText variant="label" style={{ color: answer.right ? colors.green : colors.butterInk }}>Le défi du jour</AppText>
+          <AppText variant="title" style={{ fontSize: 30, lineHeight: 34, letterSpacing: -1.1 }}>{answer.right ? 'Bien vu\u00A0!' : 'Raté\u00A0!'}</AppText>
         </View>
-        <AppText style={{ fontSize: 14.5, lineHeight: 21 }}>{quiz.why}</AppText>
+        <AppText style={{ lineHeight: 23 }}><AppText style={{ fontFamily: fonts.black }}>{quiz.name}{'\u00A0'}: {quiz.vegan ? 'vegan' : 'pas vegan'}.</AppText> {quiz.why}</AppText>
         {offer ? (
           <Animated.View entering={FadeInDown.delay(900)} style={{ gap: 10 }}>
             {refused ? (
@@ -78,7 +73,7 @@ export function DailyQuiz() {
           <Animated.View entering={FadeIn}><AppText variant="caption">Nouveau défi demain.</AppText></Animated.View>
         )}
         {justPlayed && answer.right ? <Confetti delay={260} /> : null}
-      </Card>
+      </View>
     </Animated.View>
   );
 }
