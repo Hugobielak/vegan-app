@@ -29,7 +29,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const soft = Easing.inOut(Easing.cubic);
 
 /** Les aliments blancs délaveraient le bouillon : ils ne comptent pas dans sa couleur. */
-const PALE: FoodId[] = ['riz', 'ail', 'tofu', 'chou-fleur', 'coco', 'farine'];
+const PALE: FoodId[] = ['riz', 'ail', 'tofu', 'chou-fleur', 'coco', 'farine', 'lait-vegetal'];
 /** Couleur moyenne des aliments choisis, tirée vers le doré. */
 const blendOf = (all: FoodId[]) => {
   const foods = all.filter((id) => !PALE.includes(id));

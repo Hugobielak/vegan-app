@@ -1,26 +1,56 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AppText, PressableScale } from '@/components/ui';
-import { Food3D, FOOD_IDS, FOODS, type FoodId } from '@/components/Food3D';
-import { colors, fonts } from '@/theme/theme';
+import { FAMILIES, Food3D, FOODS, type FoodId } from '@/components/Food3D';
+import { haptics } from '@/lib/haptics';
+import { colors, fonts, radius } from '@/theme/theme';
 import type { Point } from './Flyer';
 
 const COLUMNS = 4;
 const SIDE = 12;
 type Props = { chosen: FoodId[]; friends: FoodId[]; full: boolean; bottom: number; onToggle: (id: FoodId, from: Point) => void };
 
-/** Le frigo : tout dort. Quand on choisit, ceux qui vont bien avec se réveillent. */
+/** Le frigo, rangé par rayon : tout dort. Quand on choisit, ceux qui vont bien avec se réveillent. */
 export function Shelf({ chosen, friends, full, bottom, onToggle }: Props) {
   const { width } = useWindowDimensions();
+  const [family, setFamily] = useState<string | null>(null);
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
   const cell = (width - SIDE * 2) / COLUMNS;
+  const open = (id: string | null) => {
+    haptics.select();
+    setFamily(id);
+    list.current?.scrollTo({ y: 0, animated: false });
+  };
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: bottom, flexDirection: 'row', flexWrap: 'wrap' }}>
-      {FOOD_IDS.map((id) => (
-        <Cell key={id} id={id} width={cell} out={chosen.includes(id)} awake={chosen.length > 0 && friends.includes(id)} faded={chosen.length > 0 && !friends.includes(id)}
-          locked={full && !chosen.includes(id)} onToggle={onToggle} />
-      ))}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 6 }}>
+        <Tab label="Tout" on={family === null} onPress={() => open(null)} />
+        {FAMILIES.map((f) => <Tab key={f.id} label={f.label} on={family === f.id} onPress={() => open(f.id)} />)}
+      </ScrollView>
+      <ScrollView ref={list} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 6, paddingBottom: bottom }}>
+        {FAMILIES.filter((f) => family === null || family === f.id).map((f) => (
+          <View key={f.id} style={{ paddingBottom: 10 }}>
+            {family === null ? <AppText variant="label" accessibilityRole="header" style={{ paddingHorizontal: 10, paddingBottom: 10 }}>{f.label}</AppText> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {f.foods.map((id) => (
+                <Cell key={id} id={id} width={cell} out={chosen.includes(id)} awake={chosen.length > 0 && friends.includes(id)} faded={chosen.length > 0 && !friends.includes(id)}
+                  locked={full && !chosen.includes(id)} onToggle={onToggle} />
+              ))}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Tab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <PressableScale onPress={onPress} haptic={false} hitSlop={6} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+      style={{ height: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? colors.ink : colors.white }}>
+      <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontSize: 14, color: on ? colors.white : colors.ink }}>{label}</AppText>
+    </PressableScale>
   );
 }
 
