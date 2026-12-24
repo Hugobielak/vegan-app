@@ -186,16 +186,47 @@
   font-size: 0.265em;
   letter-spacing: -0.02em;
 }
-#accueil3d .cap {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  top: calc(var(--haut) + min(64px, 8cqh));
-  text-align: center;
+#accueil3d .t .verdict {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0 0 14px;
+  padding: 6px 17px 6px 8px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: min(4.1cqw, 16px);
+  line-height: 1.2;
+  opacity: 0;
+}
+#accueil3d .verdict::before {
+  content: '✕';
+  flex: none;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d8452f;
+  color: #fff;
+  font-size: 14px;
   font-weight: 900;
-  font-size: min(5.8cqw, 24px);
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+}
+#accueil3d .verdict.bon::before {
+  content: '✓';
+  background: #2f7d4b;
+}
+#accueil3d #frigo span {
+  justify-self: center;
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 14.5px;
 }
 #accueil3d .centre {
   top: calc(var(--haut) + min(62px, 7.6cqh));
@@ -244,6 +275,21 @@
 #accueil3d .jours .ici {
   background: var(--ink);
   color: #fff;
+}
+#accueil3d .flou {
+  position: absolute;
+  width: 44cqw;
+  filter: blur(9px);
+  pointer-events: none;
+}
+#accueil3d .flou.un {
+  left: -19cqw;
+  top: 5cqh;
+}
+#accueil3d .flou.deux {
+  right: -17cqw;
+  top: 41cqh;
+  rotate: -28deg;
 }
 #accueil3d .duo {
   position: absolute;

@@ -491,6 +491,8 @@ const amb = {
   ambB = {};
 let tAmb = -9,
   dAmb = 1.2;
+/** Tour de caméra propre à un écran, ajouté à celui du doigt. */
+export const orbite = { a: 0 };
 export const pointe = { x: 0, y: 0, vx: 0, vy: 0, tour: 0, elan: 0, on: 0, k: 0, m: new V3() };
 /** Le doigt, ramené sur le plan z = 0,4 de la scène. */
 function doigt() {
@@ -578,7 +580,7 @@ function avanceVue() {
   pointe.elan *= 0.92;
   pointe.tour *= 0.985;
   _p.copy(vue.p).sub(vue.c);
-  const a = Math.sin(T * 0.23) * 0.045 + pointe.vx * 0.1 + pointe.tour;
+  const a = Math.sin(T * 0.23) * 0.045 + pointe.vx * 0.1 + pointe.tour + orbite.a;
   _p.applyAxisAngle(HAUT, a);
   _p.y += Math.sin(T * 0.31) * 0.12 + pointe.vy * 0.3;
   cam.position.copy(_p).add(vue.c);
