@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, Camera, Pause, Play, Plus, RotateCcw, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
@@ -94,8 +95,21 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   useEffect(() => {
     if (step) spin.set(withTiming(2.4, { duration: 260 }));
   }, [spin, step]);
+  // Remuer au doigt ne doit pas lancer ni arrêter le minuteur : on ignore le toucher qui suit.
+  const stirredAt = useRef(0);
+  const markStir = () => {
+    stirredAt.current = Date.now();
+  };
   const stir = usePanGesture({
     activeOffsetX: [-8, 8],
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(markStir);
+    },
+    onDeactivate: () => {
+      'worklet';
+      scheduleOnRN(markStir);
+    },
     onUpdate: (e) => {
       'worklet';
       spin.set(Math.max(-6, Math.min(6, -e.velocityX / 110)));
@@ -123,6 +137,7 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
     return { transformOrigin: [potWidth / 2, potWidth * MARMITE_MOUTH, 0], transform: [{ translateY: travel.get() * e }, { scale: 1 + grow * (e * 0.75 + mix.get() * 0.25) }] };
   });
   const touchPot = () => {
+    if (Date.now() - stirredAt.current < 350) return;
     spin.set(withTiming(3.2, { duration: 160 }));
     if (!seconds) return haptics.tap();
     if (!here) startTimer(step, seconds);
@@ -264,7 +279,7 @@ function Reveal({ recipe, mix, centre, onSkip }: { recipe: Recipe; mix: SharedVa
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', backgroundColor: colors.white }, lift, plate]} />
       <Animated.View style={[{ position: 'absolute', overflow: 'hidden' }, disc]}>
-        <Animated.View style={[{ position: 'absolute', width, height }, photo]}><RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} /></Animated.View>
+        <Animated.View style={[{ position: 'absolute', width, height }, photo]}><RecipePhoto instant recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} /></Animated.View>
       </Animated.View>
     </Pressable>
   );
@@ -365,7 +380,7 @@ function Fini({ recipe, total, saved, shot, revealed }: { revealed: boolean; rec
     <View style={{ flex: 1, backgroundColor: colors.photoShade }}>
       <StatusBar style="light" />
       <Animated.View key={mine ? 'moi' : 'recette'} entering={revealed && !mine ? undefined : FadeIn.duration(600)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
+        {mine ? <Image source={mine} style={{ flex: 1 }} contentFit="cover" accessibilityLabel="Ton plat" /> : <RecipePhoto instant recipe={recipe} iconSize={width * 0.7} style={{ flex: 1 }} />}
         <PhotoShade from={0.2} />
       </Animated.View>
       <View key={mine ? 'salve2' : 'salve1'} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '60%' }}><Confetti delay={260} /></View>

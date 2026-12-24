@@ -35,3 +35,9 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 
 - Trois choses, dans cet ordre : scanner, choisir quoi manger, le défi du jour en une ligne. Le reste (série, collection, derniers produits) vit dans le profil.
 - Le socle de gauche porte la dernière médaille gagnée. Le décor reste vide autour.
+
+## Le mode cuisine (`/cuisine/[id]`)
+
+- La marmite (`components/recettes/Marmite.tsx`) garde ce qui a été ajouté depuis la première étape. Elle sert aussi de minuteur, et on peut la remuer au doigt.
+- À la dernière étape, la cuillère plonge. « C’est prêt ! » lance le final de 3 secondes : le tourbillon avale tout, puis la photo du plat en sort. Toucher l'écran le passe, et il n'est pas joué si les animations sont réduites dans les réglages du téléphone.
+- Le liquide est celui du mélangeur (`assets/images/melange`). La marmite seule vient de `scripts/3d/marmite_cuisine.py`, avec la même caméra : changer l'une oblige à refaire l'autre.
