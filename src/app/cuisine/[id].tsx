@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
@@ -7,24 +7,27 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, Camera, Pause, Play, Plus, RotateCcw, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
+import { ArrowLeft, Camera, Share2, Timer as TimerIcon, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { PhotoShade } from '@/components/PhotoShade';
-import { Marmite, MARMITE_MOUTH, MARMITE_RATIO } from '@/components/recettes/Marmite';
+import { Marmite, MARMITE_MOUTH, POT } from '@/components/recettes/Marmite';
 import { foodsOf } from '@/components/recettes/food';
 import { HeartButton } from '@/components/recettes/HeartButton';
 import { DishPoster } from '@/components/recettes/Posters';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
+import { Season } from '@/components/recettes/Season';
+import { StepTimer, TIMER_HEIGHT } from '@/components/recettes/StepTimer';
 import { ShareSheet } from '@/components/ShareSheet';
-import { addMinute, clearTimer, clock, goToStep, markRung, pauseTimer, resumeTimer, secondsLeft, startTimer, stopCooking, useCooking, useNow, type Timer } from '@/lib/cooking';
+import { addMinute, clearTimer, clock, goToStep, markRung, secondsLeft, stopCooking, useCooking, useNow, type Timer } from '@/lib/cooking';
 import { haptics } from '@/lib/haptics';
 import { keepPhoto, photoSource } from '@/lib/photos';
 import { formatAmount, scale } from '@/lib/quantities';
 import { findRecipe, ingredientsOfStep, markCooked, photographCooked, useCarnet, type Recipe, type Step } from '@/lib/recipes';
+import { seasoningsOf } from '@/lib/seasonings';
 import { colors, fonts, lift, radius } from '@/theme/theme';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -81,11 +84,14 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   const foods = foodsOf(poured);
   const spin = useSharedValue(0);
   const mix = useSharedValue(0);
-  const potWidth = Math.min(width - 32, height * (height < 720 ? 0.37 : 0.41), 400);
+  const potWidth = Math.min(width - 32, height * (height < 720 ? 0.34 : 0.4) - (recipe.steps.some((s) => s.seconds) ? TIMER_HEIGHT * 0.5 : 0), 400);
   /** Trajet de la marmite jusqu'au centre de l'écran, mesuré au début du final. */
   const travel = useSharedValue(0);
   const potRef = useRef<ComponentRef<typeof View>>(null);
   const [mixing, setMixing] = useState(false);
+  // Toucher la marmite remue, et rejoue la pincée de l'étape.
+  const [again, setAgain] = useState(0);
+  const season = seasoningsOf(ingredientsOfStep(recipe, recipe.steps[step].text), recipe.steps[step].text);
   const finale = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => finale.current.forEach(clearTimeout), []);
   const centre = height * 0.52;
@@ -95,7 +101,7 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   useEffect(() => {
     if (step) spin.set(withTiming(2.4, { duration: 260 }));
   }, [spin, step]);
-  // Remuer au doigt ne doit pas lancer ni arrêter le minuteur : on ignore le toucher qui suit.
+  // Remuer au doigt ne doit pas compter aussi comme un toucher : on ignore le toucher qui suit.
   const stirredAt = useRef(0);
   const markStir = () => {
     stirredAt.current = Date.now();
@@ -139,10 +145,8 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
   const touchPot = () => {
     if (Date.now() - stirredAt.current < 350) return;
     spin.set(withTiming(3.2, { duration: 160 }));
-    if (!seconds) return haptics.tap();
-    if (!here) startTimer(step, seconds);
-    else if (here.endsAt !== null) pauseTimer(step);
-    else resumeTimer(step);
+    haptics.tap();
+    setAgain(again + 1);
   };
 
   // Au premier affichage (et si l'écran change de taille), se placer sur l'étape en cours.
@@ -200,15 +204,20 @@ function Cuisine({ recipe, servings, step, timers, onFinish }: { recipe: Recipe;
       </ScrollView>
       </Animated.View>
 
-      <View ref={potRef} style={{ alignSelf: 'center', zIndex: 1 }}>
+      <Animated.View layout={LinearTransition.duration(260)} style={{ alignSelf: 'center', zIndex: 1 }}>
+      <View ref={potRef}>
       <GestureDetector gesture={stir}>
         <Animated.View style={rise}>
-          <PotTimer label={seconds ? null : 'Remuer la marmite'} seconds={mixing ? null : seconds} timer={mixing ? undefined : here} now={now} step={step} width={potWidth} onPress={touchPot}>
+          <PressableScale accessibilityLabel="Remuer la marmite" haptic={false} scaleTo={0.98} onPress={touchPot}>
             <Marmite width={potWidth} foods={foods} filled={poured.length > 0 || step > 0} stirring={last} finale={mixing} simmering={!!here && here.endsAt !== null} spin={spin} mix={mix} />
-          </PotTimer>
+            {season.length && !mixing && !reduced ? <Season key={`${step}-${again}`} items={season} pot={{ x: potWidth * POT.x, y: potWidth * POT.y, rx: potWidth * POT.rx, ry: potWidth * POT.ry }} width={potWidth} /> : null}
+          </PressableScale>
         </Animated.View>
       </GestureDetector>
       </View>
+      </Animated.View>
+
+      {seconds ? <Animated.View style={[{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12 }, calm]}><StepTimer step={step} seconds={seconds} timer={here} now={now} /></Animated.View> : null}
 
       {others.length ? (
         <Animated.View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 10 }, calm]}>
@@ -306,46 +315,6 @@ function Page({ recipe, step, factor }: { recipe: Recipe; step: Step; factor: nu
         </View>
       ) : null}
     </ScrollView>
-  );
-}
-
-/** La cocotte est le minuteur : le temps est écrit dessus, on la touche pour lancer ou mettre en pause. */
-function PotTimer({ label, seconds, timer, now, step, width, onPress, children }: {
-  label: string | null; seconds: number | null; timer: Timer | undefined; now: number; step: number; width: number; onPress: () => void; children: ReactNode;
-}) {
-  const left = timer ? secondsLeft(timer, now) : seconds ?? 0;
-  const running = !!timer && timer.endsAt !== null;
-  const action = !timer ? 'Lancer le minuteur' : running ? 'Mettre en pause' : 'Reprendre le minuteur';
-  const Icon = running ? Pause : Play;
-  const height = width * MARMITE_RATIO;
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <PressableScale accessibilityLabel={label ?? `${action}, ${clock(left)}`} onPress={onPress} haptic={!!seconds} scaleTo={0.98} style={{ width, height }}>
-        {children}
-        {seconds ? (
-          <Animated.View key={step} entering={FadeIn.delay(200).duration(300)} pointerEvents="none"
-            style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, top: height * 0.55, height: height * 0.32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Icon size={width * 0.062} color={colors.ink} fill={colors.ink} />
-            <AppText maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: width * (left >= 3600 ? 0.115 : 0.145), lineHeight: width * 0.17, letterSpacing: -1.6, fontVariant: ['tabular-nums'] }}>{clock(left)}</AppText>
-          </Animated.View>
-        ) : null}
-      </PressableScale>
-      {timer ? (
-        <Animated.View entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 26, height: 36, alignItems: 'center', marginTop: -4 }}>
-          <TextAction icon={Plus} label="1 min" hint="Ajouter une minute" onPress={() => addMinute(step)} />
-          <TextAction icon={RotateCcw} label="Remettre à zéro" hint="Remettre à zéro" onPress={() => clearTimer(step)} />
-        </Animated.View>
-      ) : null}
-    </View>
-  );
-}
-
-function TextAction({ icon: Icon, label, hint, onPress }: { icon: typeof Play; label: string; hint: string; onPress: () => void }) {
-  return (
-    <PressableScale accessibilityLabel={hint} onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40 }}>
-      <Icon size={15} color={colors.muted} strokeWidth={2.8} />
-      <AppText variant="label" style={{ fontSize: 15, color: colors.muted }}>{label}</AppText>
-    </PressableScale>
   );
 }
 

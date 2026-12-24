@@ -137,7 +137,7 @@ function Waiting({ ean, kind, onBack, onRetry }: { ean: string; kind: 'loading' 
   const copy = {
     loading: { title: 'On regarde…', text: 'Lecture de la liste des ingrédients.' },
     missing: { title: 'Produit inconnu', text: `Le code ${ean} n’est pas encore dans Open Food Facts. Regarde la liste d’ingrédients sur l’emballage.` },
-    error: { title: 'Pas de connexion', text: 'Vérifie ta connexion Internet, puis réessaie.' },
+    error: { title: 'Pas de réponse', text: 'La base des produits ne répond pas. Vérifie ta connexion, puis réessaie dans un instant.' },
   }[kind];
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

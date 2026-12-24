@@ -19,7 +19,7 @@ const DECOR = 1.62;
 const CROP = { left: 81 / 1080, top: 578 / 1750, width: 918 / 1080 } as const;
 const px = (x: number) => (x - CROP.left) / CROP.width;
 const py = (y: number) => ((y - CROP.top) * DECOR) / CROP.width;
-const POT = { x: px(0.5), y: py(0.471), rx: 0.2681 / CROP.width, ry: (0.0819 * DECOR) / CROP.width } as const;
+export const POT = { x: px(0.5), y: py(0.471), rx: 0.2681 / CROP.width, ry: (0.0819 * DECOR) / CROP.width } as const;
 const RELIEF = { left: px(0.2238), top: py(0.387), width: (0.7762 - 0.2238) / CROP.width, height: ((0.5558 - 0.387) * DECOR) / CROP.width } as const;
 export const MARMITE_RATIO = 586 / 918;
 /** Centre du liquide, en part de la largeur, depuis le haut du composant. */

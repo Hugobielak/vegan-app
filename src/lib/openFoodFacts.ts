@@ -71,6 +71,8 @@ async function requestProduct(ean: string, signal?: AbortSignal): Promise<OffPro
     });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`Open Food Facts : ${res.status}`);
+    // Débordé, le serveur répond parfois une page web à la place des données.
+    if (!res.headers.get('content-type')?.includes('json')) throw new Error('Open Food Facts : réponse illisible');
     const json = (await res.json()) as { status?: number; product?: OffProduct };
     return json.status === 1 && json.product ? json.product : null;
   } finally {
@@ -84,7 +86,13 @@ export async function fetchProduct(ean: string, signal?: AbortSignal): Promise<O
   const known = products().find((c) => c.ean === ean);
   if (known && Date.now() - known.at < CACHE_FRESH_MS) return known.product;
   try {
-    const product = await requestProduct(ean, signal);
+    // Une deuxième chance avant d'annoncer une panne : les refus du serveur durent rarement.
+    const product = await requestProduct(ean, signal).catch(async (e) => {
+      if (signal?.aborted) throw e;
+      await new Promise((next) => setTimeout(next, 1200));
+      if (signal?.aborted) throw e;
+      return requestProduct(ean, signal);
+    });
     if (product) {
       cache = [{ ean, at: Date.now(), product }, ...products().filter((c) => c.ean !== ean)].slice(0, CACHE_MAX);
       writeLocal(CACHE_KEY, cache);
