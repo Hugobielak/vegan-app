@@ -38,8 +38,32 @@ def gaps(im,x):
         if k not in out:
             m=hl==k
             if (near&nd.binary_dilation(m,iterations=2)).sum()>40: keep|=m
+    glass=np.ones(lab.shape,np.float32)
+    if name=='medaille':
+        gold=(f[...,2]-f[...,0]>.09)&(f[...,2]>f[...,1]-.01)&(f[...,2]>.6); gl,gn=nd.label(gold)
+        if gn: gold=gl==1+np.argmax(nd.sum(gold,gl,range(1,gn+1))); gold=nd.binary_fill_holes(nd.binary_closing(nd.binary_opening(gold,iterations=2),iterations=8)); keep|=nd.binary_erosion(gold,iterations=6); kill&=~nd.binary_dilation(gold,iterations=6)
+    if name=='loupe':
+        # l'intérieur du cercle noir de la loupe : tout y est plein, sauf le blanc du fond, à demi transparent
+        rim=np.zeros(lab.shape,np.uint8); ink=(mx<.36)&(mx-f.min(2)<.1); bk,bn2=nd.label(ink); sizes=nd.sum(ink,bk,range(1,bn2+1)); best=None; ring_=None
+        for q in np.argsort(-sizes)[:6]:
+            c=bk==q+1; h=nd.binary_fill_holes(nd.binary_closing(np.pad(c,20),iterations=9))[20:-20,20:-20]&~c; h=nd.binary_opening(h,iterations=6)
+            if h.sum()>5000 and (best is None or h.sum()>best.sum()): best=h; ring_=c
+        lens=nd.binary_dilation(best,iterations=5) if best is not None else np.zeros(lab.shape,bool)
+        keep|=lens; kill&=~lens
+        if best is not None:
+            # sous la loupe, un blanc qui ne touche pas une pupille est un trou entre le bras et le corps
+            ly,lx=np.where(best); cy,cx,h=ly.mean(),lx.mean(),np.ptp(ly); pupil=nd.binary_dilation(black&~nd.binary_dilation(ring_,iterations=4),iterations=8)
+            wl,wn=nd.label((f.min(2)>.72)&~lens); bgl=wl[2,2]
+            for k,sl in enumerate(nd.find_objects(wl)):
+                m=wl[sl]==k+1; y0,xm=sl[0].start,(sl[1].start+sl[1].stop)/2
+                if k+1!=bgl and m.sum()>=60 and (sl[0].start+sl[0].stop)/2>cy+.25*h and abs(xm-cx)<h*1.2 and (pupil[sl]&m).sum()<.12*m.sum(): kill[sl]|=m; keep[sl]&=~nd.binary_dilation(m,iterations=2)
+        if kill.any(): x[...,3]*=1-cv2.GaussianBlur(nd.binary_dilation(kill&~lens,iterations=3).astype(np.float32),(0,0),1.1)
+        # le verre laisse voir le décor : plus la zone blanche est grande, plus elle est transparente ; le blanc des yeux, petit, reste plein
+        gl,gn=nd.label((f.min(2)>.8)&lens)
+        for k,sl in enumerate(nd.find_objects(gl)): m=gl[sl]==k+1; glass[sl][m]=1-.35*np.clip((m.sum()-1200)/2500,0,1)
+        glass=cv2.GaussianBlur(glass,(0,0),1.5)
     if kill.any(): x[...,3]*=1-cv2.GaussianBlur(nd.binary_dilation(kill,iterations=3).astype(np.float32),(0,0),1.1)
-    if keep.any(): k=nd.binary_dilation(keep,iterations=6); x[k,:3]=f[k]; x[k,3]=1
+    if keep.any(): k=nd.binary_dilation(keep,iterations=6); k&=~nd.binary_dilation(kill,iterations=4); x[k,:3]=f[k]; x[k,3]=1; x[...,3]*=glass
     return x
 POT=None
 def pot(im,x):
@@ -57,7 +81,7 @@ def pot(im,x):
     edge=(POT>.02)&~inside; idx=nd.distance_transform_edt(~nd.binary_erosion(inside,iterations=2),return_distances=False,return_indices=True); x[edge,:3]=f[idx[0],idx[1]][edge]
     low=np.arange(a.shape[0])>a.shape[0]*.70; a[low]=POT[low]; x[...,3]=a; return x
 def one(a):
-    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=gaps(im,matte(im))
+    i,ref,geo=a; im=extend(i,ref) if ext else rd(i); im=im if im.shape[1]==1120 else cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); x=gaps(im,matte(im))
     if name=='marmite': x=pot(im,x)
     if geo is None: return x
     cx,by,sc,h=geo; M=np.float32([[sc,0,W/2-cx*sc],[0,sc,h-H+H*225/240-by*sc]])
