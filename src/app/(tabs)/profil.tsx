@@ -16,7 +16,7 @@ import { colors } from '@/theme/theme';
 import { useAuth } from '@/lib/auth';
 import { useCarnet } from '@/lib/recipes';
 import { useBadges, type BadgeState } from '@/lib/badges';
-import { useHabits } from '@/lib/habits';
+import { replayOnboarding, useHabits } from '@/lib/habits';
 import { disableReminder, enableReminder, REMINDER_TIMES, remindersSupported } from '@/lib/reminders';
 import { uniqueByProduct, useScans } from '@/lib/scans';
 import type { Diet } from '@/lib/database.types';
@@ -132,6 +132,7 @@ export default function Profil() {
           </View>
         </View>
         {remindersSupported ? <ReminderRow /> : null}
+        <Button label="Revoir l’accueil" variant="secondary" onPress={replayOnboarding} />
       </Appear>
 
       <AppText variant="caption" style={{ textAlign: 'center' }}>Tes données restent sur ce téléphone.</AppText>
