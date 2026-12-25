@@ -79,7 +79,7 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 - Les tailles suivent l'écran (`cqw`, `cqh`) : vérifier en 390 × 844, 360 × 640 et 320 × 568.
 - Les réponses règlent l'app : prénom, personnes et budget dans le profil, temps, régime et plats aimés dans `src/lib/gouts.ts`. Ne jamais poser une question dont la réponse ne sert à rien.
 - Les chiffres viennent des réponses et des prix de nos recettes ; le CO₂ vient de Scarborough et al., Nature Food, 2023. Pas de note, d'avis ni de promesse de santé inventés.
-- Paywall : trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
+- Paywall : ce que Premium ouvre en trois images, la vraie date du premier paiement, le renouvellement écrit noir sur blanc ; trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
 - Le rappel promis dans l'écran « essayer » est réel (`src/lib/trial.ts`) : changer la durée de l'essai oblige à changer les deux.
 - Les couleurs de ces écrans sont écrites dans `accueil.css` et `scenes.js` : c'est une exception au thème, comme `Brocco.tsx`.
 - Tout est embarqué dans `ressources.json` (photos, objets, polices) : rien à charger par le réseau. Un dîner ajouté au catalogue n'apparaît ici qu'une fois sa photo rangée avec `scripts/3d/accueil/range.py`.

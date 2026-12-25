@@ -762,17 +762,24 @@ S.repas = {
   },
 };
 
+/** Une vraie date, pour savoir exactement quand on paie. */
+const dansJours = (n) => new Date(Date.now() + n * 864e5);
+const jourDe = (n) => dansJours(n).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(' 1 ', ' 1er ').replace(/^./, (c) => c.toUpperCase());
+const jourCourt = (n) => dansJours(n).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ').replace(/ /g, NB);
+
 /* L'essai : la frise des 7 jours, et le vrai rappel qui tombe quand on l'active. */
 S.essayer = {
-  html: () => `<div class="col"><div class="eventail">${rep.menu.map((p) => `<img src="${ph(p.id)}" alt="">`).join('')}</div><h1>«${NB}On mange quoi${NB}?${NB}»<br>C’est réglé.</h1><p class="sous">Essaie tout pendant 7 jours, gratuitement.</p>${dates()}</div><div class="notif" aria-hidden="true"><img src="${as('happy')}" alt=""><div><b>Vegato<i>dans 5 jours</i></b>Ton essai finit dans 2 jours. Tu continues, ou tu arrêtes${NB}?</div></div>`,
+  html: () => `<div class="ciel"></div><div class="col"><div class="eventail">${rep.menu.map((p) => `<img src="${ph(p.id)}" alt="">`).join('')}</div><h1>«${NB}On mange quoi${NB}?${NB}»<br>C’est réglé.</h1><p class="sous">Essaie tout pendant 7 jours, gratuitement.</p>${dates()}</div><div class="notif" aria-hidden="true"><img src="${as('happy')}" alt=""><div><b>Vegato<i>dans 5 jours</i></b>Ton essai finit dans 2 jours. Tu continues, ou tu arrêtes${NB}?</div></div>`,
   entre() {
     fond(null);
     titre(q('h1'), 0.6);
+    anime(q('.ciel'), [{ transform: 'translate(-50%,-100%)' }, { transform: 'translate(-50%,0)' }], 0.8, 0.05);
     qa('.eventail img').forEach((x, i) => anime(x, [{ opacity: 0, transform: 'translate(-50%,120%) scale(.7)' }, { opacity: 1, transform: `translate(calc(-50% + ${(i - 2) * 54}%),${Math.abs(i - 2) ** 1.6 * 5}%) rotate(${(i - 2) * 8}deg)` }], 0.95, 0.3 + Math.abs(i - 2) * 0.09, 'cubic-bezier(.2,1.25,.4,1)'));
     monte(q('.dates'), 0.5, 60);
     monte(q('.sous'), 0.8, 16);
     qa('.dates em')[0].textContent = `Ta semaine et les ${app.recettes} recettes s’ouvrent.`;
     qa('.dates em')[2].textContent = 'Ton abonnement commence. Si tu annules avant, tu ne paies rien.';
+    [5, 7].forEach((n, k) => (qa('.dates span b')[k + 1].textContent = jourDe(n)));
     frise(0.85);
     bouton('Choisir mon prix', { lien: 'Continuer gratuitement' });
   },
@@ -789,14 +796,14 @@ S.essayer = {
 const sansEssai = () => app.essai === false;
 
 /* Le prix au choix : trois marches, et Brocco saute sur celle qu'on choisit. */
-const MARCHES = [0.33, 0.44, 0.55];
-const MOTS = ['On est une petite équipe, chaque abonnement compte.', 'On est une petite équipe, ça nous aide énormément.', 'Un vrai coup de pouce pour notre petite équipe.'];
+const MARCHES = [0.4, 0.5, 0.6];
+const MOTS = ['Petite équipe, chaque abonnement compte.', 'On est une petite équipe, ça nous aide énormément.', 'Un vrai coup de pouce pour notre petite équipe.'];
 S.choisir = {
-  html: () => `<button class="ferme" aria-label="Continuer gratuitement">✕</button><div class="etage"><h1>Choisis ton prix.</h1><p class="sous">Semaine prête, ${app.recettes} recettes, mélanges illimités.</p><div class="bulle" aria-live="polite"><b></b><span></span><u></u></div><div class="scene" role="radiogroup" aria-label="Ton prix par an">${app.prix.map((p, i) => `<button role="radio" data-p="${i}" style="height:${MARCHES[i] * 100}%"><span>${eur(p)}</span></button>`).join('')} <div class="tapis" aria-hidden="true">${'<i><b></b><span></span></i>'.repeat(5)}</div><div class="lui"><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div></div><div class="caisse"><div class="prixgrand"><strong id="eu"></strong><span><b></b><small></small></span></div><p class="renta"></p><div class="seg"><i></i><button data-m="0">Par an<em></em></button><button data-m="1">Par mois</button></div><p class="puis"></p></div></div><p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>`,
+  html: () => `<button class="ferme" aria-label="Continuer gratuitement">✕</button><div class="etage"><h1>Choisis ton prix.</h1><ul class="gagne">${[['courses', 'Ta semaine<br>prête'], ['arc-en-ciel', `${app.recettes} recettes<br>à cuisiner`], ['cuisine', 'Mélanges<br>illimités']].map(([o, l]) => `<li><img src="${as(o)}" alt=""><span>${l}</span></li>`).join('')}</ul><div class="bulle" aria-live="polite"><b></b><span></span><u></u></div><div class="scene" role="radiogroup" aria-label="Ton prix par an">${app.prix.map((p, i) => `<button role="radio" data-p="${i}" style="height:${MARCHES[i] * 100}%"><span>${eur(p)}</span></button>`).join('')} <div class="tapis" aria-hidden="true">${'<i><b></b><span></span></i>'.repeat(5)}</div><div class="lui"><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div></div><div class="caisse"><div class="prixgrand"><strong id="eu"></strong><span><b></b><small></small></span></div><p class="renta"></p><div class="seg"><i></i><button data-m="0">Par an<em></em></button><button data-m="1">Par mois</button></div><p class="puis"><b></b><span></span></p></div></div><p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>`,
   entre() {
     fond(null);
     titre(q('h1'), 0.1);
-    monte(q('.sous'), 0.3, 14);
+    qa('.gagne li').forEach((e, i) => surgit(e, 0.25 + i * 0.1));
     anime(q('.caisse'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7);
     bouton(sansEssai() ? 'M’abonner' : 'Commencer mes 7 jours gratuits');
     // Ce que la personne garde à chaque dîner, d'après ses réponses.
@@ -817,8 +824,9 @@ S.choisir = {
       q('.prixgrand b').textContent = par;
       q('.prixgrand small').textContent = rep.mois ? 'sans engagement' : `soit ${eur(p / 12)} par mois`;
       q('.renta').textContent = combien < 61 ? `Rentabilisé en ${combien} dîner${combien > 1 ? 's' : ''}${rep.mois ? ' par mois' : ', selon tes réponses'}` : 'Tout Premium est inclus';
-      q('.puis').textContent = sansEssai() ? `${eur(p)} ${par}, dès aujourd’hui. Annulable.` : `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
-      q('.bulle span').textContent = rep.mois ? 'Tu arrêtes quand tu veux.' : MOTS[rep.prix];
+      q('.puis b').textContent = sansEssai() ? `${eur(p)} aujourd’hui` : `0${NB}€ aujourd’hui, puis ${eur(p)} le ${jourCourt(7)}`;
+      q('.puis span').textContent = `Renouvelé chaque ${rep.mois ? 'mois' : 'année'}. Tu arrêtes quand tu veux.`;
+      q('.bulle span').textContent = rep.mois ? 'Chaque mois nous aide à cuisiner la suite.' : MOTS[rep.prix];
       const nom = rep.nom ? `${NB}${rep.nom}` : '';
       q('.bulle b').textContent = [`Merci${nom}${NB}!`, `Oh, merci${nom}${NB}!`, `Waouh, merci${nom}${NB}!`][rep.mois ? 0 : rep.prix];
       if (d) return;
