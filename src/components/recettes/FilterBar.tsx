@@ -15,7 +15,7 @@ function Tab({ label, on, onPress, onPlace }: { label: string; on: boolean; onPr
   return (
     <Pressable accessibilityRole="radio" aria-checked={on} onPress={onPress} onLayout={(e) => onPlace(e.nativeEvent.layout.x)} style={{ height: 46, justifyContent: 'center' }}>
       <Animated.Text maxFontSizeMultiplier={1.2} style={[{ fontFamily: fonts.black, fontSize: 17, letterSpacing: -0.3 }, text]}>{label}</Animated.Text>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: 2, backgroundColor: colors.ink }, line]} />
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: 2, backgroundColor: colors.strong }, line]} />
     </Pressable>
   );
 }

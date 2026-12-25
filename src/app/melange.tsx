@@ -32,7 +32,7 @@ const soft = Easing.inOut(Easing.cubic);
 /** Couleur moyenne des aliments choisis, tirée vers le doré. */
 const blendOf = (all: FoodId[]) => {
   const foods = all.filter((id) => !PALE.includes(id));
-  const mean = foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.butter as string);
+  const mean = foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.broth as string);
   return foods.length > 1 ? (interpolateColor(0.55, [0, 1], [mean, SAUCE]) as string) : mean;
 };
 
@@ -192,7 +192,7 @@ export default function Melange() {
 
   return (
     <MotionContext.Provider value={focused}>
-      {focused ? <StatusBar style="dark" /> : null}
+      {focused ? <StatusBar style="light" /> : null}
       <View style={{ flex: 1, backgroundColor: colors.bg, overflow: 'hidden' }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width, height: room }, camera]}>
           <Animated.View style={[{ position: 'absolute', left: stage.left, top: 0, width: stage.width, height: room }, back]}>

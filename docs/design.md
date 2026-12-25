@@ -2,16 +2,34 @@
 
 Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un modèle tout fait.
 
+## Potager de nuit (choix de Hugo, 25 décembre)
+
+- Toute l'app est vert forêt (`bg`, `surface`), le texte est crème (`ink`), l'action principale est citron vert (`strong`, texte `onStrong`). Jamais de blanc pur, jamais de fond crème.
+- `green`, `roseInk`, `butterInk` et `lavInk` sont des couleurs de texte claires. Pour un aplat sous un texte crème : `greenBg`, `roseBg`, `lavBg`.
+- Le décor de l'accueil suit l'heure (`src/lib/daylight.ts`) : jour, coucher de soleil pendant deux heures, nuit. Le coucher dépend du mois. Sur un décor clair, le titre passe en `onStrong`.
+- Les décors du verdict et les médailles d'argile sont assombris par `scripts/3d/nuit.py` à partir des rendus clairs ; le mélangeur est rendu directement dans ces couleurs (`bol.py`).
+- L'accueil de premier lancement et le paywall gardent leurs propres couleurs.
+
+## Simple avant tout (demande de Hugo, 25 décembre)
+
+- Un écran répond à une seule question. Ce qui sert rarement est à un toucher, pas à l'écran : `Fold` pour un détail (liste d'ingrédients d'un produit), `Segmented` pour deux parties qui ne se lisent pas ensemble (ingrédients ou préparation), `Sheet` pour un geste court (défi du jour, photo).
+- L'accueil : scanner, le dîner du jour, « Mélanger », le défi du jour, puis les derniers produits tout en bas (demande de Hugo). La série et les médailles passent par le bouton de profil.
+- Brocco vit dehors : sur l'accueil, il est debout sur sa colline devant le soleil (`scripts/3d/jardin.py`). Le décor contient déjà son ombre, calculée à sa taille : ne pas le déplacer ni l'agrandir seul.
+- Les réglages ont leur page (`/reglages`). Le profil montre seulement les progrès.
+- Une grille n'a pas d'ombre : la photo suffit, et le défilement reste fluide.
+- Simplifier ne veut pas dire retirer : une fonction déplacée doit rester à deux touchers au plus de son onglet.
+- Petites animations, seulement en réponse à un geste : la barre verte glisse entre les onglets, le détail se déroule, le défi se coche.
+
 ## Règles
 
 1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
-2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 23 à 25 px.
-3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (26 à 38 px). Une carte blanche ne sert que pour ce qui se touche.
-4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
-5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
+2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 17 à 21 px.
+3. Le contenu est posé sur le fond et séparé par des filets (`colors.hairline`) et du vide (24 à 30 px). Une carte (`surface`) ne sert que pour ce qui se touche.
+4. Interdit : l'icône fine dans un carré de couleur, la rangée de tuiles, la pastille de couleur pour une simple information. Une information s'écrit en texte.
+5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau.
 6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit.
-7. Mouvement : 240 à 450 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
-8. Ombre `lift` pour les photos et les objets posés, `shadow` pour les boutons et les champs.
+7. Mouvement : 220 à 420 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
+8. Ombre `lift` pour la seule action principale d'un écran, `shadow` pour les boutons et les champs.
 
 Les décors et les objets sont calculés avec Blender, dans la même lumière que Brocco. Les scripts sont dans `scripts/3d`.
 
@@ -35,7 +53,7 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 
 ## Médailles
 
-- Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+- Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Un point vert l'annonce sur le bouton de profil, elle attend dans le profil, et c'est la personne qui l'ouvre.
 
 ## Le mode cuisine (`/cuisine/[id]`)
 
@@ -49,23 +67,18 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayée puis retirée à la demande de Hugo ; elle ne sert plus qu'aux captures des stores.
 `AppText` règle seul l'espacement des gros titres et la place que l'iPhone demande autour (`display`, `title`, `h2` à partir de 23 points).
 
-## L'accueil en 3D et le paywall (`/bienvenue`, `/premium`)
+## L'accueil et le paywall (`/bienvenue`, `/premium`)
 
-- Une seule scène WebGL (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `moteur.js` : rendu, légumes, caméra, textes. `scenes.js` : un écran par `def(...)`. `Parcours.tsx` : le côté natif (achat, vibrations, issue de secours).
-- Un studio clair (`studio`), à peine teinté, et un seul objet principal par écran : c'est lui qui porte la couleur. Seul Premium passe en vert foncé.
-- Les réponses (`rep`) changent la semaine proposée (`semaine`), le paywall, puis l'app : `src/lib/gouts.ts` trie les idées du jour et le menu. Ne jamais poser une question dont la réponse ne sert à rien.
-- Un seul plan : chaque écran est un lieu (7,5 unités d'écart), la caméra roule de l'un à l'autre (`voyage`). Ce qui est dans `garde` fait le trajet avec elle, le reste reste sur place.
-- La tomate est le fil rouge : un seul objet, de l'ouverture à la fin (`saute`, `arrive`). Un nouvel écran lui donne toujours un rôle.
-- Le bouton du bas ne bouge pas d'un écran à l'autre. Les textes entrent dans le sens de la marche.
-- Ordre du parcours (`parcours()`) : la démo qui répond au frein passe en premier. Paywall en trois temps : l'offre, les dates de l'essai, le prix.
-- Le rappel promis dans l'écran « essai » est réel (`src/lib/trial.ts`) : changer la durée de l'essai oblige à changer les deux.
-- Un choix en 3D est un objet sur son socle (`estrades`) ; le vrai bouton HTML le suit à l'écran.
-- Un légume caché n'est pas envoyé à la carte graphique : rester sous 200 000 triangles environ par écran.
-- Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.
-- Tout est embarqué dans `ressources.json` (maillages et polices) : rien à charger par le réseau. Pour changer un modèle, voir `scripts/3d/accueil`.
-- Le paywall tient en deux écrans : `duo` (bascule Gratuit ou Premium, trois lignes avec un objet 3D, ce qu'on a et ce que ça change) puis `prix` (curseur et montants à toucher dans une feuille blanche ; la couronne de Brocco s'agrandit avec le montant ; il remercie toujours, il n'est jamais triste au prix le plus bas). L'œuvre se cale entre les textes avec `vise`.
-- Des légumes seulement s'ils disent quelque chose : l'éclat de l'ouverture, l'anneau du prix, la fin.
-- `cadre` cale l'œuvre entre le haut et le texte, quelle que soit la taille de l'écran. `M.orbite.a` fait tourner la caméra autour.
-- La couronne de sauce de l'écran 1 vient de `scripts/3d/accueil/splash.py`.
+- De vraies photos sur des aplats de couleur, en HTML animé (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `scenes.js` : un écran par `S.nom`. `moteur.js` : une seule horloge et les animations. `Parcours.tsx` : le côté natif (achat, vibrations, barre d'état, issue de secours).
+- Ordre (`demarre`) : ouverture, prénom, habitudes, combien et temps, régime, scan, prix d'un repas, comparaison, envies, tri, semaine, un an, essai, prix, fin. Depuis l'app, `/premium` n'ouvre que l'essai et le prix.
+- Seulement des plats entiers, bien détourés et appétissants (`SERVICE`, `ASSIETTES`, `VITRINE`) ; les plus belles photos passent devant (`BEAUX`). Jamais d'yeux sur un aliment.
+- Rien n'utilise `setTimeout` : passer par `apres` et `chaque`, qui s'arrêtent quand on change d'écran.
+- Les tailles suivent l'écran (`cqw`, `cqh`) : vérifier en 390 × 844, 360 × 640 et 320 × 568.
+- Les réponses règlent l'app : prénom, personnes et budget dans le profil, temps, régime et plats aimés dans `src/lib/gouts.ts`. Ne jamais poser une question dont la réponse ne sert à rien.
+- Les chiffres viennent des réponses et des prix de nos recettes ; le CO₂ vient de Scarborough et al., Nature Food, 2023. Pas de note, d'avis ni de promesse de santé inventés.
+- Paywall : trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
+- Le rappel promis dans l'écran « essayer » est réel (`src/lib/trial.ts`) : changer la durée de l'essai oblige à changer les deux.
+- Les couleurs de ces écrans sont écrites dans `accueil.css` et `scenes.js` : c'est une exception au thème, comme `Brocco.tsx`.
+- Tout est embarqué dans `ressources.json` (photos, objets, polices) : rien à charger par le réseau. Un dîner ajouté au catalogue n'apparaît ici qu'une fois sa photo rangée avec `scripts/3d/accueil/range.py`.
 - `patches/` corrige `@expo/dom-webview` (erreur « Unable to find the 'DomWebView' view » au lancement). À revoir à chaque changement de SDK.
 - Le prix, les paliers et la limite de mélanges sont dans `src/lib/premium.ts`.

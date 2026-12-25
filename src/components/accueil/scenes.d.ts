@@ -1,21 +1,23 @@
-export type Depart = 'ouverture' | 'duo';
+/** `ouverture` : le premier lancement. `paywall` : les deux derniers écrans, ouverts depuis l'app. */
+export type Depart = 'ouverture' | 'paywall';
 export type Vibration = 'doux' | 'fort' | 'succes';
 export type Periode = 'an' | 'mois';
 export type Lien = 'conditions' | 'confidentialite' | 'restaurer';
-/** Ce qui bloque : choisit la démo montrée en premier et le titre du paywall. */
-export type Frein = 'etiquettes' | 'idees' | 'temps';
-export type Raison = 'sante' | 'planete' | 'animaux' | 'budget';
-/** Un dîner du catalogue, réduit à ce que l'accueil montre. `x` : les aliments qu'on peut écarter présents dedans. */
-export type Plat = { id: string; t: string; m: number; p: number; g: number; x: string[] };
-export type Reponses = { raison: Raison | null; table: number; minutes: number; evite: string[]; menu: string[] };
+/** Fond de l'écran affiché, pour accorder la barre d'état du téléphone. */
+export type Teinte = 'clair' | 'sombre';
+/** Un dîner du catalogue. `r` : ce qu'il contient et qu'un régime peut exclure. `c` : sa famille, pour varier la semaine. */
+export type Plat = { id: string; t: string; m: number; p: number; r: string[]; c: string };
+/** `evite` : gluten, soja, noix. `budget` : prix d'un repas aujourd'hui, par personne, ou rien si on ne le connaît pas. */
+export type Reponses = { nom: string; table: number; minutes: number; evite: string[]; budget: number | null; aime: string[]; menu: string[] };
 export type OptionsAccueil = {
-  plats: Plat[];
-  /** Déjà connues quand le paywall s'ouvre depuis l'app. */
-  reponses?: Omit<Reponses, 'menu'>;
   depart: Depart;
-  /** Ouvert depuis l'app : on affiche une croix, et l'écran se ferme après le choix. */
-  paywall: boolean;
-  /** Déjà Premium : l'accueil revu depuis le profil saute le paywall. */
+  plats: Plat[];
+  /** Nombre de recettes de l'app, et ce que contient chacune. */
+  recettes: number;
+  regimes: string[][];
+  /** Ce qu'on sait déjà de la personne. */
+  reponses: Omit<Reponses, 'menu'>;
+  /** Déjà Premium : l'accueil revu depuis les réglages saute le paywall. */
   premium: boolean;
   marges: { haut: number; bas: number };
   prix: number[];
@@ -23,6 +25,7 @@ export type OptionsAccueil = {
   /** Prix fixe de l'abonnement au mois. */
   mensuel: number;
   pret: () => Promise<void>;
+  teinte: (teinte: Teinte) => Promise<void>;
   vibre: (genre: Vibration) => Promise<void>;
   /** Vrai si l'achat est fait. */
   acheter: (prix: number, periode: Periode) => Promise<boolean>;

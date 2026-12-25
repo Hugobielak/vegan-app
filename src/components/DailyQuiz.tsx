@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
-import { Bell } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { AppText, Button, PressableScale } from '@/components/ui';
+import { View } from 'react-native';
+import { Bell, Check, ChevronRight } from 'lucide-react-native';
+import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { AppText, Button, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
 import { Confetti } from '@/components/Confetti';
@@ -10,11 +10,37 @@ import { answerQuiz, dayKey, dismissReminder, useHabits } from '@/lib/habits';
 import { haptics } from '@/lib/haptics';
 import { quizFor } from '@/lib/quiz';
 import { enableReminder, remindersSupported, syncReminders } from '@/lib/reminders';
-import { colors, fonts, radius } from '@/theme/theme';
+import { colors, fonts, springs } from '@/theme/theme';
 
-/** Le défi du jour : une question, deux boutons, une chose apprise. Dix secondes par jour. */
+/** Le défi du jour tient en une ligne ; la question s'ouvre dans une fenêtre. Dix secondes par jour. */
 export function DailyQuiz() {
-  const { width } = useWindowDimensions();
+  const { lastQuiz } = useHabits();
+  const [open, setOpen] = useState(false);
+  const quiz = quizFor();
+  const played = lastQuiz?.day === dayKey();
+  const text = played ? 'Fait, à demain' : `${quiz.name}, vegan ou pas\u00A0?`;
+  return (
+    <>
+      <PressableScale accessibilityLabel={`Défi du jour. ${text}`} onPress={() => setOpen(true)} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60 }}>
+        <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+          {played ? (
+            <Animated.View entering={ZoomIn.springify().damping(springs.pop.damping).stiffness(springs.pop.stiffness)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.greenBg, alignItems: 'center', justifyContent: 'center' }}>
+              <Check size={18} color={colors.white} strokeWidth={3.4} />
+            </Animated.View>
+          ) : <Object3D name="question" size={68} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="h2" style={{ fontSize: 17, lineHeight: 23 }}>Défi du jour</AppText>
+          <AppText variant="caption" numberOfLines={1}>{text}</AppText>
+        </View>
+        <ChevronRight size={20} color={colors.faint} strokeWidth={2.4} />
+      </PressableScale>
+      <Sheet visible={open} onClose={() => setOpen(false)} label="Défi du jour"><Question onClose={() => setOpen(false)} /></Sheet>
+    </>
+  );
+}
+
+function Question({ onClose }: { onClose: () => void }) {
   const { lastQuiz, reminder, reminderAsked } = useHabits();
   const [justPlayed, setJustPlayed] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -32,15 +58,12 @@ export function DailyQuiz() {
 
   if (!answer) {
     return (
-      <View style={{ borderRadius: 36, backgroundColor: colors.lav, padding: 24, paddingTop: 26, gap: 26, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', right: -46, top: -34, transform: [{ rotate: '10deg' }] }}><Object3D name="question" size={214} /></View>
-        <View style={{ paddingRight: 104, gap: 8 }}>
-          <AppText variant="label" style={{ color: colors.lavInk }}>Le défi du jour</AppText>
-          <AppText variant="title" style={{ fontSize: width < 360 ? 22 : 27, lineHeight: width < 360 ? 26 : 31 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([[true, 'Vegan', colors.green], [false, 'Pas vegan', colors.ink]] as const).map(([value, label, bg]) => (
-            <PressableScale key={label} haptic={false} onPress={() => play(value)} style={{ flex: 1, height: 58, borderRadius: 29, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ marginTop: -110 }}><Object3D name="question" size={190} /></View>
+        <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 34, lineHeight: 38 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
+        <View style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 10, marginTop: 28 }}>
+          {([[true, 'Vegan', colors.greenBg], [false, 'Pas vegan', colors.roseBg]] as const).map(([value, label, bg]) => (
+            <PressableScale key={label} haptic={false} onPress={() => play(value)} style={{ flex: 1, height: 62, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
               <AppText variant="label" style={{ fontSize: 16.5, lineHeight: 22, color: colors.white }}>{label}</AppText>
             </PressableScale>
           ))}
@@ -51,30 +74,20 @@ export function DailyQuiz() {
 
   const offer = remindersSupported && justPlayed && !reminder && !reminderAsked;
   return (
-    <Animated.View entering={justPlayed ? FadeIn.duration(320) : undefined}>
-      <View style={{ borderRadius: radius.xl, padding: 24, gap: 14, backgroundColor: answer.right ? colors.matcha : colors.butter }}>
-        <View style={{ position: 'absolute', right: 8, top: -26 }}><Brocco mood={answer.right ? 'joy' : 'happy'} size={118} label="" playful /></View>
-        <View accessibilityLiveRegion="polite" style={{ paddingRight: 112, gap: 6, minHeight: 84 }}>
-          <AppText variant="label" style={{ color: answer.right ? colors.green : colors.butterInk }}>Le défi du jour</AppText>
-          <AppText variant="title" style={{ fontSize: 30, lineHeight: 34, letterSpacing: -1.1 }}>{answer.right ? 'Bien vu\u00A0!' : 'Raté\u00A0!'}</AppText>
-        </View>
-        <AppText style={{ lineHeight: 23 }}><AppText style={{ fontFamily: fonts.black }}>{quiz.name}{'\u00A0'}: {quiz.vegan ? 'vegan' : 'pas vegan'}.</AppText> {quiz.why}</AppText>
-        {offer ? (
-          <Animated.View entering={FadeInDown.delay(900)} style={{ gap: 10 }}>
-            {refused ? (
-              <AppText variant="caption">Les notifications sont bloquées. Tu peux les activer dans les réglages du téléphone.</AppText>
-            ) : (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button label="Me rappeler demain" icon={Bell} style={{ flex: 1, height: 50 }} onPress={async () => setRefused(!(await enableReminder('18:30')))} />
-                <Button label="Non merci" variant="secondary" style={{ height: 50, paddingHorizontal: 16 }} onPress={dismissReminder} />
-              </View>
-            )}
+    <Animated.View entering={justPlayed ? FadeIn.duration(280) : undefined}>
+      <View style={{ alignItems: 'center', marginTop: -128 }}><Brocco mood={answer.right ? 'joy' : 'happy'} size={150} label="" playful /></View>
+      <AppText variant="display" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>{answer.right ? 'Bien vu\u00A0!' : 'Raté\u00A0!'}</AppText>
+      <AppText style={{ textAlign: 'center', fontSize: 16, lineHeight: 24, marginTop: 8 }}><AppText style={{ fontFamily: fonts.black, fontSize: 16 }}>{quiz.name}{'\u00A0'}: {quiz.vegan ? 'vegan' : 'pas vegan'}.</AppText> {quiz.why}</AppText>
+      <View style={{ marginTop: 26, gap: 10 }}>
+        {refused ? <AppText variant="caption" style={{ textAlign: 'center' }}>Les notifications sont bloquées. Tu peux les activer dans les réglages du téléphone.</AppText> : null}
+        {offer && !refused ? (
+          <Animated.View entering={FadeInDown.delay(500).duration(320)} style={{ gap: 10 }}>
+            <Button label="Me rappeler demain" icon={Bell} onPress={async () => setRefused(!(await enableReminder('18:30')))} />
+            <Button label="Non merci" variant="secondary" onPress={() => { dismissReminder(); onClose(); }} />
           </Animated.View>
-        ) : (
-          <Animated.View entering={FadeIn}><AppText variant="caption">Nouveau défi demain.</AppText></Animated.View>
-        )}
-        {justPlayed && answer.right ? <Confetti delay={260} /> : null}
+        ) : <Button label="Continuer" onPress={onClose} />}
       </View>
+      {justPlayed && answer.right ? <Confetti delay={200} /> : null}
     </Animated.View>
   );
 }

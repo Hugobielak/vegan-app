@@ -111,7 +111,7 @@ export default function ScanScreen() {
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton icon={X} label="Fermer le scanner" bg={colors.glass} color={colors.white} onPress={() => router.navigate('/')} />
         <IconButton icon={torch ? FlashlightOff : Flashlight} label={torch ? 'Éteindre la lampe' : 'Allumer la lampe'} disabled={!granted}
-          bg={torch ? colors.laser : colors.glass} color={torch ? colors.ink : colors.white} onPress={() => setTorch((t) => !t)} />
+          bg={torch ? colors.laser : colors.glass} color={torch ? colors.onStrong : colors.white} onPress={() => setTorch((t) => !t)} />
       </View>
 
       {/* Centre : cadre de visée, ou demande d'autorisation */}

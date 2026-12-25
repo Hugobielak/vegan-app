@@ -43,7 +43,7 @@ export function Sheet({ visible, onClose, children, label, crown }: Props) {
         <Animated.View accessibilityViewIsModal accessibilityLabel={label} pointerEvents="box-none" style={panel}>
           {/* Dans les limites de la fenêtre, pour que toute la surface de l'objet réponde au doigt. */}
           {now.crown ? <View pointerEvents="box-none" style={{ alignItems: 'center', zIndex: 1, marginBottom: -now.crown.size / 2 }}>{now.crown.node}</View> : null}
-          <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 38, borderTopRightRadius: 38, paddingHorizontal: 24, paddingTop: 30, paddingBottom: Math.max(insets.bottom, 14) + 10 }}>
+          <View style={{ backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline, borderTopLeftRadius: 38, borderTopRightRadius: 38, paddingHorizontal: 24, paddingTop: 30, paddingBottom: Math.max(insets.bottom, 14) + 10 }}>
             {now.crown ? <View style={{ height: now.crown.size / 2 - 20 }} /> : null}
             {now.children}
           </View>

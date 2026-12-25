@@ -49,7 +49,7 @@ export default function NouvelleRecette() {
   const [ingredient, setIngredient] = useState('');
   const [step, setStep] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'supprimer' | 'veganiser' | 'camera' | null>(null);
+  const [sheet, setSheet] = useState<'supprimer' | 'veganiser' | 'camera' | 'photo' | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Pendant la saisie, la liste grandit au-dessus du champ : on défile d'autant pour qu'il reste au-dessus du clavier.
   const place = useRef({ y: 0, height: 0, typing: false });
@@ -85,6 +85,12 @@ export default function NouvelleRecette() {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
     if (!granted) return setSheet('camera');
     return applyPhoto(await ImagePicker.launchCameraAsync(options));
+  }
+
+  /** iPhone n'ouvre l'appareil photo qu'une fois notre fenêtre refermée. */
+  function photoFrom(from: 'camera' | 'library') {
+    setSheet(null);
+    setTimeout(() => void pick(from), 340);
   }
 
   /** Remplit la fiche avec la recette du site. La photo suit si elle se télécharge. */
@@ -168,12 +174,9 @@ export default function NouvelleRecette() {
           const grown = h - place.current.height;
           place.current.height = h;
           if (place.current.typing && grown > 0) scroll.current?.scrollTo({ y: place.current.y + grown, animated: true });
-        }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 34, paddingBottom: 34 }}>
+        }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 26, paddingBottom: 34 }}>
         <Appear style={{ gap: 18 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-            <AppText variant="display" accessibilityRole="header" style={{ flex: 1, paddingBottom: 6 }}>{edited ? 'Modifier\nla recette' : 'Nouvelle\nrecette'}</AppText>
-            <Brocco mood="chef" size={112} label="" playful />
-          </View>
+          <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 36, lineHeight: 42 }}>{edited ? 'Modifier' : 'Nouvelle recette'}</AppText>
           {edited ? null : draft.link ? (
             <AppText accessibilityLiveRegion="polite" style={{ color: colors.muted }}>Importée de {siteOf(draft.link)}. Relis, corrige, puis enregistre.</AppText>
           ) : isBlank(draft) ? <LinkField onImport={fill} /> : null}
@@ -185,16 +188,18 @@ export default function NouvelleRecette() {
                 <IconButton icon={Camera} label="Reprendre une photo" bg={colors.bar} onPress={() => pick('camera')} />
               </View>
             </Animated.View>
-          ) : (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button variant="secondary" icon={Images} label="Choisir" accessibilityLabel="Choisir une photo" onPress={() => pick('library')} style={{ flex: 1, paddingHorizontal: 8 }} />
-              <Button variant="secondary" icon={Camera} label="Photo" accessibilityLabel="Prendre une photo" onPress={() => pick('camera')} style={{ flex: 1, paddingHorizontal: 8 }} />
-            </View>
-          )}
+          ) : null}
         </Appear>
 
         <Appear index={1} style={{ gap: 14 }}>
-          <TextField ref={title} label="Nom de la recette" value={draft.title} onChangeText={(t) => change({ title: t })} placeholder="Lasagnes du dimanche" maxLength={80} returnKeyType="done" style={{ height: 62, borderRadius: 24, fontSize: 18, fontFamily: fonts.heavy }} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {draft.photo ? null : (
+              <PressableScale accessibilityLabel="Ajouter une photo" onPress={() => setSheet('photo')} scaleTo={0.92} style={{ width: 62, height: 62, borderRadius: 24, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+                <Camera size={23} color={colors.ink} strokeWidth={2.3} />
+              </PressableScale>
+            )}
+            <View style={{ flex: 1 }}><TextField ref={title} accessibilityLabel="Nom de la recette" value={draft.title} onChangeText={(t) => change({ title: t })} placeholder="Nom de la recette" maxLength={80} returnKeyType="done" style={{ height: 62, borderRadius: 24, fontSize: 18, fontFamily: fonts.heavy }} /></View>
+          </View>
           <View>
             <Row label="Temps total"><Stepper value={draft.minutes} onChange={(minutes) => change({ minutes })} min={5} max={300} step={5} label="Temps total" format={duration} valueWidth={76} /></Row>
             <View style={{ height: 1, backgroundColor: colors.hairline }} />
@@ -304,6 +309,13 @@ export default function NouvelleRecette() {
         </View>
       </Sheet>
 
+      <Sheet visible={sheet === 'photo'} onClose={() => setSheet(null)} label="Ajouter une photo">
+        <View style={{ gap: 10 }}>
+          <Button icon={Camera} label="Prendre une photo" onPress={() => photoFrom('camera')} />
+          <Button variant="secondary" icon={Images} label="Choisir dans mes photos" onPress={() => photoFrom('library')} />
+        </View>
+      </Sheet>
+
       <Sheet visible={sheet === 'camera'} onClose={() => setSheet(null)} label="Appareil photo">
         <AppText variant="display" style={{ fontSize: 36, lineHeight: 39, letterSpacing: -1.5 }}>L’appareil photo est bloqué</AppText>
         <AppText style={{ color: colors.muted, fontSize: 16, lineHeight: 23, marginTop: 8 }}>Autorise-le dans les réglages du téléphone, ou choisis une photo que tu as déjà.</AppText>
@@ -346,8 +358,8 @@ function LinkField({ onImport }: { onImport: (found: Imported) => Promise<void> 
           style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: 68 }} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Link size={20} color={colors.muted} strokeWidth={2.5} /></View>
         <PressableScale accessibilityLabel="Importer la recette" onPress={go} disabled={busy} scaleTo={0.9}
-          style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-          {busy ? <ActivityIndicator color={colors.white} /> : <ArrowRight size={22} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} />}
+          style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.strong : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {busy ? <ActivityIndicator color={colors.onStrong} /> : <ArrowRight size={22} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.6} />}
         </PressableScale>
       </View>
       {problem ? <Animated.View entering={FadeInDown.duration(200)} accessibilityLiveRegion="assertive"><AppText variant="label" style={{ color: colors.roseInk, lineHeight: 20 }}>{PROBLEMS[problem]}</AppText></Animated.View> : null}
@@ -417,8 +429,8 @@ function Lines({ items, text, setText, onChange, render, placeholder, label, num
           onChangeText={(t) => (t.includes('\n') ? commit(t) : setText(t))} onSubmitEditing={() => text.trim() && commit(text)}
           style={{ height: undefined, minHeight: 62, maxHeight: 170, borderRadius: 24, paddingTop: 19, paddingBottom: 17, paddingRight: 68, lineHeight: 22 }} />
         <PressableScale accessibilityLabel={editing === null ? `Ajouter : ${label}` : 'Valider la correction'} haptic={false} onPress={() => commit(text)} scaleTo={0.9}
-          style={{ position: 'absolute', right: 7, bottom: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-          {editing === null ? <Plus size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.8} />}
+          style={{ position: 'absolute', right: 7, bottom: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.strong : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {editing === null ? <Plus size={23} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.8} />}
         </PressableScale>
       </View>
     </View>

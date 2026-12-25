@@ -5,13 +5,15 @@ import Animated, { cancelAnimation, Easing, Extrapolation, interpolate, useAnima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionContext } from '@/components/motion';
 import { useTilt } from '@/lib/tilt';
+import type { Daylight } from '@/lib/daylight';
 import type { ScanVerdict } from '@/lib/database.types';
 import { colors } from '@/theme/theme';
 
-type SceneName = 'jour' | 'soir' | 'melange' | ScanVerdict;
+type SceneName = Daylight | 'melange' | ScanVerdict;
 export const SCENES: Record<SceneName, ImageSource> = {
   jour: require('../../assets/images/scenes/jour.webp'),
   soir: require('../../assets/images/scenes/soir.webp'),
+  nuit: require('../../assets/images/scenes/nuit.webp'),
   melange: require('../../assets/images/scenes/melange.webp'),
   vegan: require('../../assets/images/scenes/vegan.webp'),
   vegetarien: require('../../assets/images/scenes/vegetarien.webp'),
@@ -36,26 +38,25 @@ export function useSceneSize() {
   };
 }
 
-/** Le fond glisse moins vite que ce qui est posé dessus : l'écran a de la profondeur. */
+/** Le décor et ce qui est posé dessus bougent ensemble : les pieds de Brocco ne quittent jamais leur ombre. */
 export function Scene({ name, scroll, children }: { name: SceneName; scroll: SharedValue<number>; children?: ReactNode }) {
   const { width, height } = useSceneSize();
   const tilt = useTilt();
-  const back = useAnimatedStyle(() => ({
+  const move = useAnimatedStyle(() => ({
     transformOrigin: 'bottom',
     transform: [
       { translateX: tilt.get() * -9 },
       { translateY: scroll.get() > 0 ? scroll.get() * 0.32 : 0 },
-      { scale: interpolate(scroll.get(), [-height, 0], [2 * BLEED, BLEED], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
+      { scale: interpolate(scroll.get(), [-height, 0], [2, 1], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
     ],
   }));
-  const front = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.get() * -14 }, { translateY: scroll.get() > 0 ? scroll.get() * 0.18 : 0 }] }));
   return (
     <View style={{ width, height }}>
-      <Animated.View style={[{ position: 'absolute', width, height }, back]}>
-        <Image source={SCENES[name]} style={{ flex: 1 }} contentFit="cover" accessible={false} priority="high" />
+      <Animated.View style={[{ position: 'absolute', width, height }, move]}>
+        <Image source={SCENES[name]} style={{ flex: 1, transformOrigin: 'bottom', transform: [{ scale: BLEED }] }} contentFit="cover" transition={name === 'jour' || name === 'soir' || name === 'nuit' ? 600 : 0} accessible={false} priority="high" />
       </Animated.View>
-      {name === 'jour' || name === 'soir' ? null : <Motes width={width} height={height} />}
-      <Animated.View style={[{ position: 'absolute', width, height }, front]}>{children}</Animated.View>
+      {name === 'jour' || name === 'soir' || name === 'nuit' ? null : <Motes width={width} height={height} />}
+      <Animated.View style={[{ position: 'absolute', width, height }, move]}>{children}</Animated.View>
     </View>
   );
 }

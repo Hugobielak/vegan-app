@@ -45,7 +45,7 @@ function RootStack() {
 
   return (
     <BadgeMoment>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!onboarded}>
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />
@@ -59,6 +59,7 @@ function RootStack() {
           <Stack.Screen name="melange" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
           <Stack.Screen name="semaine" />
+          <Stack.Screen name="reglages" />
           <Stack.Screen name="idees" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>

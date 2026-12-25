@@ -48,8 +48,8 @@ export function Shelf({ chosen, friends, full, bottom, onToggle }: Props) {
 function Tab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <PressableScale onPress={onPress} haptic={false} hitSlop={6} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
-      style={{ height: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? colors.ink : colors.white }}>
-      <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontSize: 14, color: on ? colors.white : colors.ink }}>{label}</AppText>
+      style={{ height: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? colors.strong : colors.surface }}>
+      <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontSize: 14, color: on ? colors.onStrong : colors.ink }}>{label}</AppText>
     </PressableScale>
   );
 }

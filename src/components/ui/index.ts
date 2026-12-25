@@ -10,3 +10,4 @@ export * from './Segmented';
 export * from './TextField';
 export * from './Sheet';
 export * from './Headline';
+export * from './Fold';

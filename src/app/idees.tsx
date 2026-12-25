@@ -76,7 +76,7 @@ export default function Idees() {
             <Animated.View aria-hidden={covered} pointerEvents={covered ? 'none' : 'auto'} style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, tools]}>
               <RoundButton icon={X} label="Passer" bg={colors.surface} fg={colors.ink} onPress={() => setOrder(false)} />
               <Tally recipes={kept} price={menuPrice(kept, household)} />
-              <RoundButton icon={Heart} label="Garder dans le menu" bg={colors.ink} fg={colors.white} big onPress={() => setOrder(true)} />
+              <RoundButton icon={Heart} label="Garder dans le menu" bg={colors.strong} fg={colors.onStrong} big onPress={() => setOrder(true)} />
             </Animated.View>
           </>
         ) : <Bilan kept={kept} />}
@@ -160,7 +160,7 @@ function SwipeCard({ recipe, hidden, depth, order, width, onSettle }: { recipe: 
           <RecipePhoto recipe={recipe} iconSize={200} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <PhotoShade from={0.4} />
           <Animated.View style={[{ position: 'absolute', top: 30, left: 26, transform: [{ rotate: '-7deg' }] }, yes]}><Stamp label="Je garde" bg={colors.green} /></Animated.View>
-          <Animated.View style={[{ position: 'absolute', top: 30, right: 26, transform: [{ rotate: '7deg' }] }, no]}><Stamp label="Pas ce soir" bg={colors.ink} /></Animated.View>
+          <Animated.View style={[{ position: 'absolute', top: 30, right: 26, transform: [{ rotate: '7deg' }] }, no]}><Stamp label="Pas ce soir" bg={colors.surface} /></Animated.View>
           <PressableScale scaleTo={0.98} accessibilityLabel={`Ouvrir ${recipe.title}, ${facts}`} onPress={open}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 26, paddingBottom: 28, paddingTop: 60, gap: 9 }}>
             <AppText variant="display" style={{ fontSize: 36, lineHeight: 38, letterSpacing: -1.5, color: colors.white }}>{recipe.title}</AppText>

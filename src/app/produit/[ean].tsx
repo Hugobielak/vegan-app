@@ -4,7 +4,7 @@ import { View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronLeft, Plus, RefreshCw, ScanBarcode, Share2, ShoppingCart } from 'lucide-react-native';
-import { Appear, AppText, Button, IconButton, PressableScale } from '@/components/ui';
+import { Appear, AppText, Button, Fold, IconButton, PressableScale } from '@/components/ui';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
 import { Confetti } from '@/components/Confetti';
 import { Food3D } from '@/components/Food3D';
@@ -16,7 +16,7 @@ import { VerdictTitle } from '@/components/VerdictTitle';
 import { Serve } from '@/components/Serve';
 import { Sieve } from '@/components/Sieve';
 import { Scene, SCENES, useSceneSize } from '@/components/Scene';
-import { colors, fonts, lift, springs, tones, type Tone } from '@/theme/theme';
+import { colors, fonts, springs, tones, type Tone } from '@/theme/theme';
 import { alternativeFor } from '@/lib/alternatives';
 import { addItem, hasItem, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
@@ -185,6 +185,8 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const { floor, print, seal } = layout(scene, !!image);
   const mascot = image ? 138 : 196;
   const [sharing, setSharing] = useState(false);
+  // Le tri des ingrédients se joue quand on ouvre la liste, pas avant.
+  const [opened, setOpened] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -202,14 +204,14 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
           {vegan && !fresh ? <Confetti delay={420} /> : null}
         </Scene>
 
-        <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 30 }}>
+        <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 28, gap: 24 }}>
           <View accessibilityLiveRegion="polite">
             <Animated.View entering={fresh ? undefined : FadeInDown.delay(180).duration(420)}>
               <VerdictTitle title={headline(analysis)} size={60} width={width - 44} color={ink} />
             </Animated.View>
             <Animated.View entering={fresh ? undefined : FadeInDown.delay(260).duration(420)} style={{ marginTop: 14 }}>
               <AppText variant="h2" style={{ fontSize: 19, lineHeight: 25 }}>{name}</AppText>
-              <AppText style={{ color: colors.muted }}>{[meta, subtitle(analysis)].filter(Boolean).join('. ')}</AppText>
+              <AppText style={{ color: colors.muted }}>{analysis.culprits.length ? meta : [meta, subtitle(analysis)].filter(Boolean).join('. ')}</AppText>
             </Animated.View>
           </View>
 
@@ -232,25 +234,28 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
 
           {swap ? (
             <Appear index={6}>
-              <View style={[{ borderRadius: 30, backgroundColor: colors.green, padding: 22, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }, lift]}>
+              <View style={[{ borderRadius: 28, backgroundColor: colors.greenBg, padding: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
                 <View style={{ flex: 1, gap: 3 }}>
                   <AppText variant="label" style={{ color: colors.laser }}>À la place</AppText>
-                  <AppText variant="title" style={{ fontSize: 24, lineHeight: 29, color: colors.white }}>{swap.item}</AppText>
+                  <AppText variant="title" style={{ fontSize: 22, lineHeight: 27, color: colors.white }}>{swap.item}</AppText>
                   <AppText variant="caption" style={{ color: colors.white, opacity: 0.86, marginTop: 4 }}>{swap.tip}</AppText>
                 </View>
                 <PressableScale accessibilityLabel={swapListed ? `${swap.item} : dans ta liste` : `Ajouter ${swap.item} aux courses`} scaleTo={0.88} onPress={() => !swapListed && addItem(swap.item)}
                   style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: swapListed ? colors.laser : colors.white, alignItems: 'center', justifyContent: 'center' }}>
-                  {swapListed ? <Check size={25} color={colors.green} strokeWidth={3} /> : <Plus size={25} color={colors.green} strokeWidth={3} />}
+                  {swapListed ? <Check size={25} color={colors.onStrong} strokeWidth={3} /> : <Plus size={25} color={colors.onStrong} strokeWidth={3} />}
                 </PressableScale>
               </View>
             </Appear>
           ) : null}
 
-          <Appear index={7} style={{ gap: 10 }}>
-            <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 23, lineHeight: 29, letterSpacing: -0.7 }}>{analysis.ingredients.length > 1 ? `${analysis.ingredients.length} ingrédients au crible` : 'Dans le détail'}</AppText>
-            {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={!serving} /> : null}
-            <Ingredients analysis={analysis} fallback={listLabel(product.ingredients_text_fr || product.ingredients_text)} />
-            {analysis.note ? <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>{NOTES[analysis.note]}</AppText> : null}
+          <Appear index={7} style={{ gap: 6 }}>
+            <Fold title={analysis.ingredients.length > 1 ? `Voir les ${analysis.ingredients.length} ingrédients` : 'Voir le détail'} onOpen={() => setOpened(true)}>
+              <View style={{ gap: 12, paddingTop: 4, paddingBottom: 14 }}>
+                {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={opened} /> : null}
+                <Ingredients analysis={analysis} fallback={listLabel(product.ingredients_text_fr || product.ingredients_text)} />
+                {analysis.note ? <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>{NOTES[analysis.note]}</AppText> : null}
+              </View>
+            </Fold>
             <AppText variant="caption" style={{ fontSize: 11.5, lineHeight: 16, color: colors.faint }}>Données Open Food Facts (licence ODbL). En cas d’allergie, vérifie toujours l’emballage.</AppText>
           </Appear>
 
@@ -261,7 +266,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
                 <Food3D id={cook.food} size={52} />
               </View>
               <View style={{ flexDirection: 'row', gap: 16 }}>
-                {cook.recipes.map((r) => <View key={r.id} style={{ flex: 1 }}><RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} ratio={0.86} /></View>)}
+                {cook.recipes.map((r) => <View key={r.id} style={{ flex: 1 }}><RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} /></View>)}
               </View>
             </Appear>
           ) : null}
@@ -340,7 +345,7 @@ function Dot({ delay }: { delay: number }) {
     t.set(withDelay(delay, withRepeat(withTiming(1, { duration: 420, easing: Easing.inOut(Easing.quad) }), -1, true)));
   }, [delay, t]);
   const style = useAnimatedStyle(() => ({ opacity: 0.35 + t.get() * 0.65, transform: [{ translateY: -t.get() * 7 }] }));
-  return <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }, style]} />;
+  return <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.greenBg }, style]} />;
 }
 
 function LoadingDots() {

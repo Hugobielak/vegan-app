@@ -164,7 +164,7 @@ function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: Car
               {facts ? <AppText variant="caption" numberOfLines={1} style={{ color: colors.white, opacity: 0.84 }}>{facts}</AppText> : null}
             </View>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRight size={21} color={colors.ink} strokeWidth={2.6} />
+              <ArrowRight size={21} color={colors.onStrong} strokeWidth={2.6} />
             </View>
           </Animated.View>
         </Animated.View>
