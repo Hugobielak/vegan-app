@@ -1,10 +1,25 @@
 import { router } from 'expo-router';
 import { Parcours } from '@/components/accueil/Parcours';
+import type { Reponses } from '@/components/accueil/scenes';
+import { useAuth } from '@/lib/auth';
+import { setTastes } from '@/lib/gouts';
 import { finishOnboarding } from '@/lib/habits';
+import { justBought } from '@/lib/premium';
+import { findRecipe, useCarnet } from '@/lib/recipes';
+import { planRecipes } from '@/lib/semaine';
 
-/** Premier lancement : le parcours en 3D, qui finit sur une recette ou sur l'accueil. */
+/** Premier lancement : le parcours en 3D, qui finit sur une recette ou sur l'accueil. Les réponses règlent l'app. */
 export default function Bienvenue() {
-  function finish(recette: string | null) {
+  const { updateProfile } = useAuth();
+  const carnet = useCarnet();
+
+  function finish(recette: string | null, reponses?: Reponses) {
+    if (reponses) {
+      setTastes({ reason: reponses.raison, minutes: reponses.minutes, avoid: reponses.evite });
+      void updateProfile({ household_size: reponses.table });
+      // La semaine montrée fait partie de Premium : elle est posée dans le menu si la personne l'a pris.
+      if (justBought()) planRecipes(reponses.menu.map((id) => findRecipe(carnet, id)).filter((r) => !!r), carnet);
+    }
     finishOnboarding();
     // Laisse la navigation ouvrir les onglets avant d'y aller.
     if (recette) setTimeout(() => router.push({ pathname: '/recette/[id]', params: { id: recette } }), 60);

@@ -2,7 +2,14 @@ export type Depart = 'ouverture' | 'duo';
 export type Vibration = 'doux' | 'fort' | 'succes';
 export type Periode = 'an' | 'mois';
 export type Lien = 'conditions' | 'confidentialite' | 'restaurer';
+export type Raison = 'sante' | 'planete' | 'animaux' | 'budget';
+/** Un dîner du catalogue, réduit à ce que l'accueil montre. `x` : les aliments qu'on peut écarter présents dedans. */
+export type Plat = { id: string; t: string; m: number; p: number; g: number; x: string[] };
+export type Reponses = { raison: Raison | null; table: number; minutes: number; evite: string[]; menu: string[] };
 export type OptionsAccueil = {
+  plats: Plat[];
+  /** Déjà connues quand le paywall s'ouvre depuis l'app. */
+  reponses?: Omit<Reponses, 'menu'>;
   depart: Depart;
   /** Ouvert depuis l'app : on affiche une croix, et l'écran se ferme après le choix. */
   paywall: boolean;
@@ -17,7 +24,7 @@ export type OptionsAccueil = {
   acheter: (prix: number, periode: Periode) => Promise<boolean>;
   loi: (lien: Lien) => Promise<void>;
   /** Fin du parcours, avec la recette à ouvrir ou rien. */
-  fin: (recette: string | null) => Promise<void>;
+  fin: (recette: string | null, reponses: Reponses) => Promise<void>;
   fermer: () => Promise<void>;
 };
 export function demarre(hote: HTMLElement, options: OptionsAccueil): Promise<void>;

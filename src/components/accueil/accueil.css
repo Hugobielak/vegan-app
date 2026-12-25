@@ -16,7 +16,7 @@
   height: 100%;
   overflow: hidden;
   container-type: size;
-  background: #ffb36b;
+  background: #fff3e2;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -226,11 +226,6 @@
   background: rgba(255, 255, 255, 0.72);
   font-size: 14.5px;
 }
-#accueil3d .centre {
-  top: calc(var(--haut) + min(62px, 7.6cqh));
-  bottom: auto;
-  text-align: center;
-}
 #accueil3d #frigo {
   position: absolute;
   left: 14px;
@@ -250,9 +245,6 @@
 }
 #accueil3d #frigo button[disabled] {
   opacity: 0;
-}
-#accueil3d .bilan p {
-  margin: 8px 0 18px;
 }
 #accueil3d .jours {
   display: flex;
@@ -274,20 +266,111 @@
   background: var(--ink);
   color: #fff;
 }
-#accueil3d .flou {
+#accueil3d .tete {
+  top: calc(var(--haut) + min(62px, 7.6cqh));
+  bottom: auto;
+}
+#accueil3d .tete h1 {
+  font-size: min(8.6cqw, 4.6cqh);
+}
+#accueil3d h2 {
+  margin: 0;
+  font-weight: 900;
+  font-size: min(6cqw, 3.2cqh);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+#accueil3d .t p b {
+  font-weight: 900;
+}
+/* Un choix en 3D : le bouton couvre l'objet, son nom reste au pied du socle. */
+#accueil3d .pose {
   position: absolute;
-  width: 44cqw;
-  filter: blur(9px);
-  pointer-events: none;
+  left: 0;
+  top: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  border-radius: 28px;
 }
-#accueil3d .flou.un {
-  left: -19cqw;
-  top: 5cqh;
+#accueil3d .pose span {
+  padding: 5px 14px 6px;
+  border-radius: 99px;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: min(4.2cqw, 16.5px);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
-#accueil3d .flou.deux {
-  right: -17cqw;
-  top: 41cqh;
-  rotate: -28deg;
+#accueil3d .pose[data-r][aria-pressed='true'] span {
+  background: var(--ink);
+  color: #fff;
+}
+#accueil3d .pose[data-g][aria-pressed='true'] span {
+  text-decoration: line-through;
+  color: rgba(42, 38, 51, 0.62);
+}
+#accueil3d .go:disabled {
+  background: rgba(42, 38, 51, 0.24);
+  cursor: default;
+}
+#accueil3d .compteur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding-bottom: 14px;
+}
+#accueil3d .compteur button {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fff;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(42, 38, 51, 0.1);
+  transition:
+    transform 0.16s,
+    opacity 0.3s;
+}
+#accueil3d .compteur button:active {
+  transform: scale(0.92);
+}
+#accueil3d .compteur button:disabled {
+  opacity: 0.4;
+}
+#accueil3d .compteur strong {
+  width: 1.3em;
+  text-align: center;
+  font-weight: 900;
+  font-size: min(20cqw, 10cqh);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#accueil3d #dispo {
+  margin: 0 0 16px;
+}
+#accueil3d .pied .gros {
+  font-size: min(21cqw, 11cqh);
+  margin-bottom: 0.08em;
+}
+#accueil3d .pied .regle {
+  margin-bottom: 16px;
+}
+#accueil3d .pied .rail {
+  background: #fff;
+}
+#accueil3d .pied .jours {
+  margin: 14px 0;
+}
+#accueil3d .pied .jours button:not(.ici) {
+  background: #fff;
+}
+#accueil3d #detail {
+  margin-top: 4px;
 }
 #accueil3d .duo {
   position: absolute;
@@ -327,12 +410,6 @@
 #accueil3d .prem .duo button:last-of-type {
   color: var(--ink);
 }
-#accueil3d .haute {
-  bottom: calc(max(20px, var(--bas)) + 138px);
-}
-#accueil3d .basse {
-  bottom: calc(max(20px, var(--bas)) + 64px);
-}
 #accueil3d .offre {
   position: absolute;
   left: 24px;
@@ -370,7 +447,7 @@
   place-content: center;
   justify-items: center;
   gap: 16px;
-  background: #ffb36b;
+  background: #fff3e2;
   font-weight: 900;
   font-size: 18px;
   transition: opacity 0.5s;
@@ -814,4 +891,10 @@
     height: 40px;
     margin-top: 6px;
   }
+}
+#accueil3d .montant em {
+  display: block;
+  font-style: normal;
+  font-weight: 800;
+  color: #2f6b45;
 }

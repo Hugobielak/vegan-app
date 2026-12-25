@@ -4,12 +4,15 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Sheet } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { getTastes } from '@/lib/gouts';
 import { haptics } from '@/lib/haptics';
 import { openPrivacy } from '@/lib/legal';
 import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
-import type { Depart, Lien, Periode, Vibration } from './scenes';
+import { PLATS } from './plats';
+import type { Depart, Lien, Periode, Reponses, Vibration } from './scenes';
 
 const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
 /** Si la 3D n'est toujours pas là après ce délai, on propose d'entrer sans elle. */
@@ -19,7 +22,11 @@ const LIENS: Record<Exclude<Lien, 'confidentialite'>, { title: string; text: str
   restaurer: { title: 'Restaurer un achat', text: 'Ça marchera avec les vrais achats. Dans cette version de test, il n’y a rien à restaurer.' },
 };
 
-type Props = { depart: Depart; onFin: (recette: string | null) => void };
+type Props = {
+  depart: Depart;
+  /** `reponses` est vide si elle n'est pas allée au bout. */
+  onFin: (recette: string | null, reponses?: Reponses) => void;
+};
 
 /** L'accueil en 3D et le paywall partagent la même scène. Ici, le côté natif : achat, vibrations et issue de secours. */
 export function Parcours({ depart, onFin }: Props) {
@@ -29,6 +36,11 @@ export function Parcours({ depart, onFin }: Props) {
   const [price, setPrice] = useState<number | null>(null);
   const [period, setPeriod] = useState<Periode>('an');
   const [link, setLink] = useState<keyof typeof LIENS | null>(null);
+  const household = useAuth().profile.household_size;
+  const tastes = getTastes();
+  const known = depart === 'duo' && tastes.minutes !== null
+    ? { raison: tastes.reason, table: household, minutes: tastes.minutes, evite: tastes.avoid }
+    : undefined;
   const answer = useRef<((paid: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -56,6 +68,8 @@ export function Parcours({ depart, onFin }: Props) {
         depart={depart}
         paywall={depart === 'duo'}
         marges={{ haut: insets.top, bas: insets.bottom }}
+        plats={PLATS}
+        reponses={known}
         prix={PRICES}
         prixConseille={SUGGESTED_PRICE}
         mensuel={MONTHLY_PRICE}
@@ -67,7 +81,7 @@ export function Parcours({ depart, onFin }: Props) {
           setPrice(chosen);
         })}
         loi={async (lien) => (lien === 'confidentialite' ? void openPrivacy() : setLink(lien))}
-        fin={async (recette) => onFin(recette)}
+        fin={async (recette, reponses) => onFin(recette, reponses)}
         fermer={async () => onFin(null)}
         dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', style: { flex: 1 } }}
       />

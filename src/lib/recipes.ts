@@ -1,6 +1,7 @@
 import type { ImageSource } from 'expo-image';
 import { CATALOGUE } from '@/data/catalogue';
 import { normalize } from './courses';
+import { affinity, suits } from './gouts';
 import { markActive } from './habits';
 import { createStore } from './store';
 import { deletePhoto, photoSource } from './photos';
@@ -110,12 +111,13 @@ export function searchRecipes(c: Carnet, filter: Filter, query: string): Recipe[
 
 const dayNumber = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 86_400_000);
 
-/** Idées du jour : les mêmes toute la journée, différentes demain. Les plats d'abord, puis le reste. */
+/** Idées du jour : les mêmes toute la journée, différentes demain. Ce qui te va d'abord, puis les plats, puis le reste. */
 export function ideasOfTheDay(c: Carnet, date: Date, count = 7): Recipe[] {
   const day = dayNumber(date);
   const pool = CATALOGUE.filter((r) => !c.saved.includes(r.id));
   const rank = (r: Recipe) => ((CATALOGUE.indexOf(r) + 1) * 7919 + day * 104_729) % 1009;
-  return pool.sort((a, b) => Number(b.tags.includes('plat')) - Number(a.tags.includes('plat')) || rank(a) - rank(b)).slice(0, count);
+  const order = (r: Recipe) => Number(!suits(r)) * 4 + Number(!r.tags.includes('plat')) * 2 + affinity(r);
+  return pool.sort((a, b) => order(a) - order(b) || rank(a) - rank(b)).slice(0, count);
 }
 
 /** Un plat se règle sur la taille du foyer ; un gâteau garde ses parts. */

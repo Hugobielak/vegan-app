@@ -52,11 +52,14 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 ## L'accueil en 3D et le paywall (`/bienvenue`, `/premium`)
 
 - Une seule scène WebGL (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `moteur.js` : rendu, légumes, caméra, textes. `scenes.js` : un écran par `def(...)`. `Parcours.tsx` : le côté natif (achat, vibrations, issue de secours).
-- Les mêmes 161 légumes passent d'une œuvre à l'autre avec `assemble`. Chaque écran a une seule œuvre, un titre et une phrase.
+- Un studio clair (`studio`), à peine teinté, et un seul objet principal par écran : c'est lui qui porte la couleur. Seul Premium passe en vert foncé.
+- Les réponses (`rep`) changent la semaine proposée (`semaine`), le paywall, puis l'app : `src/lib/gouts.ts` trie les idées du jour et le menu. Ne jamais poser une question dont la réponse ne sert à rien.
+- Un choix en 3D est un objet sur son socle (`estrades`) ; le vrai bouton HTML le suit à l'écran.
+- Un légume caché n'est pas envoyé à la carte graphique : rester sous 200 000 triangles environ par écran.
 - Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.
 - Tout est embarqué dans `ressources.json` (maillages et polices) : rien à charger par le réseau. Pour changer un modèle, voir `scripts/3d/accueil`.
 - Le paywall tient en deux écrans : `duo` (bascule Gratuit ou Premium, trois lignes avec un objet 3D, ce qu'on a et ce que ça change) puis `prix` (curseur et montants à toucher dans une feuille blanche ; la couronne de Brocco s'agrandit avec le montant ; il remercie toujours, il n'est jamais triste au prix le plus bas). L'œuvre se cale entre les textes avec `vise`.
-- Peu de légumes, grands et rangés : anneaux, arches ou guirlandes à écarts égaux, sans chevauchement (`anneaux`, `arcade`), autour d'un seul objet principal.
+- Des légumes seulement s'ils disent quelque chose : l'éclat de l'ouverture, l'anneau du prix, la fin.
 - `cadre` cale l'œuvre entre le haut et le texte, quelle que soit la taille de l'écran. `M.orbite.a` fait tourner la caméra autour.
 - La couronne de sauce de l'écran 1 vient de `scripts/3d/accueil/splash.py`.
 - `patches/` corrige `@expo/dom-webview` (erreur « Unable to find the 'DomWebView' view » au lancement). À revoir à chaque changement de SDK.

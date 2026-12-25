@@ -18,6 +18,9 @@ const store = createStore<Premium>('premium.v1', { price: null, mixes: { day: ''
 export const buyPremium = (price: number) => store.set({ ...store.get(), price });
 export const cancelPremium = () => store.set({ ...store.get(), price: null });
 
+/** L'état à l'instant présent, pour les actions qui suivent juste un achat. */
+export const justBought = () => store.get().price !== null;
+
 export function usePremium() {
   const { profile } = useAuth();
   const { price } = store.useValue();

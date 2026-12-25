@@ -234,6 +234,7 @@ export const SORTES = [
 const PAR = 7;
 export const N = SORTES.length * PAR;
 const lots = [],
+  vus = new Array(SORTES.length).fill(0),
   pos = new Float32Array(N * 3),
   dep = new Float32Array(N * 3),
   ech = new Float32Array(N),
@@ -302,6 +303,7 @@ export function assemble(f, { retard = (i) => (i / N) * 0.55, temps = 1.4, courb
 function legumes() {
   if (!forme) return;
   const t = T - tForme;
+  vus.fill(0);
   for (let i = 0; i < N; i++) {
     but.s = 0.3;
     but.q.identity();
@@ -325,10 +327,17 @@ function legumes() {
       ech[i] = but.s;
       rot[i].copy(but.q);
     }
-    _m.compose(_p.fromArray(pos, j), rot[i], _s.setScalar(Math.max(ech[i], 0.0001)));
-    lots[(i / PAR) | 0].setMatrixAt(i % PAR, _m);
+    // Un légume caché ne coûte rien : seuls les visibles partent à la carte graphique.
+    if (ech[i] < 0.004) continue;
+    const l = (i / PAR) | 0;
+    _m.compose(_p.fromArray(pos, j), rot[i], _s.setScalar(ech[i]));
+    lots[l].setMatrixAt(vus[l]++, _m);
   }
-  for (const l of lots) l.instanceMatrix.needsUpdate = true;
+  lots.forEach((l, n) => {
+    l.count = vus[n];
+    l.visible = vus[n] > 0;
+    l.instanceMatrix.needsUpdate = true;
+  });
 }
 
 /* ---------- Accessoires : ils grandissent et s'effacent en douceur ---------- */

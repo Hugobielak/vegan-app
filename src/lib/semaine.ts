@@ -1,4 +1,5 @@
 import { addFromRecipe } from './courses';
+import { affinity, suits } from './gouts';
 import { addDays, dayKey } from './habits';
 import { scale } from './quantities';
 import { CATALOGUE } from '@/data/catalogue';
@@ -45,9 +46,10 @@ export function suggestions(menu: Semaine, carnet: Carnet, now: Date): Recipe[] 
   const planned = new Set(Object.values(menu));
   const day = Math.floor(now.getTime() / 86_400_000);
   const rank = (r: Recipe) => ((CATALOGUE.indexOf(r) + 1) * 6151 + day * 7877) % 1013;
+  const order = (r: Recipe) => Number(!suits(r)) * 2 + affinity(r);
   const dinner = (r: Recipe) => r.source === 'manuel' || r.tags.includes('plat') || r.tags.includes('soupe');
   const mine = [...carnet.saved.map((id) => findRecipe(carnet, id)).filter((r) => !!r), ...carnet.mine].filter(dinner);
-  const rest = CATALOGUE.filter((r) => dinner(r) && !carnet.saved.includes(r.id)).sort((a, b) => rank(a) - rank(b));
+  const rest = CATALOGUE.filter((r) => dinner(r) && !carnet.saved.includes(r.id)).sort((a, b) => order(a) - order(b) || rank(a) - rank(b));
   return [...new Set([...mine, ...rest])].filter((r) => !planned.has(r.id));
 }
 
