@@ -60,7 +60,7 @@ export default function Reglages() {
         <Line><Go label="Revoir l’accueil" onPress={replayOnboarding} /></Line>
         <Line><Go label="Politique de confidentialité" link onPress={() => void openPrivacy()} /></Line>
         <Line><Go label="Conditions d’utilisation" link onPress={() => void openTerms()} /></Line>
-        <Line><AppText variant="caption" style={{ paddingTop: 16 }}>Tes données restent sur ce téléphone.</AppText></Line>
+        <Line><AppText variant="caption" style={{ paddingTop: 16 }}>Tes recettes et tes réponses restent sur ce téléphone. Seul l’abonnement est vérifié en ligne, avec un identifiant anonyme.</AppText></Line>
       </ScrollView>
     </KeyboardAvoidingView>
   );
