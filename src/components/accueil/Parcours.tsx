@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { getTastes } from '@/lib/gouts';
 import { haptics } from '@/lib/haptics';
 import { openPrivacy } from '@/lib/legal';
-import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE } from '@/lib/premium';
+import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
 import { PLATS } from './plats';
@@ -37,6 +37,7 @@ export function Parcours({ depart, onFin }: Props) {
   const [period, setPeriod] = useState<Periode>('an');
   const [link, setLink] = useState<keyof typeof LIENS | null>(null);
   const household = useAuth().profile.household_size;
+  const { premium } = usePremium();
   const tastes = getTastes();
   const known = depart === 'duo' && tastes.minutes !== null
     ? { raison: tastes.reason, table: household, minutes: tastes.minutes, evite: tastes.avoid }
@@ -68,6 +69,7 @@ export function Parcours({ depart, onFin }: Props) {
         depart={depart}
         paywall={depart === 'duo'}
         marges={{ haut: insets.top, bas: insets.bottom }}
+        premium={premium}
         plats={PLATS}
         reponses={known}
         prix={PRICES}

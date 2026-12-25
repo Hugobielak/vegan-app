@@ -632,7 +632,8 @@ function semaine() {
     .slice(0, 5)
     .map((p) => p.id);
 }
-const ceSoir = () => rep.plat ?? rep.menu[0] ?? semaine()[0];
+/** Le dîner de ce soir est le premier de la semaine : la fin et le menu disent la même chose. */
+const ceSoir = () => rep.menu[0] ?? semaine()[0];
 
 /* ===== 5. À table : un bol par personne ===== */
 def('table', 'La table', {
@@ -825,7 +826,7 @@ const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'],
 def('menu', 'Ta semaine', {
   ciel: studio('#FFDFA9', '#FFF7E8', '#8a5a1e'),
   html: () =>
-    `<div class="t tete"><h1></h1><p id="regle"></p></div><div class="t pied"><h2 id="plat"></h2><p id="detail"></p><div class="jours">${JOURS.map((j, i) => `<button data-j="${i}" aria-label="${LONGS[i]}">${j}</button>`).join('')}</div></div>${suite('duo', 'Je veux cette semaine')}`,
+    `<div class="t tete"><h1></h1><p id="regle"></p></div><div class="t pied"><h2 id="plat"></h2><p id="detail"></p><div class="jours">${JOURS.map((j, i) => `<button data-j="${i}" aria-label="${LONGS[i]}">${j}</button>`).join('')}</div></div>${suite(app.premium ? 'fin' : 'duo', 'Je veux cette semaine')}`,
   entre() {
     rep.menu = semaine();
     const cinq = rep.menu.map(plat),

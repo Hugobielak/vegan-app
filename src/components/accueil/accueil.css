@@ -898,3 +898,59 @@
   font-weight: 800;
   color: #2f6b45;
 }
+/* Très petits téléphones : la feuille se resserre pour laisser sa place à Brocco. */
+@container (max-height: 620px) {
+  #accueil3d .bulle {
+    top: calc(var(--haut) + 44px);
+    padding: 4px 14px 5px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  #accueil3d .bulle b {
+    font-size: 14px;
+  }
+  #accueil3d .bulle::after {
+    bottom: -3px;
+    left: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+  }
+  #accueil3d .feuille {
+    padding-top: 10px;
+  }
+  #accueil3d .feuille h1 {
+    font-size: 22px;
+  }
+  #accueil3d .duo.rythme {
+    height: 36px;
+  }
+  #accueil3d .montant {
+    height: 48px;
+    margin: 2px 0 6px;
+    white-space: nowrap;
+  }
+  #accueil3d .montant strong {
+    font-size: 38px;
+  }
+  #accueil3d .montant b {
+    font-size: 14px;
+  }
+  #accueil3d .montant small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #accueil3d .inclus {
+    display: none;
+  }
+  #accueil3d .feuille .go {
+    height: 48px;
+    margin-top: 2px;
+  }
+  #accueil3d .feuille .petit {
+    font-size: 12px;
+  }
+  #accueil3d #dit span {
+    font-size: 12px;
+  }
+}

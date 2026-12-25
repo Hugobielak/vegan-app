@@ -13,6 +13,8 @@ export type OptionsAccueil = {
   depart: Depart;
   /** Ouvert depuis l'app : on affiche une croix, et l'écran se ferme après le choix. */
   paywall: boolean;
+  /** Déjà Premium : l'accueil revu depuis le profil saute le paywall. */
+  premium: boolean;
   marges: { haut: number; bas: number };
   prix: number[];
   prixConseille: number;
