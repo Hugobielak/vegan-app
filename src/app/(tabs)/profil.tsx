@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowLeft, Settings } from 'lucide-react-native';
-import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Screen, Sheet } from '@/components/ui';
+import { Appear, AppText, Button, IconButton, PressableScale, ProgressBar, Screen, Sheet, TextField } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { Medal } from '@/components/Medal';
@@ -20,7 +20,7 @@ import { uniqueByProduct, useScans } from '@/lib/scans';
 import { DIETS } from '@/lib/diets';
 
 export default function Profil() {
-  const { profile } = useAuth();
+  const { profile, updateProfile } = useAuth();
   const { premium } = usePremium();
   const scans = useScans();
   const carnet = useCarnet();
@@ -31,6 +31,12 @@ export default function Profil() {
   const isNew = (b: BadgeState) => b.reached && !b.earned;
   const [detail, setDetail] = useState<BadgeState | null>(null);
   const [shared, setShared] = useState<BadgeState | null>(null);
+  // Le prénom en cours d'écriture ; null = fenêtre fermée.
+  const [naming, setNaming] = useState<string | null>(null);
+  const saveName = () => {
+    updateProfile({ first_name: naming?.trim() || null });
+    setNaming(null);
+  };
   const stats = [
     { value: products.length, label: products.length > 1 ? 'produits' : 'produit' },
     { value: products.filter((s) => s.verdict === 'vegan').length, label: 'vegan' },
@@ -45,7 +51,9 @@ export default function Profil() {
       </View>
       <Appear style={{ alignItems: 'center', marginTop: -40 }}>
         <Brocco mood="happy" size={118} label="" playful />
-        <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{profile.first_name ?? 'Mon profil'}</AppText>
+        <PressableScale accessibilityLabel={profile.first_name ? `${profile.first_name}, changer de prénom` : 'Ajouter ton prénom'} onPress={() => setNaming(profile.first_name ?? '')} hitSlop={10} scaleTo={0.96}>
+          <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{profile.first_name ?? 'Ton prénom ?'}</AppText>
+        </PressableScale>
         <AppText variant="label" style={{ color: colors.muted, marginTop: 4 }}>{premium ? 'Membre Premium' : DIETS.find((d) => d.value === profile.diet)?.label}</AppText>
       </Appear>
 
@@ -92,6 +100,13 @@ export default function Profil() {
         <Appear index={5}><Button label="Passer Premium" onPress={() => router.push('/premium')} /></Appear>
       )}
 
+      <Sheet visible={naming !== null} onClose={() => setNaming(null)} label="Ton prénom">
+        <View style={{ gap: 18 }}>
+          <AppText variant="display" accessibilityRole="header" style={{ fontSize: 32, lineHeight: 38 }}>Comment tu t’appelles{'\u00A0'}?</AppText>
+          <TextField autoFocus value={naming ?? ''} onChangeText={setNaming} accessibilityLabel="Ton prénom" placeholder="Ton prénom" autoComplete="given-name" returnKeyType="done" maxLength={30} onSubmitEditing={saveName} />
+          <Button label="Enregistrer" onPress={saveName} />
+        </View>
+      </Sheet>
       <Sheet visible={!!detail} onClose={() => setDetail(null)} label="Médaille" crown={detail ? { size: 190, node: <SpinMedal key={detail.id} id={detail.id} won={detail.earned} size={190} /> } : undefined}>
         {detail ? (
           <View style={{ alignItems: 'center' }}>

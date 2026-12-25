@@ -22,7 +22,6 @@ import { useSemaine, weekAhead } from '@/lib/semaine';
 import { useScanSync } from '@/lib/scans';
 import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
 
-const BROCCO = 172;
 /** Place prise sous le décor par la barre de scan, le défi et les espaces. */
 const REST = 134;
 
@@ -49,10 +48,12 @@ export default function Home() {
   const planned = weekAhead(menu, carnet, now)[0].recipe;
   const tonight = inProgress ?? planned ?? ideasOfTheDay(carnet, now, 1)[0];
   const name = profile.first_name;
-  // Le dessus du socle vert, dans le décor.
-  const feet = scene.at(0.632, 0.775);
+  // Sa taille suit celle du décor, comme son ombre.
+  const brocco = Math.min(210, scene.width * 0.47);
+  // Le point du décor où tombe son ombre (scripts/3d/jardin.py).
+  const feet = scene.at(0.5, 0.8);
   // La photo prend la place qui reste, pour que tout se voie sans défiler.
-  const photo = Math.min(300, Math.max(150, height - scene.height - TAB_BAR_HEIGHT - insets.bottom - REST));
+  const photo = Math.min(300, Math.max(176, height - scene.height - TAB_BAR_HEIGHT - insets.bottom - REST));
 
   return (
     <MotionContext.Provider value={focused}>
@@ -64,8 +65,8 @@ export default function Home() {
               <Headline lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} />
             </Animated.View>
             <Me streak={streak} name={name} fresh={fresh.length} top={insets.top + 14} />
-            <Animated.View entering={FadeIn.delay(100).duration(420)} style={{ position: 'absolute', left: feet.x - BROCCO / 2, top: feet.y - BROCCO * 1.2 * 0.94 }}>
-              <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={BROCCO} playful />
+            <Animated.View entering={FadeIn.delay(100).duration(420)} style={{ position: 'absolute', left: feet.x - brocco / 2, top: feet.y - brocco * 1.2 * 0.94 }}>
+              <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={brocco} playful />
             </Animated.View>
           </Scene>
 

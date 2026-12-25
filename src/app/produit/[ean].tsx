@@ -185,6 +185,8 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const { floor, print, seal } = layout(scene, !!image);
   const mascot = image ? 138 : 196;
   const [sharing, setSharing] = useState(false);
+  // Le tri des ingrédients se joue quand on ouvre la liste, pas avant.
+  const [opened, setOpened] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -247,9 +249,9 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
           ) : null}
 
           <Appear index={7} style={{ gap: 6 }}>
-            <Fold title={analysis.ingredients.length > 1 ? `Voir les ${analysis.ingredients.length} ingrédients` : 'Voir le détail'}>
+            <Fold title={analysis.ingredients.length > 1 ? `Voir les ${analysis.ingredients.length} ingrédients` : 'Voir le détail'} onOpen={() => setOpened(true)}>
               <View style={{ gap: 12, paddingTop: 4, paddingBottom: 14 }}>
-                {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={!serving} /> : null}
+                {analysis.ingredients.length > 1 ? <Sieve ingredients={vegan ? analysis.ingredients.map((i) => ({ ...i, status: 'ok' })) : analysis.ingredients} play={opened} /> : null}
                 <Ingredients analysis={analysis} fallback={listLabel(product.ingredients_text_fr || product.ingredients_text)} />
                 {analysis.note ? <AppText variant="caption" style={{ fontSize: 13.5, lineHeight: 20 }}>{NOTES[analysis.note]}</AppText> : null}
               </View>

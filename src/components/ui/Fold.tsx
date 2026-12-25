@@ -7,7 +7,7 @@ import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme/theme';
 
 /** Un détail replié : une ligne à toucher, le contenu se déroule dessous. */
-export function Fold({ title, hint, children, initiallyOpen = false }: { title: string; hint?: string; children: ReactNode; initiallyOpen?: boolean }) {
+export function Fold({ title, hint, children, initiallyOpen = false, onOpen }: { title: string; hint?: string; children: ReactNode; initiallyOpen?: boolean; /** Appelé à l'ouverture, pour lancer une animation que l'on verra. */ onOpen?: () => void }) {
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(initiallyOpen);
   const [height, setHeight] = useState(0);
@@ -20,6 +20,7 @@ export function Fold({ title, hint, children, initiallyOpen = false }: { title: 
         onPress={() => {
           haptics.select();
           setOpen(!open);
+          if (!open) onOpen?.();
           t.set(withTiming(open ? 0 : 1, { duration: reduced ? 1 : 300, easing: Easing.out(Easing.cubic) }));
         }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}>

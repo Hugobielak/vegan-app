@@ -6,6 +6,7 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 
 - Un écran répond à une seule question. Ce qui sert rarement est à un toucher, pas à l'écran : `Fold` pour un détail (liste d'ingrédients d'un produit), `Segmented` pour deux parties qui ne se lisent pas ensemble (ingrédients ou préparation), `Sheet` pour un geste court (défi du jour, photo).
 - L'accueil tient sur un écran : scanner, le dîner du jour, le défi du jour. La série et les médailles passent par le bouton de profil, le reste a son onglet.
+- Brocco vit dehors : sur l'accueil, il est debout sur sa colline devant le soleil (`scripts/3d/jardin.py`). Le décor contient déjà son ombre, calculée à sa taille : ne pas le déplacer ni l'agrandir seul.
 - Les réglages ont leur page (`/reglages`). Le profil montre seulement les progrès.
 - Une grille n'a pas d'ombre : la photo suffit, et le défilement reste fluide.
 - Simplifier ne veut pas dire retirer : une fonction déplacée doit rester à deux touchers au plus de son onglet.
