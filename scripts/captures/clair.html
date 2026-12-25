@@ -4,14 +4,16 @@
   @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
   @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
   @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
-  :root { --p: 1320px; --encre: #1C1A22; --menthe: #8CE8A4; --lilas: #D3BDFF; --miel: #FFD15C; }
+  :root { --p: 1320px; --fond: #E2F0D9; --tige: #CBE2BD; --encre: #14301F; --sous: #48705A; --menthe: #7FE39B; --miel: #FFD15C; --viseur: #35C46C; }
+  .creme { --fond: #FBF1DF; --tige: #EEDFC2; --sous: #7A6A4C; }
+  .vif { --fond: #2FA65C; --tige: #289551; --encre: #FFFFFF; --sous: #DDF5E3; --menthe: #B9F5C6; --viseur: #FFFFFF; }
   * { box-sizing: border-box; margin: 0; }
-  body { width: calc(var(--p) * 7); height: 2868px; position: relative; overflow: hidden; background: #E9EDE4; color: var(--encre); font-family: Gabarito; font-weight: 900; }
+  body { width: calc(var(--p) * 7); height: 2868px; position: relative; overflow: hidden; background: var(--fond); color: var(--encre); font-family: Gabarito; font-weight: 900; }
   .page { position: absolute; top: 0; width: var(--p); height: 100%; }
   .page > * { position: absolute; }
   .net { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; } .net > * { position: absolute; }
-  .fond { position: absolute; top: 0; width: calc(var(--p) + 1px); height: 100%; }
-  h2 { left: 128px; top: 512px; font-weight: 700; font-size: 80px; letter-spacing: -1px; white-space: nowrap; color: #55525F; }
+  #tige { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  h2 { left: 128px; top: 512px; font-weight: 700; font-size: 80px; letter-spacing: -1px; white-space: nowrap; color: var(--sous); }
   h1 { left: 124px; top: 128px; font-weight: 900; font-size: 174px; line-height: 1.02; letter-spacing: -3px; white-space: nowrap; }
   ul { left: 116px; top: 120px; padding: 0; list-style: none; font-size: 142px; line-height: 1.34; white-space: nowrap; letter-spacing: -3px; }
   li { display: flex; align-items: center; gap: 42px; }
@@ -28,14 +30,16 @@
   .vue b { position: absolute; top: 58px; left: 140px; font-weight: 800; } .vue svg { position: absolute; top: 72px; right: 116px; width: 200px; }
   .ombre { filter: drop-shadow(26px 28px 0 rgba(28, 26, 34, .15)); }
   .plat { border-radius: 50%; box-shadow: 30px 30px 0 rgba(28, 26, 34, .15); }
-  .pastille { display: flex; align-items: center; gap: 24px; height: 138px; padding: 0 54px 0 40px; border-radius: 69px; font-size: 70px; letter-spacing: -1px; white-space: nowrap; box-shadow: 20px 20px 0 rgba(28, 26, 34, .15); }
+  .pastille { display: flex; align-items: center; gap: 24px; height: 138px; padding: 0 54px 0 40px; border-radius: 69px; font-size: 70px; letter-spacing: -1px; white-space: nowrap; color: #14301F; box-shadow: 20px 20px 0 rgba(28, 26, 34, .15); }
   .pastille svg { width: 66px; height: 66px; }
-  .carte { display: flex; align-items: center; gap: 40px; width: 1030px; height: 262px; border-radius: 60px; background: #211F28; color: #fff; padding: 0 44px; box-shadow: 26px 26px 0 rgba(28, 26, 34, .17); font-size: 72px; line-height: 1.12; letter-spacing: -1px; }
-  .carte small { display: block; font-size: 52px; font-weight: 700; color: #B9B6C2; letter-spacing: 0; }
+  .carte { display: flex; align-items: center; gap: 40px; width: 1030px; height: 262px; border-radius: 60px; background: #14301F; color: #fff; padding: 0 44px; box-shadow: 26px 26px 0 rgba(28, 26, 34, .17); font-size: 72px; line-height: 1.12; letter-spacing: -1px; }
+  .carte small { display: block; font-size: 52px; font-weight: 700; color: #A9CDB6; letter-spacing: 0; }
 </style>
 <body><script>
-  // ?format=ios|android. Écrans : ecrans.js. Brique : produit.py. Positions en pixels, à partir du bord gauche de chaque image de 1320.
-  const android = new URLSearchParams(location.search).get('format') === 'android', P = android ? 1434 : 1320, D = (P - 1320) / 2;
+  // ?format=ios|android&fond=creme|vif (vert doux par défaut). Écrans : ecrans.js. Brique : produit.py. Positions en pixels, à partir du bord gauche de chaque image de 1320.
+  const q = new URLSearchParams(location.search);
+  if (q.get('fond')) document.body.classList.add(q.get('fond'));
+  const android = q.get('format') === 'android', P = android ? 1434 : 1320, D = (P - 1320) / 2;
   if (android) { document.body.classList.add('android'); document.documentElement.style.setProperty('--p', '1434px'); }
   const coche = (fond, trait) => `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="${fond}"/><path d="M11 21l6.5 6.5L29.5 13" fill="none" stroke="${trait}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const rond = (d) => `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="17"/><path d="${d}"/></svg>`;
@@ -46,25 +50,39 @@
   const plat = (nom, cx, cy, r, x, y, d, tour = 0, ry = r) => `<div class="plat" style="left:${x - d / 2}px;top:${y - (d * ry) / r / 2}px;width:${d}px;height:${(d * ry) / r}px;overflow:hidden"><div style="width:100%;height:100%;transform:rotate(${tour}deg);background:url(/assets/images/recettes/${nom}.jpg) ${(-(cx - r) * d) / 2 / r}px ${(-(cy - ry) * d) / 2 / r}px / ${(900 * d) / 2 / r}px"></div></div>`;
   const image = (src, x, y, w, css = '') => `<img class="ombre" src="${src}" style="left:${x}px;top:${y}px;width:${w}px;${css}">`;
   const pastille = (texte, icone, x, y, fond) => `<div class="pastille" style="left:${x + D * 2}px;top:${y}px;background:var(--${fond})">${rond(icone)}${texte}</div>`;
-  const viseur = (x, y, w, h) => { const c = 230, r = 96; return `<svg class="ombre" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:visible" viewBox="0 0 ${w} ${h}" fill="none" stroke="var(--menthe)" stroke-width="42" stroke-linecap="round"><path d="M0 ${c}V${r}Q0 0 ${r} 0H${c}M${w - c} 0H${w - r}Q${w} 0 ${w} ${r}V${c}M${w} ${h - c}V${h - r}Q${w} ${h} ${w - r} ${h}H${w - c}M${c} ${h}H${r}Q0 ${h} 0 ${h - r}V${h - c}"/></svg>`; };
+  const viseur = (x, y, w, h) => { const c = 230, r = 96; return `<svg class="ombre" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:visible" viewBox="0 0 ${w} ${h}" fill="none" stroke="var(--viseur)" stroke-width="42" stroke-linecap="round"><path d="M0 ${c}V${r}Q0 0 ${r} 0H${c}M${w - c} 0H${w - r}Q${w} 0 ${w} ${r}V${c}M${w} ${h - c}V${h - r}Q${w} ${h} ${w - r} ${h}H${w - c}M${c} ${h}H${r}Q0 ${h} 0 ${h - r}V${h - c}"/></svg>`; };
   const B = '/assets/images/brocco/', O = '/assets/images/objets/';
   const F = '/assets/images/aliments/', titre = (h, s) => `<h1>${h}</h1><h2>${s}</h2>`, net = (html) => `<div class="net">${html}</div>`;
-  // Chaque image : [couleur du fond, ce qui passe derrière ses voisines, ce qui passe devant]. Un sujet de recherche par titre, sans répéter.
+  // Chaque image : [ce qui passe derrière ses voisines, ce qui passe devant]. Un sujet de recherche par titre, sans répéter.
   const PAGES = [
-    ['#E6EEDF', image(`${B}joy.webp`, 10, 960, 640) + plat('bowl-avocat-orange', 453, 560, 411, 265, 2130, 1180) + tel('recette', 610, 740, true, .93),
-      `<ul>${['Scan vegan', 'Recettes faciles', 'Courses'].map((t) => `<li>${coche('#1C1A22', '#E6EEDF')}${t}</li>`).join('')}</ul>`],
-    ['#E6EEDF', '', titre('Vegan<br>ou pas ?', 'Scanne le code-barres') + image('/produit.png', 459 + D, 745, 740) + viseur(385 + D, 715, 860, 1320) +
+    [image(`${B}joy.webp`, 10, 960, 640) + plat('bowl-avocat-orange', 453, 560, 411, 265, 2130, 1180) + tel('recette', 610, 740, true, .93),
+      `<ul>${['Scan vegan', 'Recettes faciles', 'Courses'].map((t) => `<li>${coche('var(--encre)', 'var(--fond)')}${t}</li>`).join('')}</ul>`],
+    ['', titre('Vegan<br>ou pas ?', 'Scanne le code-barres') + image('/produit.png', 459 + D, 745, 740) + viseur(385 + D, 715, 860, 1320) +
       `<div class="carte" style="left:${210 + D}px;top:2220px"><img src="${O}sceau-vegan.webp" style="width:196px"><div><small>Boisson à l’avoine</small>100 % vegan</div></div>`],
-    ['#FFE7D1', net(image(`${F}avocat.webp`, 1010 + D * 2, 2230, 390, 'rotate:14deg') + image(`${F}aubergine.webp`, -110, 1500, 380, 'rotate:-14deg') + tel('melange', 154, 660, false, .95)),
-      titre('Cuisine avec<br>ce que tu as', 'Idées repas selon tes ingrédients') + pastille('Tomate', PLUS, 880, 1065, 'menthe') + pastille('Carotte', PLUS, 850, 1230, 'lilas')],
-    ['#E3F3E1', plat('smoothie-bowl-kiwi', 464, 513, 411, P + 10, 2130, 960, -12) + tel('idees', 60 - D, 660, false, .93), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 800, 1420, 'miel') + pastille('2,30 € la part', OUI, 592, 1585, 'menthe')],
-    ['#ECE5FB', tel('semaine', 270 + D, 660, false, .93), titre('Ton menu<br>de la semaine', '7 dîners prêts à cuisiner')],
-    ['#FFF0C4', net(image(`${F}citron.webp`, -90, 1330, 330, 'rotate:-10deg') + image(`${F}carotte.webp`, 1020 + D * 2, 2150, 420, 'rotate:10deg') + tel('courses', 154, 660, false, .95)),
-      titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 800, 1452, 'menthe')],
-    ['#FFE3DC', tel('cuisine', 154, 660, false, .95), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 880 + D * 2, 1650, 420)],
+    [net(image(`${F}avocat.webp`, 1010 + D * 2, 2230, 390, 'rotate:14deg') + image(`${F}aubergine.webp`, -110, 1500, 380, 'rotate:-14deg') + tel('melange', 154, 660, false, .95)),
+      titre('Cuisine avec<br>ce que tu as', 'Idées repas selon tes ingrédients') + pastille('Tomate', PLUS, 880, 1065, 'menthe') + pastille('Carotte', PLUS, 850, 1230, 'miel')],
+    [plat('smoothie-bowl-kiwi', 464, 513, 411, P + 10, 2130, 960, -12) + tel('idees', 60 - D, 660, false, .93), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 800, 1420, 'miel') + pastille('2,30 € la part', OUI, 592, 1585, 'menthe')],
+    [tel('semaine', 270 + D, 660, false, .93), titre('Ton menu<br>de la semaine', '7 dîners prêts à cuisiner')],
+    [plat('houmous', 457, 448, 352, P + 10, 2090, 800) + tel('courses', 60 - D, 660, false, .93),
+      titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 700, 1440, 'menthe')],
+    [tel('cuisine', 270 + D, 660, false, .93), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 905 + D * 2, 1640, 400)],
   ];
-  PAGES.forEach(([c], i) => { document.body.insertAdjacentHTML('beforeend', `<div class="fond" style="left:${i * P}px;background:${c}"></div>`); });
-  for (const plan of [1, 2]) PAGES.forEach((p, i) => { document.body.insertAdjacentHTML('beforeend', `<div class="page" style="left:${i * P}px">${p[plan]}</div>`); });
+  /** La tige du logo : une seule plante qui pousse d'une image à l'autre, ton sur ton. Points en largeurs d'image et en hauteur d'image. */
+  const TIGE = [[-.05, .4], [.12, .31], [.4, .31], [.7, .5], [.98, .84], [1.3, .915], [1.7, .9], [1.93, .76], [1.97, .5], [2.02, .3], [2.12, .5], [2.5, .72], [2.8, .5], [2.95, .3], [3.04, .42], [3.1, .7], [3.5, .8], [3.75, .45], [3.9, .22], [3.96, .08], [4.04, .2], [4.06, .45], [4.4, .7], [4.93, .84], [5.02, .62], [5.4, .5], [5.8, .33], [5.94, .1], [6.03, .24], [6.09, .48], [6.5, .6], [6.9, .3], [7.05, .12]].map(([x, y]) => [x * P, y * 2868]);
+  const trace = TIGE.slice(1).map((b, i) => { const a = TIGE[i], z = TIGE[i - 1] ?? a, c = TIGE[i + 2] ?? b; return `C${a[0] + (b[0] - z[0]) / 6} ${a[1] + (b[1] - z[1]) / 6} ${b[0] - (c[0] - a[0]) / 6} ${b[1] - (c[1] - a[1]) / 6} ${b}`; }).join('');
+  document.body.insertAdjacentHTML('beforeend', `<svg id="tige" viewBox="0 0 ${P * 7} 2868"><path d="M${TIGE[0]}${trace}" fill="none" stroke="var(--tige)" stroke-width="24" stroke-linecap="round"/><g></g></svg>`);
+  // Une feuille ne passe jamais sous un titre : elle change de côté, ou ne pousse pas.
+  const textes = [...document.querySelectorAll('h1, h2, li')].flatMap((e) => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; });
+  const libre = (x, y) => textes.every((b) => x < b.left - 90 || x > b.right + 90 || y < b.top - 60 || y > b.bottom + 60);
+  const ligne = document.querySelector('#tige path'), feuilles = [];
+  for (let d = 90, n = 0; d < ligne.getTotalLength(); d += 178, n++) {
+    const a = ligne.getPointAtLength(d), b = ligne.getPointAtLength(d + 2), sens = Math.atan2(b.y - a.y, b.x - a.x), k = 1.05 + .3 * Math.sin(n * 2.4), cote = n % 2 ? .9 : -.9;
+    const angle = [cote, -cote].map((c) => sens + c).find((v) => [.5, 1].every((l) => libre(a.x + Math.cos(v) * 196 * k * l, a.y + Math.sin(v) * 196 * k * l)));
+    if (angle === undefined) continue;
+    feuilles.push(`<g transform="translate(${a.x} ${a.y}) rotate(${(angle * 180) / Math.PI}) scale(${k})"><path d="M0 0C34 -62 118 -78 196 -8C140 62 48 60 0 0Z" fill="var(--tige)"/><path d="M26 0Q90 -10 150 -7" fill="none" stroke="var(--fond)" stroke-width="7" stroke-linecap="round"/></g>`);
+  }
+  document.querySelector('#tige g').innerHTML = feuilles.join('');
+  for (const plan of [0, 1]) PAGES.forEach((p, i) => { document.body.insertAdjacentHTML('beforeend', `<div class="page" style="left:${i * P}px">${p[plan]}</div>`); });
   Promise.all([document.fonts.load('900 90px Gabarito'), document.fonts.load('700 90px Gabarito'), document.fonts.load('800 60px Nunito'), ...[...document.images].map((i) => i.decode())])
     .then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
 </script>
