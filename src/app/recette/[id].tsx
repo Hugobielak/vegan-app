@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
   Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
 } from 'react-native-reanimated';
-import { Appear, AppText, Button, IconButton, PressableScale, Sheet } from '@/components/ui';
+import { Appear, AppText, Button, IconButton, PressableScale, Segmented, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { PhotoShade } from '@/components/PhotoShade';
 import { BagDrop } from '@/components/recettes/BagDrop';
@@ -51,7 +51,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const reduced = useReducedMotion();
-  const HERO = Math.round(Math.min(600, height * (recipe.photo ? 0.64 : 0.52)));
+  const HERO = Math.round(Math.min(600, height * (recipe.photo ? 0.56 : 0.46)));
   // Sans photo, le fond est beige : le titre s'écrit en encre, sans dégradé.
   const onHero = recipe.photo ? colors.white : colors.ink;
   const { profile } = useAuth();
@@ -114,14 +114,18 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
   });
 
   const kind = [
-    recipe.ingredients.length ? (!vegan ? 'À véganiser' : recipe.source === 'catalogue' ? '100 % vegan' : 'Rien d’animal repéré') : null,
+    recipe.ingredients.length ? (!vegan ? 'À véganiser' : recipe.source === 'catalogue' ? null : 'Rien d’animal repéré') : null,
     cooked ? `cuisinée ${cooked}\u00A0fois` : null,
   ].filter(Boolean).join('  ·  ');
   const stats = [
-    recipe.minutes ? { value: duration(recipe.minutes), label: 'en tout' } : null,
-    recipe.price !== null ? { value: euros(recipe.price * servings), label: `pour ${servings}, estimé` } : null,
-    recipe.protein !== null ? { value: `${recipe.protein}\u00A0g`, label: 'de protéines' } : null,
-  ].filter((s) => s !== null);
+    recipe.minutes ? duration(recipe.minutes) : null,
+    recipe.price !== null ? `${euros(recipe.price)}/pers.` : null,
+    recipe.protein !== null ? `${recipe.protein}\u00A0g prot.` : null,
+  ].filter(Boolean).join('  ·  ');
+  // Une seule chose à la fois : ce qu'il faut, ou comment on fait.
+  const both = ingredients.length > 0 && recipe.steps.length > 0;
+  const [part, setPart] = useState<'ingredients' | 'etapes'>('ingredients');
+  const shows = (p: typeof part) => !both || part === p;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -135,37 +139,27 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
           <Appear style={{ position: 'absolute', left: 22, right: 22, bottom: 58, gap: 7 }}>
             {kind ? <AppText variant="label" style={{ color: onHero, opacity: 0.86 }}>{kind}</AppText> : null}
             <AppText variant="display" accessibilityRole="header" numberOfLines={5} style={{ color: onHero, fontSize: recipe.title.length > 44 ? 32 : 40, lineHeight: recipe.title.length > 44 ? 35 : 42, letterSpacing: -1.6 }}>{recipe.title}</AppText>
+            {stats ? <AppText variant="label" style={{ color: onHero, opacity: 0.9, marginTop: 4 }}>{stats}</AppText> : null}
           </Appear>
         </View>
 
-        <View style={{ marginTop: -34, paddingTop: 28, paddingHorizontal: 22, gap: 34, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34 }}>
-          <Appear index={1} style={{ gap: 22 }}>
-            {recipe.pitch ? <AppText style={{ fontSize: 18, lineHeight: 26 }}>{recipe.pitch}</AppText> : null}
+        <View style={{ marginTop: -34, paddingTop: 28, paddingHorizontal: 22, gap: 24, backgroundColor: colors.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34 }}>
+          <Appear index={1} style={{ gap: 20 }}>
+            {recipe.pitch ? <AppText style={{ fontSize: 17, lineHeight: 25 }}>{recipe.pitch}</AppText> : null}
             {recipe.link ? (
               <PressableScale accessibilityLabel={`Voir la page d’origine sur ${siteOf(recipe.link)}`} hitSlop={10} onPress={() => void Linking.openURL(recipe.link!)}>
                 <AppText variant="label" style={{ color: colors.muted }}>D’après <AppText variant="label" style={{ color: colors.green }}>{siteOf(recipe.link)}</AppText></AppText>
               </PressableScale>
             ) : null}
-            {stats.length ? (
-              <View style={{ flexDirection: 'row' }}>
-                {stats.map((s, i) => (
-                  <View key={s.label} accessible style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: colors.hairline }}>
-                    <Animated.View key={s.value} entering={FadeIn.duration(240)}>
-                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.9, fontVariant: ['tabular-nums'] }}>{s.value}</AppText>
-                    </Animated.View>
-                    <AppText variant="caption" numberOfLines={1}>{s.label}</AppText>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            {both ? <Segmented options={[{ value: 'ingredients', label: 'Ingrédients' }, { value: 'etapes', label: 'Préparation' }]} value={part} onChange={setPart} /> : null}
           </Appear>
 
-          {ingredients.length ? (
-            <Appear index={2}>
+          {ingredients.length && shows('ingredients') ? (
+            <Animated.View key="ingredients" entering={FadeIn.duration(220)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                 <View style={{ flex: 1 }}>
-                  <AppText variant="h2" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8 }}>Ingrédients</AppText>
-                  <AppText variant="caption">Pour {servings} portion{servings > 1 ? 's' : ''}{'\n'}Coche ce que tu as</AppText>
+                  <AppText variant="h2" style={{ fontSize: 17, lineHeight: 23 }}>Pour {servings} personne{servings > 1 ? 's' : ''}</AppText>
+                  <AppText variant="caption">Coche ce que tu as</AppText>
                 </View>
                 <Stepper value={servings} onChange={setServings} label="Portions" max={24} valueWidth={40} />
               </View>
@@ -173,12 +167,12 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
                 <IngredientRow key={`${i.name}-${k}`} ingredient={i} first={k === 0} index={k} owned={owned(i)} listed={!owned(i) && recipeItemState(courses, recipe.id, i) === 'a-jour'}
                   onToggle={() => (isStaple(i) ? togglePantry(i.name) : setHave((h) => (h.includes(i.name) ? h.filter((n) => n !== i.name) : [...h, i.name])))} />
               ))}
-            </Appear>
+            </Animated.View>
           ) : null}
 
-          {recipe.steps.length ? (
-            <Appear index={3}>
-              <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 25, lineHeight: 31, letterSpacing: -0.8, marginBottom: 4 }}>Préparation</AppText>
+          {recipe.steps.length && shows('etapes') ? (
+            <Animated.View key="etapes" entering={FadeIn.duration(220)}>
+              {both ? null : <AppText variant="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>Préparation</AppText>}
               {recipe.steps.map((s, k) => (
                 <PressableScale key={k} accessibilityLabel={`Étape ${k + 1}. ${s.text}`} accessibilityHint="Ouvre le mode cuisine à cette étape" onPress={() => cook(k)} scaleTo={0.985}
                   style={{ flexDirection: 'row', gap: 14, paddingVertical: 18, borderTopWidth: k ? 1 : 0, borderColor: colors.hairline }}>
@@ -194,13 +188,13 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
                   </View>
                 </PressableScale>
               ))}
-            </Appear>
+            </Animated.View>
           ) : null}
         </View>
       </Animated.ScrollView>
 
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64, paddingTop: insets.top, paddingHorizontal: 76, backgroundColor: colors.bg, borderBottomWidth: 1, borderColor: colors.hairline, justifyContent: 'center' }, bar]}>
-        <AppText variant="label" numberOfLines={1} importantForAccessibility="no" style={{ textAlign: 'center', fontSize: 16 }}>{recipe.title}</AppText>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 64, paddingTop: insets.top, paddingLeft: 76, paddingRight: 130, backgroundColor: colors.bg, borderBottomWidth: 1, borderColor: colors.hairline, justifyContent: 'center' }, bar]}>
+        <AppText variant="label" numberOfLines={1} importantForAccessibility="no" style={{ fontSize: 16 }}>{recipe.title}</AppText>
       </Animated.View>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' }}>
         <IconButton icon={ChevronLeft} label="Retour" bg={colors.bar} onPress={back} />

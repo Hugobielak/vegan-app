@@ -4,9 +4,8 @@ import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
+import { Appear, AppText, Button, IconButton, PressableScale, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { Object3D } from '@/components/Object3D';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
@@ -21,8 +20,6 @@ import { colors, lift } from '@/theme/theme';
 const layout = LinearTransition.duration(300).easing(Easing.out(Easing.cubic));
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const day = (at: number) => `${new Date(at).getDate()} ${MONTHS[new Date(at).getMonth()]}`;
-/** Hauteurs des photos, colonne par colonne : la grille respire au lieu de former un damier. */
-const RATIOS = [[0.8, 1, 0.9], [1, 0.82, 0.94]];
 /** Le catalogue est long : les cartes arrivent par paquets, au fil du défilement. */
 const PAGE = 16;
 
@@ -53,14 +50,14 @@ function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
 function Ideas({ ideas, moving }: { ideas: Recipe[]; moving: boolean }) {
   const { width } = useWindowDimensions();
   const wide = width - 40;
-  const tall = Math.min(420, wide * 1.16);
+  const tall = Math.min(360, wide * 0.98);
   return (
-    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.97} style={[{ height: tall, borderRadius: 40, backgroundColor: colors.honey }, lift]}>
-      <View style={{ flex: 1, borderRadius: 40, overflow: 'hidden' }}>
-        <MenuStage recipes={ideas} width={wide} height={tall} foot={84} moving={moving} />
-        <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 60, borderRadius: 30, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 7 }}>
-          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17.5, color: colors.white }}>{ideas.length} idées pour ce soir</AppText>
-          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={21} color={colors.ink} strokeWidth={2.6} /></View>
+    <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.97} style={[{ height: tall, borderRadius: 32, backgroundColor: colors.honey }]}>
+      <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden' }}>
+        <MenuStage recipes={ideas} width={wide} height={tall} foot={74} moving={moving} />
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, height: 54, borderRadius: 22, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
+          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17, color: colors.white }}>{ideas.length} idées pour ce soir</AppText>
+          <ArrowRight size={21} color={colors.white} strokeWidth={2.5} />
         </View>
       </View>
     </PressableScale>
@@ -94,7 +91,6 @@ function Dishes({ shots, carnet }: { shots: (Cooked & { photo: string })[]; carn
 }
 
 export default function Carnet() {
-  const { width } = useWindowDimensions();
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
@@ -113,33 +109,26 @@ export default function Carnet() {
   const visible = list.slice(0, shown);
   const columns = [visible.filter((_, i) => i % 2 === 0), visible.filter((_, i) => i % 2 === 1)];
   const add = () => router.push('/recette/nouvelle');
-  const saved = carnet.saved.length + carnet.mine.length;
 
   return (
-    <Screen style={{ gap: 26 }} onNearEnd={shown < list.length ? () => setShown(shown + PAGE) : undefined}>
-      <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: 150 }}>
-        <View style={{ flex: 1, paddingBottom: 14, zIndex: 1 }}>
-          <AppText variant="display" accessibilityRole="header">{'Mon\ncarnet'}</AppText>
-          <AppText style={{ color: colors.muted, marginTop: 4 }}>{saved ? `${saved} recette${saved > 1 ? 's' : ''} à toi` : 'Garde ce que tu aimes'}</AppText>
-        </View>
-        <View style={{ marginRight: -22, marginTop: -14, marginLeft: -40 }}><Object3D name="cuisine" size={width < 360 ? 150 : 188} /></View>
-      </Appear>
+    <Screen style={{ gap: 20 }} onNearEnd={shown < list.length ? () => setShown(shown + PAGE) : undefined}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <AppText variant="display" accessibilityRole="header" style={{ flex: 1 }}>Carnet</AppText>
+        <IconButton icon={Plus} label="Ajouter une recette" onPress={add} />
+      </View>
 
-      <Appear index={1} style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <TextField value={query} onChangeText={(t) => { setQuery(t); setShown(PAGE); }} placeholder="Plat, ingrédient" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false}
-            style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: query ? 50 : 18 }} />
-          <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Search size={20} color={colors.muted} strokeWidth={2.5} /></View>
-          {query ? (
-            <PressableScale accessibilityLabel="Effacer la recherche" onPress={() => { setQuery(''); setShown(PAGE); }} style={{ position: 'absolute', right: 4, top: 8, width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+      <View>
+        <TextField value={query} onChangeText={(t) => { setQuery(t); setShown(PAGE); }} placeholder="Plat, ingrédient" accessibilityLabel="Chercher une recette" returnKeyType="search" autoCorrect={false}
+          style={{ height: 54, paddingLeft: 48, paddingRight: query ? 50 : 18 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 18, top: 17 }}><Search size={20} color={colors.muted} strokeWidth={2.5} /></View>
+        {query ? (
+          <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={{ position: 'absolute', right: 4, top: 4 }}>
+            <PressableScale accessibilityLabel="Effacer la recherche" onPress={() => { setQuery(''); setShown(PAGE); }} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
               <X size={18} color={colors.muted} strokeWidth={2.6} />
             </PressableScale>
-          ) : null}
-        </View>
-        <PressableScale accessibilityLabel="Ajouter une recette" onPress={add} scaleTo={0.92} style={{ width: 62, height: 62, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={25} color={colors.white} strokeWidth={2.6} />
-        </PressableScale>
-      </Appear>
+          </Animated.View>
+        ) : null}
+      </View>
 
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
@@ -156,10 +145,10 @@ export default function Carnet() {
       {list.length ? (
         <Animated.View layout={layout} style={{ flexDirection: 'row', gap: 16 }}>
           {columns.map((column, c) => (
-            <View key={c} style={{ flex: 1, gap: 28 }}>
+            <View key={c} style={{ flex: 1, gap: 24 }}>
               {column.map((r, i) => (
                 <Animated.View key={r.id} layout={layout} entering={FadeInDown.delay(Math.min((i % (PAGE / 2)) * 2 + c, 7) * 45).duration(380)} exiting={FadeOut.duration(110)}>
-                  <RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} ratio={RATIOS[c][i % 3]} />
+                  <RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} />
                 </Animated.View>
               ))}
             </View>

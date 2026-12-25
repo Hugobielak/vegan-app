@@ -28,7 +28,7 @@ export function Headline({ over, lead, strong, tail }: Props) {
       {over ? <AppText variant="caption" maxFontSizeMultiplier={1.1} style={{ marginBottom: 6 }}>{over}</AppText> : null}
       <AppText variant="display" numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: 22, lineHeight: 32, marginVertical: -3, letterSpacing: -0.4 }}>{lead}</AppText>
       <Animated.View key={strong} entering={FadeInDown.duration(280)} style={{ height: 48 }}>
-        <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit={strong.length > 7} maxFontSizeMultiplier={1} style={{ fontSize: 43, lineHeight: 56, marginVertical: -4, paddingRight: 6 }}>
+        <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit={strong.length > 7} maxFontSizeMultiplier={1} style={{ fontSize: 43, lineHeight: 56, flexShrink: 0, marginTop: -4, marginBottom: -4, paddingRight: 6 }}>
           {strong}
           {tail ? <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.black, fontSize: 20, lineHeight: 56, letterSpacing: -0.5 }}>{` ${tail}`}</AppText> : null}
         </AppText>

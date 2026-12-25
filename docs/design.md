@@ -2,16 +2,25 @@
 
 Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un modèle tout fait.
 
+## Simple avant tout (demande de Hugo, 25 décembre)
+
+- Un écran répond à une seule question. Ce qui sert rarement est à un toucher, pas à l'écran : `Fold` pour un détail (liste d'ingrédients d'un produit), `Segmented` pour deux parties qui ne se lisent pas ensemble (ingrédients ou préparation), `Sheet` pour un geste court (défi du jour, photo).
+- L'accueil tient sur un écran : scanner, le dîner du jour, le défi du jour. La série et les médailles passent par le bouton de profil, le reste a son onglet.
+- Les réglages ont leur page (`/reglages`). Le profil montre seulement les progrès.
+- Une grille n'a pas d'ombre : la photo suffit, et le défilement reste fluide.
+- Simplifier ne veut pas dire retirer : une fonction déplacée doit rester à deux touchers au plus de son onglet.
+- Petites animations, seulement en réponse à un geste : la barre verte glisse entre les onglets, le détail se déroule, le défi se coche.
+
 ## Règles
 
 1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
-2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 23 à 25 px.
-3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (26 à 38 px). Une carte blanche ne sert que pour ce qui se touche.
+2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 17 à 21 px.
+3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (24 à 30 px). Une carte blanche ne sert que pour ce qui se touche.
 4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
 5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
 6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit.
-7. Mouvement : 240 à 450 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
-8. Ombre `lift` pour les photos et les objets posés, `shadow` pour les boutons et les champs.
+7. Mouvement : 220 à 420 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
+8. Ombre `lift` pour la seule action principale d'un écran, `shadow` pour les boutons et les champs.
 
 Les décors et les objets sont calculés avec Blender, dans la même lumière que Brocco. Les scripts sont dans `scripts/3d`.
 
@@ -35,7 +44,7 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 
 ## Médailles
 
-- Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Elle attend sur le socle de l'accueil et dans le profil, et c'est la personne qui l'ouvre.
+- Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Un point vert l'annonce sur le bouton de profil, elle attend dans le profil, et c'est la personne qui l'ouvre.
 
 ## Le mode cuisine (`/cuisine/[id]`)
 

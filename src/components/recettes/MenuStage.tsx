@@ -8,7 +8,7 @@ import { Rays } from '@/components/Rays';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { SCENES } from '@/components/Scene';
 import type { Recipe } from '@/lib/recipes';
-import { colors, fonts, lift } from '@/theme/theme';
+import { colors, fonts } from '@/theme/theme';
 
 const TURN_MS = 22_000;
 const PLATES = 6;
@@ -73,7 +73,7 @@ function Plate({ recipe, at, front, size, ring, turn, open }: PlateProps) {
     };
   });
   return (
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, padding: size * 0.05, backgroundColor: colors.white }, lift, style]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, padding: size * 0.05, backgroundColor: colors.white }, style]}>
       <RecipePhoto recipe={recipe} iconSize={size * 0.6} style={{ flex: 1, borderRadius: size / 2 }} />
     </Animated.View>
   );

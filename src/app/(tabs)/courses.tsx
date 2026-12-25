@@ -61,7 +61,7 @@ function Bag({ count, size }: { count: number; size: number }) {
     before.current = count;
   }, [count, squash]);
   const style = useAnimatedStyle(() => ({ transformOrigin: 'bottom', transform: [{ scaleY: 1 - squash.get() * 0.13 }, { scaleX: 1 + squash.get() * 0.09 }, { rotate: `${squash.get() * -4}deg` }] }));
-  return <Animated.View style={[{ marginRight: -22, marginTop: -14 }, style]}><Object3D name="courses" size={size} /></Animated.View>;
+  return <Animated.View style={[{ marginRight: -14, marginTop: -14 }, style]}><Object3D name="courses" size={size} /></Animated.View>;
 }
 
 export default function Courses() {
@@ -93,19 +93,19 @@ export default function Courses() {
 
   const ideas = IDEAS.filter((i) => !hasItem(items, i));
 
-  const status = done ? 'Tout est dans le panier.' : items.length ? `${left} ${left > 1 ? 'articles' : 'article'} à prendre` : 'Écris un article, il se range par rayon.';
+  const status = done ? 'Tout est dans le panier.' : items.length ? `${left} ${left > 1 ? 'articles' : 'article'} à prendre` : 'Rangées par rayon';
 
   return (
-    <Screen style={{ gap: 26 }}>
-      <Appear style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: 150 }}>
-        <View style={{ flex: 1, paddingBottom: 14 }}>
+    <Screen style={{ gap: 22 }}>
+      <Appear style={{ flexDirection: 'row', alignItems: 'center', minHeight: 96 }}>
+        <View style={{ flex: 1 }}>
           <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>Courses</AppText>
           <AppText accessibilityLiveRegion="polite" style={{ color: colors.muted, marginTop: 4 }}>{status}</AppText>
         </View>
-        <Bag count={items.length} size={width < 360 ? 116 : 172} />
+        <Bag count={items.length} size={width < 360 ? 104 : 124} />
         {party ? <Confetti key={party} /> : null}
       </Appear>
-      {items.length ? <View style={{ marginTop: -14 }}><ProgressBar value={(items.length - left) / items.length} track={colors.line} label="Articles pris" /></View> : null}
+      {items.length ? <View style={{ marginTop: -8 }}><ProgressBar value={(items.length - left) / items.length} track={colors.line} label="Articles pris" /></View> : null}
 
       <Appear index={1} style={{ gap: 14 }}>
         <View>
@@ -136,10 +136,7 @@ export default function Courses() {
         if (!list.length) return null;
         return (
           <Animated.View key={aisle} layout={layout} entering={FadeIn.duration(260)} exiting={FadeOut.duration(150)} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 21, lineHeight: 28, letterSpacing: -0.6 }}>{aisle}</AppText>
-              <AppText variant="caption">{list.length - remaining(list)} / {list.length}</AppText>
-            </View>
+            <AppText variant="label" accessibilityRole="header" style={{ color: colors.green }}>{aisle}</AppText>
             {list.map((item, i) => <ItemRow key={item.id} item={item} first={i === 0} />)}
           </Animated.View>
         );
