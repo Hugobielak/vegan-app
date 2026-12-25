@@ -40,4 +40,6 @@ export type OptionsAccueil = {
   fin: (recette: string | null, reponses: Reponses) => Promise<void>;
   fermer: () => Promise<void>;
 };
+/** Hauteur du clavier ouvert, en points, ou 0. */
+export function clavier(hauteur: number): void;
 export function demarre(hote: HTMLElement, options: OptionsAccueil): Promise<void>;

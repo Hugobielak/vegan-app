@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,6 +38,21 @@ type Props = {
   onFin: (recette: string | null, reponses?: Reponses) => void;
 };
 
+/** La page web ne sait pas de façon sûre où s'arrête le clavier : c'est le téléphone qui le dit. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
 /** L'accueil et le paywall partagent les mêmes écrans. Ici, le côté natif : achat, vibrations et issue de secours. */
 export function Parcours({ depart, onFin }: Props) {
   const insets = useSafeAreaInsets();
@@ -47,6 +62,7 @@ export function Parcours({ depart, onFin }: Props) {
   const [period, setPeriod] = useState<Periode>('an');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [tint, setTint] = useState<Teinte>(depart === 'paywall' ? 'clair' : 'sombre');
+  const keyboard = useKeyboardHeight();
   const { profile } = useAuth();
   const { premium } = usePremium();
   const tastes = getTastes();
@@ -118,6 +134,7 @@ export function Parcours({ depart, onFin }: Props) {
       <StatusBar style={tint === 'clair' ? 'dark' : 'light'} />
       <Accueil
         depart={depart}
+        clavier={keyboard}
         marges={{ haut: insets.top, bas: insets.bottom }}
         premium={premium}
         plats={PLATS}
@@ -140,7 +157,7 @@ export function Parcours({ depart, onFin }: Props) {
         loi={openLink}
         fin={async (recette, reponses) => onFin(recette, reponses)}
         fermer={async () => onFin(null)}
-        dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', style: { flex: 1 } }}
+        dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', hideKeyboardAccessoryView: true, style: { flex: 1 } }}
       />
 
       {late && !ready ? (

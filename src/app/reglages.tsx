@@ -39,7 +39,7 @@ export default function Reglages() {
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 28 }}>
         <AppText variant="display" accessibilityRole="header" style={{ marginBottom: 22 }}>Réglages</AppText>
         <View style={{ gap: 18, marginBottom: 10 }}>
-          <TextField value={firstName} onChangeText={rename} label="Prénom" placeholder="Ton prénom" autoComplete="given-name" returnKeyType="done" maxLength={30}
+          <TextField value={firstName} onChangeText={rename} label="Prénom" placeholder="Ton prénom" autoComplete="given-name" returnKeyType="done" maxLength={16}
             onBlur={() => setDraftName(null)} />
           <View style={{ gap: 6 }}>
             <AppText variant="label">Régime</AppText>
