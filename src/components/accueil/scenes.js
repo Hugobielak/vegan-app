@@ -42,7 +42,7 @@ function fond(id, { op = 1, d = 0.95 } = {}) {
   f.dataset.id = id || '';
   const vieux = [...f.children], n = document.createElement('div');
   if (id) n.innerHTML = `<img src="${ph(id)}" alt="">`;
-  n.style.background = { ouvre: '#2F7D4B', compare: '#D14B36', annee: '#2F7D4B' }[actuel.id] || getComputedStyle(tel).getPropertyValue('--fd');
+  n.style.background = { ouvre: '#2F7D4B', compare: '#D14B36', annee: '#2F7D4B', fin: '#6E58BF' }[actuel.id] || getComputedStyle(tel).getPropertyValue('--fd');
   f.append(n);
   const [x, y] = dernier;
   anime(n, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], d, 0, 'cubic-bezier(.6,0,.2,1)').onfinish = () => vieux.forEach((v) => v.remove());
@@ -251,13 +251,37 @@ function frise(r = 0.4) {
 }
 
 S.fin = {
-  html: () => `<div class="bas"><h1>${rep.nom ? `Ce soir, ${rep.nom},<br>tu cuisines ça.` : 'Ce soir,<br>tu cuisines ça.'}</h1><p><b>${rep.menu[0].t}</b><br>${rep.menu[0].m}${NB}min, environ ${eur(rep.menu[0].p)} par personne</p></div>`,
+  html: () => {
+    const p = rep.menu[0], n = rep.nom, t = n ? Math.min(17, 150 / (n.length + 2)) : 17;
+    return `<div class="rayons"></div><div class="halo"></div><div class="colline"></div><div class="attable"><h1><span>À table${n ? ',' : `${NB}!`}</span>${n ? `<br><span style="font-size:min(${t}cqw,8.4cqh)">${n}${NB}!</span>` : ''}</h1></div><div class="festin"><i></i><img class="convive" src="${as('b-joie')}" alt=""><div class="ce-soir"><img src="${ph(p.id)}" alt=""><div><em>Ce soir</em><b>${p.t}</b><span>${p.m}${NB}min, environ ${eur(p.p)} par personne</span></div></div></div>`;
+  },
   entre() {
-    fond(rep.menu[0].id);
-    bouton('Voir la recette', { lien: 'Découvrir l’app' });
-    entete(0.5);
-    monte(q('p'), 0.9);
-    if (rep.paye) [0.25, 0.6, 1].forEach((t, i) => apres(t, () => miettes([110, 290, 195][i], [260, 200, 330][i], 34, ['#FFD675', '#8FCB5B', '#F4A24C', '#fff', '#E8604A'], 1.5)));
+    const [x, y] = dernier, lui = q('.convive'), a = q('.ce-soir'), s = q('.festin');
+    fond(null);
+    bouton('');
+    anime(el, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], 0.8, 0, 'cubic-bezier(.6,0,.2,1)');
+    anime(q('.colline'), [{ transform: 'translate(-50%,60cqh)' }, { transform: 'translate(-50%,0)' }], 0.9, 0.25, 'cubic-bezier(.2,1,.3,1)');
+    // Le plat du soir se pose, Brocco surgit derrière, puis le titre claque.
+    anime(a, [{ opacity: 0, transform: 'translateY(70cqh) rotate(16deg)' }, { opacity: 1, transform: 'translateY(-14px) rotate(-4deg)', offset: 0.65 }, { opacity: 1, transform: 'rotate(-2deg)' }], 0.9, 0.4, 'cubic-bezier(.2,.9,.3,1)');
+    anime(a.firstChild, [{ transform: 'scale(1.35)' }, { transform: 'scale(1.04)' }], 5, 0.4, 'cubic-bezier(.1,.7,.2,1)');
+    anime(q('.festin > i'), [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.9);
+    anime(lui, [{ opacity: 0, transform: 'translate(-50%,70%)' }, { opacity: 1, transform: 'translate(-50%,-9%)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.6, 1.25, 'cubic-bezier(.3,.8,.4,1)');
+    qa('h1 span').forEach((e, i) => anime(e, [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'none' }], 0.32, 1.45 + i * 0.22, 'cubic-bezier(.5,0,.2,1)'));
+    monte(q('.ce-soir em'), 0.9, 24); monte(q('.ce-soir b'), 1.0, 24); monte(q('.ce-soir span'), 1.12, 18);
+    anime(q('.rayons'), [{ opacity: 0 }, { opacity: 1 }], 0.8, 1.4);
+    apres(1.77, () => {
+      app.vibre('succes');
+      anime(a, [{ transform: 'rotate(-2deg)' }, { transform: 'rotate(1deg) scale(1.04)', offset: 0.35 }, { transform: 'rotate(-2deg)' }], 0.5);
+      const r = cadre(s), t = cadre(tel), c = ['#FFD675', '#8FCB5B', '#F4A24C', '#fff', '#E8604A'];
+      [0.5, 0.12, 0.88].slice(0, rep.paye ? 3 : 1).forEach((k, i) => apres(i * 0.22, () => miettes(r.left - t.left + r.width * k, r.top - t.top + 40, 32, c, 1.6)));
+    });
+    apres(2.3, () => { bouton('Cuisiner ce plat', { lien: 'Découvrir l’app' }); monte(cta(), 0, 30); });
+    chaque(() => {
+      if (REDUIT) return;
+      q('.rayons').style.rotate = `${T * 5}deg`;
+      lui.style.translate = `0 ${Math.sin(T * 3.2) * 4}px`;
+      lui.style.rotate = `${Math.sin(T * 1.6) * 2.5}deg`;
+    });
   },
   ok() { void app.fin(rep.menu[0].id, reponses()); },
 };

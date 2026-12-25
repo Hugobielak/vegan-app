@@ -70,6 +70,7 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 ## L'accueil et le paywall (`/bienvenue`, `/premium`)
 
 - De vraies photos sur des aplats de couleur, en HTML animé (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `scenes.js` : un écran par `S.nom`. `moteur.js` : une seule horloge et les animations. `Parcours.tsx` : le côté natif (achat, vibrations, barre d'état, issue de secours).
+- La fin (`S.fin`) : « À table, prénom ! », Brocco derrière la photo du dîner du soir, une vraie recette de l'app. Garder l'espace entre sa tête et le prénom.
 - Ordre (`demarre`) : ouverture, prénom, habitudes, combien et temps, régime, scan, prix d'un repas, comparaison, envies, tri, semaine, un an, essai, prix, fin. Depuis l'app, `/premium` n'ouvre que l'essai et le prix.
 - Les assiettes rondes viennent d'Unsplash, détourées par `scripts/3d/accueil/assiettes.py` : elles illustrent, elles ne sont pas toutes des recettes de l'app. Jamais de viande, d'œuf ni de fromage visible.
 - Seulement des plats entiers, bien détourés et appétissants (`SERVICE`, `ASSIETTES`, `VITRINE`) ; les plus belles photos passent devant (`BEAUX`). Jamais d'yeux sur un aliment.
