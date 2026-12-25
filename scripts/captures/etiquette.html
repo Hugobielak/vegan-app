@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8">
+<!-- L'étiquette de la brique fictive (aucune marque), posée sur le modèle 3D par produit.py. -->
+<style>
+  @font-face { font-family: Caprasimo; src: url(polices/caprasimo-latin-400-normal.woff2); }
+  @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1290px; height: 1960px; position: relative; overflow: hidden; background: #FFF3DA; color: #1F5A38; font-family: Gabarito; font-weight: 700; }
+  .haut { position: absolute; top: 60px; left: 90px; right: 90px; display: flex; justify-content: space-between; font-size: 60px; }
+  h1 { position: absolute; top: 140px; left: 0; width: 100%; text-align: center; font: 400 372px/1 Caprasimo; letter-spacing: -.03em; }
+  p { position: absolute; top: 545px; width: 100%; text-align: center; font-size: 74px; }
+  .vague { position: absolute; left: 0; bottom: 0; width: 100%; height: 1130px; }
+  .bol { position: absolute; left: -70px; top: 850px; width: 1110px; height: 1070px; border-radius: 50%; background: url(/assets/images/recettes/muesli-figues.jpg) -313px -697px / 1620px; }
+  .code { position: absolute; right: 70px; bottom: 80px; width: 500px; height: 370px; border-radius: 26px; background: #fff; padding: 34px 34px 0; color: #1C1A22; text-align: center; font-size: 44px; letter-spacing: 3px; white-space: nowrap; }
+  .code svg { width: 100%; height: 240px; display: block; margin-bottom: 8px; }
+</style>
+<div class="haut"><span>Sans lait</span><span>1 L</span></div><h1>avoine</h1><p>Boisson végétale</p>
+<svg class="vague" viewBox="0 0 1290 1130" preserveAspectRatio="none"><path d="M0 55C330 170 860 -60 1290 55V1130H0Z" fill="#2F8F55"/></svg>
+<div class="bol"></div><div class="code"><svg viewBox="0 0 95 40" preserveAspectRatio="none" shape-rendering="crispEdges"></svg>0 000000 000000</div>
+<script>
+  const L = '0001101'.repeat(6), R = '1110010'.repeat(6), bits = `101${L}01010${R}101`;
+  document.querySelector('svg:not(.vague)').innerHTML = [...bits].map((b, i) => (b === '1' ? `<rect x="${i}" width="1" height="40"/>` : '')).join('');
+</script>

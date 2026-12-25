@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8">
+<!-- Captures claires : une seule grande bande, découpée en six images par clair.js. Tout ce qui dépasse d'une image continue sur la suivante. -->
+<style>
+  @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+  @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
+  @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
+  :root { --p: 1320px; --encre: #1C1A22; --menthe: #8CE8A4; --lilas: #D3BDFF; --miel: #FFD15C; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: calc(var(--p) * 6); height: 2868px; position: relative; overflow: hidden; background: #E9EDE4; color: var(--encre); font-family: Gabarito; font-weight: 900; }
+  .page { position: absolute; top: 0; width: var(--p); height: 100%; }
+  .page > * { position: absolute; }
+  h1 { left: 124px; top: 128px; font-weight: 900; font-size: 174px; line-height: 1.02; letter-spacing: -3px; white-space: nowrap; }
+  ul { left: 116px; top: 120px; padding: 0; list-style: none; font-size: 158px; line-height: 1.24; letter-spacing: -3px; }
+  li { display: flex; align-items: center; gap: 42px; }
+  li svg { width: 92px; height: 92px; margin-top: 14px; }
+  .tel { width: 1064px; height: 2234px; border-radius: 168px; background: #09080B; box-shadow: 30px 30px 0 rgba(28, 26, 34, .15); padding: 34px; }
+  .tel::before, .tel::after { content: ''; position: absolute; background: #09080B; border-radius: 8px; width: 14px; }
+  .tel::before { left: -9px; top: 470px; height: 150px; box-shadow: 0 190px #09080B; } .tel::after { right: -9px; top: 560px; height: 230px; }
+  .vue { position: relative; width: 996px; height: 2164px; border-radius: 136px; overflow: hidden; }
+  .vue > div { width: 1320px; height: 2868px; position: relative; transform-origin: 0 0; transform: scale(.75454); font: 800 58px Nunito; color: #2A2633; }
+  .vue.blanc > div { color: #fff; }
+  .vue img { width: 100%; height: 100%; display: block; }
+  .vue i { position: absolute; top: 40px; left: 472px; width: 376px; height: 110px; border-radius: 55px; background: #000; }
+  .android .vue i { left: 623px; width: 74px; height: 74px; top: 58px; }
+  .vue b { position: absolute; top: 58px; left: 140px; font-weight: 800; } .vue svg { position: absolute; top: 72px; right: 116px; width: 200px; }
+  .ombre { filter: drop-shadow(26px 28px 0 rgba(28, 26, 34, .15)); }
+  .plat { border-radius: 50%; box-shadow: 30px 30px 0 rgba(28, 26, 34, .15); }
+  .pastille { display: flex; align-items: center; gap: 24px; height: 138px; padding: 0 54px 0 40px; border-radius: 69px; font-size: 70px; letter-spacing: -1px; white-space: nowrap; box-shadow: 20px 20px 0 rgba(28, 26, 34, .15); }
+  .pastille svg { width: 66px; height: 66px; }
+  .carte { display: flex; align-items: center; gap: 40px; width: 1030px; height: 262px; border-radius: 60px; background: #211F28; color: #fff; padding: 0 44px; box-shadow: 26px 26px 0 rgba(28, 26, 34, .17); font-size: 72px; line-height: 1.12; letter-spacing: -1px; }
+  .carte small { display: block; font-size: 52px; font-weight: 700; color: #B9B6C2; letter-spacing: 0; }
+</style>
+<body><script>
+  // ?format=ios|android. Écrans : ecrans.js. Brique : produit.py. Positions en pixels, à partir du bord gauche de chaque image de 1320.
+  const android = new URLSearchParams(location.search).get('format') === 'android', P = android ? 1434 : 1320, D = (P - 1320) / 2;
+  if (android) { document.body.classList.add('android'); document.documentElement.style.setProperty('--p', '1434px'); }
+  const coche = (fond, trait) => `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="${fond}"/><path d="M11 21l6.5 6.5L29.5 13" fill="none" stroke="${trait}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const rond = (d) => `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="17"/><path d="${d}"/></svg>`;
+  const PLUS = 'M20 12v16M12 20h16', OUI = 'M12.5 20.5l5 5L27.5 15', HEURE = 'M20 11v9l6 4';
+  const etat = '<svg viewBox="0 0 148 42"><g fill="currentColor"><rect y="26" width="11" height="14" rx="3"/><rect x="16" y="18" width="11" height="22" rx="3"/><rect x="32" y="10" width="11" height="30" rx="3"/><rect x="48" y="1" width="11" height="39" rx="3"/><rect x="82" y="10" width="50" height="22" rx="6"/><rect x="142" y="14" width="5" height="14" rx="2.5"/></g><rect x="75.500" y="3.500" width="63" height="35" rx="11" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
+  const tel = (ecran, x, y, blanc, k = 1) => `<div class="tel" style="left:${x + D}px;top:${y}px;transform-origin:0 0;transform:scale(${k})"><div class="vue ${blanc ? 'blanc' : ''}"><div><img src="/ecrans/${ecran}.png"><b>19:41</b>${etat}<i></i></div></div></div>`;
+  /** Un vrai plat photographié du dessus, détouré en rond : centre et rayon dans la photo, puis centre et taille à l'arrivée. */
+  const plat = (nom, cx, cy, r, x, y, d, tour = 0, ry = r) => `<div class="plat" style="left:${x - d / 2}px;top:${y - (d * ry) / r / 2}px;width:${d}px;height:${(d * ry) / r}px;overflow:hidden"><div style="width:100%;height:100%;transform:rotate(${tour}deg);background:url(/assets/images/recettes/${nom}.jpg) ${(-(cx - r) * d) / 2 / r}px ${(-(cy - ry) * d) / 2 / r}px / ${(900 * d) / 2 / r}px"></div></div>`;
+  const image = (src, x, y, w, css = '') => `<img class="ombre" src="${src}" style="left:${x}px;top:${y}px;width:${w}px;${css}">`;
+  const pastille = (texte, icone, x, y, fond) => `<div class="pastille" style="left:${x + D * 2}px;top:${y}px;background:var(--${fond})">${rond(icone)}${texte}</div>`;
+  const viseur = (x, y, w, h) => { const c = 230, r = 96; return `<svg class="ombre" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:visible" viewBox="0 0 ${w} ${h}" fill="none" stroke="var(--menthe)" stroke-width="42" stroke-linecap="round"><path d="M0 ${c}V${r}Q0 0 ${r} 0H${c}M${w - c} 0H${w - r}Q${w} 0 ${w} ${r}V${c}M${w} ${h - c}V${h - r}Q${w} ${h} ${w - r} ${h}H${w - c}M${c} ${h}H${r}Q0 ${h} 0 ${h - r}V${h - c}"/></svg>`; };
+  const B = '/assets/images/brocco/', O = '/assets/images/objets/';
+  // Chaque image : [ce qui est derrière ses voisines, ce qui passe devant]
+  const PAGES = [
+    [image(`${B}joy.webp`, 10, 960, 640) + plat('bowl-avocat-orange', 453, 560, 411, 265, 2130, 1180) + tel('recette', 610, 740, true, .93),
+      `<ul>${['Scan vegan', 'Recettes', 'Courses'].map((t) => `<li>${coche('#1C1A22', '#E9EDE4')}${t}</li>`).join('')}</ul>`],
+    ['', `<h1>Vegan<br>ou pas ?</h1>` + image('/produit.png', 459 + D, 680, 740) + viseur(385 + D, 640, 860, 1330) +
+      `<div class="carte" style="left:${210 + D}px;top:2170px"><img src="${O}sceau-vegan.webp" style="width:196px"><div><small>Boisson à l’avoine</small>100 % vegan</div></div>`],
+    [tel('melange', 128, 545), `<h1>Vide<br>ton frigo</h1>` + pastille('Tomate', PLUS, 880, 985, 'menthe') + pastille('Carotte', PLUS, 850, 1150, 'lilas')],
+    [tel('idees', 128, 545), `<h1>155 recettes<br>vegan</h1>` + pastille('35 min', HEURE, 880, 1500, 'miel') + pastille('2,30 € la part', OUI, 672, 1665, 'menthe')],
+    [tel('cuisine', 128, 545), `<h1>Cuisine<br>pas à pas</h1>` + image(`${B}chef.webp`, 880 + D * 2, 1575, 420)],
+    [tel('courses', 128, 545), `<h1>Tes courses<br>bien rangées</h1>` + pastille('Par rayon', OUI, 800, 1392, 'menthe')],
+  ];
+  for (const plan of [0, 1]) PAGES.forEach((p, i) => { document.body.insertAdjacentHTML('beforeend', `<div class="page" style="left:${i * P}px">${p[plan]}</div>`); });
+  Promise.all([document.fonts.load('900 90px Gabarito'), document.fonts.load('700 90px Gabarito'), document.fonts.load('800 60px Nunito'), ...[...document.images].map((i) => i.decode())])
+    .then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
+</script>

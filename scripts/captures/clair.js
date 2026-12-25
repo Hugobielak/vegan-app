@@ -1,0 +1,55 @@
+/**
+ * Captures des stores, version claire : clair.html, découpée en six images.
+ *
+ *   node scripts/captures/clair.js etiquette <etiquette.png>          puis produit.py, qui rend la brique
+ *   node scripts/captures/clair.js <écrans> <produit.png> <sortie> [ios|android]
+ *
+ * ios : 1320 × 2868. android : 1080 × 2160. Planche de contrôle : planche.jpg.
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
+const [ecrans, produit, out, format = 'ios'] = process.argv.slice(2);
+const etiquette = ecrans === 'etiquette';
+if (!produit || (!etiquette && !out)) throw new Error('Usage : node scripts/captures/clair.js <écrans> <produit.png> <sortie> [ios|android]');
+const NOMS = ['accueil', 'scan', 'frigo', 'recettes', 'cuisine', 'courses'];
+const android = format === 'android', L = android ? 1434 : 1320;
+const repo = path.resolve(path.dirname(process.argv[1]), '../..');
+const TYPES = { '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const server = http.createServer((req, res) => {
+  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = url === '/produit.png' ? path.resolve(produit) : url.startsWith('/ecrans/') ? path.join(path.resolve(ecrans), path.basename(url)) : path.join(repo, url);
+  if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+(async () => {
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${server.address().port}/scripts/captures`;
+  const browser = await chromium.launch();
+  try {
+    if (etiquette) {
+      const page = await browser.newPage({ viewport: { width: 1290, height: 1960 } });
+      await page.goto(`${base}/etiquette.html`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: produit });
+      return;
+    }
+    fs.mkdirSync(out, { recursive: true });
+    const page = await browser.newPage({ viewport: { width: L * 6, height: 2868 }, deviceScaleFactor: android ? 1080 / 1434 : 1 });
+    await page.goto(`${base}/clair.html?format=${format}`);
+    await page.waitForFunction(() => /^(pret|erreur)/.test(document.title));
+    if ((await page.title()) !== 'pret') throw new Error(await page.title());
+    const files = NOMS.map((n, i) => path.join(out, `${i + 1}-${n}.png`));
+    for (const [i, f] of files.entries()) await page.screenshot({ path: f, clip: { x: i * L, y: 0, width: L, height: 2868 } });
+    const planche = await browser.newPage({ viewport: { width: 1960, height: android ? 690 : 740 }, deviceScaleFactor: 2 });
+    await planche.setContent(`<body style="margin:0;padding:48px 0;background:#000;display:flex;gap:22px;justify-content:center;align-items:flex-start">${files.map((f) => `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}" style="width:294px;border-radius:30px">`).join('')}`);
+    await planche.screenshot({ path: path.join(out, 'planche.jpg'), quality: 92 });
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})();
