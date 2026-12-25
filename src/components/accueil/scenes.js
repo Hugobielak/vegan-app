@@ -34,6 +34,7 @@ import { melanges as MARIAGES } from './recettes.json';
 import joie from '@/assets/images/brocco/anim-joie.webp';
 import repos from '@/assets/images/brocco/anim-repos.webp';
 import salut from '@/assets/images/brocco/anim-salut.webp';
+import tomate from '@/assets/images/aliments/tomate.webp';
 import sac from '@/assets/images/objets/courses.webp';
 import marmite from '@/assets/images/objets/cuisine.webp';
 import assiette from '@/assets/images/objets/plat.webp';
@@ -51,7 +52,7 @@ const eur = (n) => n.toFixed(2).replace('.', ',') + NB + '€';
 const page = trouve('#page'),
   haut = trouve('#haut');
 /** Les réponses, gardées pendant le parcours : elles changent la semaine proposée et le paywall. */
-const rep = { plat: null, prix: 0, mois: false, raison: null, table: 2, minutes: 30, evite: [], menu: [] };
+const rep = { plat: null, prix: 0, mois: false, raison: null, frein: null, table: 2, minutes: 30, evite: [], menu: [] };
 const SCENES = {},
   ORDRE = [];
 const def = (id, nom, o) => {
@@ -62,18 +63,41 @@ let el = null;
 const q = (s) => el.querySelector(s);
 const P = {}; // accessoires
 
-/** Change d'écran : le texte s'efface, les légumes et la caméra voyagent vers l'œuvre suivante. */
+/** L'ordre des écrans. La démo qui répond au frein passe en premier ; un membre Premium ne revoit pas le paywall. */
+const parcours = () => {
+  let o = ORDRE;
+  if (rep.frein === 'idees') o = o.map((x) => ({ scan: 'mixer', mixer: 'scan' })[x] ?? x);
+  if (app.premium) o = o.filter((x) => !['duo', 'essai', 'prix'].includes(x));
+  return o;
+};
+const PAS = 7.5; // l'écart entre deux lieux
+
+/** Change d'écran : la caméra roule jusqu'au lieu suivant, la tomate saute devant, et le texte suit le mouvement. */
 let verrou = -1;
 function va(id) {
   if (T < verrou) return;
   verrou = T + 0.45;
   const s = SCENES[id],
     vieux = el,
-    passe = M.etat.scene;
+    passe = M.etat.scene,
+    ordre = parcours(),
+    n = ordre.indexOf(id);
+  M.sens.x = passe && n < ordre.indexOf(passe.id) ? -1 : 1;
   if (vieux) {
     vieux.style.pointerEvents = 'none';
     vieux.inert = true;
-    anime(vieux, [{ opacity: 1 }, { opacity: 0 }], 0.28, 0, 'ease-out').onfinish = () => vieux.remove();
+    // Le nouveau bouton est déjà là, au même endroit.
+    vieux.querySelectorAll('.go').forEach((b) => (b.style.visibility = 'hidden'));
+    anime(
+      vieux,
+      [
+        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: `translateX(${-90 * M.sens.x}px)` },
+      ],
+      0.34,
+      0,
+      'cubic-bezier(.5,0,.8,.4)',
+    ).onfinish = () => vieux.remove();
   }
   M.oublie();
   el = document.createElement('section');
@@ -82,13 +106,16 @@ function va(id) {
   page.append(el);
   M.etat.scene = s;
   s.t0 = T;
-  for (const k in P) if (!(s.garde || []).includes(k)) P[k].va(0);
-  const n = ORDRE.indexOf(id);
-  haut.hidden = n < 1 || n === ORDRE.length - 1;
+  // Ce qu'on garde fait le voyage avec nous ; le reste reste sur place, et s'efface une fois hors du cadre.
+  for (const k in P) {
+    if (k === 'tom') continue;
+    if (passe && (s.garde || []).includes(k)) P[k].emporte();
+    else P[k].va(0, passe ? 1 : 0);
+  }
+  M.voyage(n * PAS, passe ? 1.25 : 0.01);
+  haut.hidden = n < 1 || n === ordre.length - 1;
   haut.classList.toggle('nuit', !!s.nuit);
-  haut.querySelector('i').style.transform = `scaleX(${n / (ORDRE.length - 2)})`;
-  if (passe) P.plat0.o.children[0].rotation.z = 0;
-  if (P.plat0) P.plat0.o.children[0].rotation.z = 0;
+  haut.querySelector('i').style.transform = `scaleX(${n / (ordre.length - 2)})`;
   M.eclat.but = 0;
   M.orbite.a = 0;
   M.soleil.intensity = 2.5;
@@ -97,12 +124,126 @@ function va(id) {
   ambiance(s.ciel, passe ? 1.1 : 0.01, false);
   s.entre(passe);
 }
-const suite = (id, texte = 'Continuer') => `<div class="b"><button class="go" data-va="${id}">${texte}</button></div>`;
-const liens = (r = 1) =>
+/** Le bouton du bas ne bouge pas d'un écran à l'autre : c'est le décor qui défile. */
+const suite = (texte = 'Continuer') => `<div class="b"><button class="go" data-va>${texte}</button></div>`;
+const suivant = () => {
+  const o = parcours();
+  va(o[o.indexOf(M.etat.scene.id) + 1]);
+};
+const liens = (r = 0) =>
   el.querySelectorAll('[data-va]').forEach((b) => {
-    b.onclick = () => va(b.dataset.va);
-    monte(b, r);
+    b.onclick = suivant;
+    if (r) monte(b, r);
   });
+
+/* ===== Le fil rouge : la tomate de l'ouverture traverse tout le parcours ===== */
+const tom = {
+  x: new V3(),
+  de: new V3(),
+  vers: null,
+  lieu: 0,
+  t: 0,
+  d: 1,
+  h: 1,
+  n: 1,
+  s: 0,
+  s0: 0,
+  s1: 0,
+  bond: 0,
+  choc: -9,
+  tours: 0,
+  fin: null,
+  libre: null,
+  repos: 0,
+};
+/**
+ * Saute jusqu'à `vers` : une position du lieu actuel [x, y, z], ou une fonction qui la donne, si le support bouge.
+ * `n` rebonds, `h` hauteur, `r` attente. Elle retombe toujours sur ses pieds.
+ */
+function saute(vers, { s = 0.32, d = 0.6, h = 1.1, n = 1, r = 0, fin } = {}) {
+  Object.assign(tom, {
+    vers: typeof vers === 'function' ? vers : () => vers,
+    lieu: M.lieu.x,
+    t: T + r,
+    d: M.REDUIT ? 0.01 : d,
+    h,
+    n,
+    s0: tom.s,
+    s1: s,
+    bond: 0,
+    fin,
+    libre: null,
+    repos: T + r + d + 3.2,
+  });
+  tom.de.copy(tom.x);
+}
+/** Elle arrive avec nous sur un nouvel écran. */
+const arrive = (vers, o = {}) => saute(vers, { d: 1.2, n: 2, h: 1.25, ...o });
+const _t = new V3();
+function vitTomate() {
+  const o = P.tom.o,
+    c = o.children[0];
+  if (tom.libre) {
+    const [x, y, z, s, a, b] = tom.libre();
+    tom.x.set(x + M.lieu.x, y, z);
+    tom.s = s;
+    c.rotation.set(a, b, 0);
+    c.scale.setScalar(s);
+    c.position.y = 0;
+    o.position.copy(tom.x);
+    return;
+  }
+  if (!tom.vers) return;
+  const k = clamp((T - tom.t) / tom.d),
+    but = tom.vers();
+  _t.set(but[0] + tom.lieu, but[1], but[2]);
+  const m = k * tom.n,
+    f = k >= 1 ? 0 : m % 1,
+    e = k * k * (3 - 2 * k),
+    dx = _t.x - tom.de.x;
+  if (k > 0) {
+    tom.x.lerpVectors(tom.de, _t, k >= 1 ? 1 : e);
+    tom.x.y = lerp(tom.de.y, _t.y, k >= 1 ? 1 : clamp(e * 1.1)) + 4 * f * (1 - f) * tom.h * (1 - 0.35 * Math.floor(m));
+    tom.s = lerp(tom.s0, tom.s1, e);
+  }
+  if (Math.floor(m) > tom.bond) {
+    tom.bond = Math.floor(m);
+    tom.choc = T;
+    if (k >= 1) {
+      const fin = tom.fin;
+      tom.fin = null;
+      fin?.();
+    }
+  }
+  // Tant qu'on ne touche à rien, un petit saut de temps en temps : elle attend.
+  let saut = 0;
+  if (k >= 1 && !M.REDUIT) {
+    if (T > tom.repos + 0.45) {
+      tom.repos = T + 3.4;
+      tom.choc = T;
+    } else if (T > tom.repos) {
+      const g = (T - tom.repos) / 0.45;
+      saut = 4 * g * (1 - g) * 0.45;
+    }
+  }
+  const u = T - tom.choc,
+    y = 1 - 0.3 * Math.exp(-u * 8) * Math.cos(u * 20) + (k < 1 && k > 0 ? 0.1 * Math.abs(1 - 2 * f) : 0),
+    s = Math.max(0.0001, tom.s * (but[3] ?? 1));
+  c.scale.set(s / Math.sqrt(y), s * y, s / Math.sqrt(y));
+  c.position.y = s * 0.8 * y;
+  c.rotation.set(
+    0.12 * Math.sin(T * 1.3),
+    0.5 * Math.sin(T * 0.6),
+    k < 1 ? -Math.sign(dx || 1) * TAU * Math.max(1, Math.round(Math.abs(dx) / 3)) * e : (but[4] ?? 0.08 * Math.sin(T * 1.7)),
+  );
+  o.position.copy(tom.x);
+  o.position.y += saut;
+}
+/** Un petit bond sur place, pour répondre à un geste. */
+const bondit = () => {
+  if (T > tom.t + tom.d) tom.repos = T;
+};
+
 const ecrit = (r = 0.45) => {
   titre(q('h1'), r);
   el.querySelectorAll('.t p').forEach((p, i) => monte(p, r + 0.4 + i * 0.12));
@@ -124,7 +265,7 @@ const cadre = (p, c, ratio, { min = 1, temps } = {}) => {
   );
 };
 /** Aucun aliment en scène : l'objet principal est seul. */
-const seul = () => assemble((i, t, b) => ((b.s = 0), b.p.set(0, 1, -1)), { retard: () => 0, temps: 0.5, courbe: 0.2 });
+const seul = () => M.efface();
 /** Un studio clair, à peine teinté : c'est l'objet qui porte la couleur. */
 const studio = (haut_, bas, ombre = '#7d5a34') => ({ haut: haut_, bas, halo: '#FFFEFB', x: 0.5, y: 0.46, r: 0.42, op: 0.17, ombre });
 const v = new V3(),
@@ -138,22 +279,13 @@ const ENVOL = new Map(
   [
     ['avocat', 'citron', 'brocoli', 'poivron'].map((f, i) => [f, 1.9, 3.3, i / 4 - 0.02, 0.58]),
     ['orange', 'epinards', 'aubergine'].map((f, i) => [f, 1.35, 4.6, (i + 0.1) / 3, 0.58]),
-    ['tomate'].map((f) => [f, 0.1, 5.75, 0, 0.62]),
   ]
     .flat()
     .map((x) => [SORTES.indexOf(x[0]) * 7, x]),
 );
-const TOMATE = SORTES.indexOf('tomate') * 7;
 const envol = (film) => (i, t, b) => {
   const x = ENVOL.get(i),
     u = film ? t - T1 : 9;
-  if (film && u < 0 && i === TOMATE) {
-    const k = clamp(t / T1);
-    b.p.set(0, lerp(5.2, 0.9, k ** 1.7), 0);
-    b.tourne(t * 2.2, t * 1.4, 0.4);
-    b.s = 0.44;
-    return;
-  }
   if (!x || u < 0) {
     b.p.set(0, 0.9, 0);
     b.s = 0;
@@ -172,7 +304,7 @@ const envol = (film) => (i, t, b) => {
 def('ouverture', 'L’éclat', {
   ciel: { haut: '#FFDDB8', bas: '#FFF3E2', halo: '#FFFDF6', x: 0.5, y: 0.36, r: 0.42, op: 0.18, ombre: '#a8541c' },
   html: () =>
-    `<div class="t"><h1>Mange vegan, sans te prendre la tête.</h1><p>Tes courses vérifiées, tes dîners trouvés.</p></div>${suite('but', 'Commencer')}`,
+    `<div class="t"><h1>Mange vegan, sans te prendre la tête.</h1><p>Tes courses vérifiées, tes dîners trouvés.</p></div>${suite('Commencer')}`,
   entre(passe) {
     const film = !passe && !M.REDUIT,
       d = film ? T1 : 0,
@@ -180,6 +312,15 @@ def('ouverture', 'L’éclat', {
     const large = (temps) => cadre([0, 5.4, 13.2], [0, 2.75, 0], 1.2, { min: 0.84, temps });
     P.sauce.k = 1;
     P.sauce.va(1);
+    // La tomate tombe, fait jaillir la sauce, puis flotte tout en haut. Elle nous accompagnera jusqu'à la fin.
+    const vole = () => {
+      const u = T - t0 - d;
+      if (u < 0) return [0, lerp(5.2, 0.9, clamp(1 + u / T1) ** 1.7), 0, 0.44, (T - t0) * 2.2, (T - t0) * 1.4];
+      const e = film ? 0.86 * (1 - Math.exp(-u * 5.5)) + 0.14 * doux(u / 3.2) : 1;
+      return [0.1 * e, lerp(0.9, 5.75, e) + Math.sin(T * 0.9) * 0.05, 0, lerp(0.44, 0.62, clamp(u * 3)), 0.25 + Math.sin(T * 0.5) * 0.14, T * 0.3];
+    };
+    if (passe) arrive([0.1, 5.3, 0], { s: 0.62, h: 0.6, n: 1, fin: () => (tom.libre = vole) });
+    else tom.libre = vole;
     if (film) {
       ambiance({ haut: '#170812', bas: '#3A0F1E', halo: '#8A2B1C', x: 0.5, y: 0.42, r: 0.3, op: 0.5, ombre: '#0a0207' }, 0.01);
       regarde([0, 3.4, 6.4], [0, 1.5, 0], 0.06, 0.01);
@@ -207,7 +348,7 @@ def('ouverture', 'L’éclat', {
     const texte = () => {
       el.classList.remove('attend');
       ecrit(film ? 0.75 : 0.45);
-      liens(film ? 1.35 : 1);
+      liens(film ? 1.35 : 0);
     };
     if (film) {
       el.classList.add('attend');
@@ -227,13 +368,13 @@ const CLAIR = new THREE.Color('#FFF9F0');
  * `choix` : [accessoire, taille, hauteur, couleur du socle choisi]. `etat(i)` : 1 choisi, 0 neutre, -1 écarté.
  * Tout passe par des ressorts : on peut toucher vite, rien ne saute.
  */
-function estrades(choix, places, rayon, etat, boutons) {
+function estrades(choix, places, rayon, etat, boutons, base = 0) {
   const vit = choix.map(() => ({ h: 0, v: 0, k: 1, c: 0, tour: 0 }));
   choix.forEach(([nom], i) => {
     P[nom].k = 0;
     P[nom].va(1, 0.35 + i * 0.07);
-    P['e' + i].k = 0;
-    P['e' + i].va(1, 0.2 + i * 0.07);
+    P['e' + (base + i)].k = 0;
+    P['e' + (base + i)].va(1, 0.2 + i * 0.07);
     monte(boutons[i].firstElementChild, 0.6 + i * 0.07);
   });
   return (dt) => {
@@ -242,7 +383,7 @@ function estrades(choix, places, rayon, etat, boutons) {
         s = vit[i],
         e = etat(i),
         o = P[nom].o,
-        d = P['e' + i].o,
+        d = P['e' + (base + i)].o,
         vise_ = e > 0 ? 0.62 : e < 0 ? 0.06 : 0.3,
         pas = Math.min(dt, 0.033);
       s.v += ((vise_ - s.h) * 150 - s.v * 15) * pas;
@@ -260,7 +401,7 @@ function estrades(choix, places, rayon, etat, boutons) {
       o.children[0].rotation.x = PENCHE[nom] ?? -0.6;
       // Le nom reste collé au pied du socle.
       const bord = (dx, dy, dz) => {
-          v.set(x + dx, dy, z + dz).project(M.cam);
+          v.set(x + dx + M.lieu.x, dy, z + dz).project(M.cam);
           return [((v.x + 1) / 2) * taille.W, ((1 - v.y) / 2) * taille.H];
         },
         bas = bord(0, 0, rayon),
@@ -277,7 +418,7 @@ function estrades(choix, places, rayon, etat, boutons) {
   };
 }
 const w3 = new THREE.Color(),
-  PENCHE = { 'r-planete': 0, 'r-budget': 0, 'r-animaux': -0.72 };
+  PENCHE = { 'f-etiquettes': -0.25, 'f-idees': 0, 'f-temps': -0.7, 'r-planete': 0, 'r-budget': 0, 'r-animaux': -0.72 };
 
 /* ===== 2. Ce qui compte : quatre objets, un seul choix ===== */
 const RAISONS = [
@@ -286,59 +427,95 @@ const RAISONS = [
   ['animaux', 'Les animaux', 'r-animaux', 0.64, 0.62, '#FFD66B', 'Aucun animal dans tes assiettes, et des courses vérifiées.'],
   ['budget', 'Mon budget', 'r-budget', 0.8, 0.4, '#F6BE6A', 'On te montre d’abord les plats les moins chers.'],
 ];
+/** Une question à choix unique : la tomate rejoint l'objet touché, et le bouton s'allume. */
+function question(cle, liste, places, base, vue) {
+  seul();
+  cadre(...vue);
+  arrive(places.length > 3 ? [0, 0, -0.05] : [-1.45, 0, 1.7], { s: 0.3 });
+  const bs = [...el.querySelectorAll('.pose')],
+    ok = q('.go'),
+    dessus = (i) => () => [places[i][0] * 0.55, P['e' + (base + i)].o.position.y, places[i][1] + 0.62];
+  chaque(
+    estrades(
+      liste.map((x) => x.slice(2, 6)),
+      places,
+      1.14,
+      (i) => (rep[cle] === liste[i][0] ? 1 : 0),
+      bs,
+      base,
+    ),
+  );
+  ecrit(0.2);
+  liens();
+  ok.disabled = !rep[cle];
+  const pose = (i, d) => {
+    bs.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    q('#aide').textContent = liste[i][6];
+    saute(dessus(i), { s: 0.3, d: d ? 1.2 : 0.5, n: d ? 2 : 1, h: d ? 1.25 : 1.5, fin: () => app.vibre('fort') });
+    if (d) return;
+    monte(q('#aide'), 0, 0.4);
+    app.vibre('doux');
+    ok.disabled = false;
+    gouttes(places[i][0], 1.3, places[i][1], [liste[i][5], '#fff'], 16, 0.8);
+  };
+  bs.forEach((b, i) => {
+    b.onclick = () => {
+      if (rep[cle] === liste[i][0]) return;
+      rep[cle] = liste[i][0];
+      pose(i);
+    };
+  });
+  const deja = liste.findIndex((x) => x[0] === rep[cle]);
+  if (deja >= 0) pose(deja, true);
+}
+const poses = (liste) => liste.map(([id, nom]) => `<button class="pose" data-r="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('');
 def('but', 'Ta raison', {
   ciel: studio('#FFD9C6', '#FFF3EA', '#9a5a3a'),
   html: () =>
-    `<div class="t tete"><h1>Qu’est-ce qui compte pour toi${NB}?</h1><p id="aide">Touche ta première raison.</p></div>${RAISONS.map(([id, nom]) => `<button class="pose" data-r="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('')}${suite('scan')}`,
+    `<div class="t tete"><h1>Qu’est-ce qui compte pour toi${NB}?</h1><p id="aide">Touche ta première raison.</p></div>${poses(RAISONS)}${suite()}`,
   entre() {
-    seul();
-    cadre([0, 11.4, 7.6], [0, 0.35, 0.1], 1.42, { min: 0.86 });
-    const bs = [...el.querySelectorAll('.pose')],
-      ok = q('.go');
-    chaque(
-      estrades(
-        RAISONS.map((r) => r.slice(2, 6)),
-        [
-          [-1.3, -1.95],
-          [1.3, -1.95],
-          [-1.3, 1.85],
-          [1.3, 1.85],
-        ],
-        1.14,
-        (i) => (rep.raison === RAISONS[i][0] ? 1 : 0),
-        bs,
-      ),
+    question(
+      'raison',
+      RAISONS,
+      [
+        [-1.3, -1.95],
+        [1.3, -1.95],
+        [-1.3, 1.85],
+        [1.3, 1.85],
+      ],
+      0,
+      [[0, 11.4, 7.6], [0, 0.35, 0.1], 1.42, { min: 0.86 }],
     );
-    ecrit(0.2);
-    liens(0.8);
-    ok.disabled = !rep.raison;
-    const pose = (i, d) => {
-      bs.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
-      q('#aide').textContent = RAISONS[i][6];
-      if (d) return;
-      monte(q('#aide'), 0, 0.4);
-      app.vibre('doux');
-      ok.disabled = false;
-      const p = P[RAISONS[i][2]].o.position;
-      gouttes(p.x, 1.3, p.z, [RAISONS[i][5], '#fff'], 16, 0.8);
-    };
-    bs.forEach((b, i) => {
-      b.onclick = () => {
-        if (rep.raison === RAISONS[i][0]) return;
-        rep.raison = RAISONS[i][0];
-        pose(i);
-      };
-    });
-    if (rep.raison)
-      pose(
-        RAISONS.findIndex((r) => r[0] === rep.raison),
-        true,
-      );
+  },
+});
+
+/* ===== 3. Ce qui bloque : la suite y répond tout de suite ===== */
+const FREINS = [
+  ['etiquettes', 'Les étiquettes', 'f-etiquettes', 0.7, 0.06, '#C9BCF3', 'Tu scannes, on lit l’étiquette pour toi. Regarde.'],
+  ['idees', 'Quoi cuisiner', 'f-idees', 0.74, 0.04, '#FFCF7A', 'Dis ce que tu as, on trouve le dîner. Regarde.'],
+  ['temps', 'Le manque de temps', 'f-temps', 0.8, 0.86, '#A9D3F1', 'On choisit des dîners qui tiennent dans ta soirée.'],
+];
+def('frein', 'Ton frein', {
+  ciel: studio('#D9E4F5', '#F4F8FE', '#4a5a86'),
+  html: () => `<div class="t tete"><h1>Et qu’est-ce qui te freine${NB}?</h1><p id="aide">On s’en occupe.</p></div>${poses(FREINS)}${suite()}`,
+  entre() {
+    question(
+      'frein',
+      FREINS,
+      [
+        [-1.3, -1.8],
+        [1.3, -1.8],
+        [0, 1.9],
+      ],
+      6,
+      [[0, 11.4, 7.6], [0, 0.35, 0.1], 1.42, { min: 0.86 }],
+    );
   },
 });
 
 /* ===== 3. Scanner : un produit, un socle, une réponse ===== */
 const PRODUITS = [
+  [null, 'Tomate', 1],
   ['carton', 'Boisson à l’avoine', 1],
   ['boite', 'Biscuits', 0, 'contient du lait'],
   ['conserve', 'Pois chiches', 1],
@@ -358,40 +535,51 @@ const socle = (h, rayon, couleur) => {
 def('scan', 'Le scan', {
   ciel: studio('#DCD3F6', '#F4F0FE', '#4a3a86'),
   html: () =>
-    `<div class="t tete"><h1>Vegan ou pas${NB}? Scanne.</h1><p>La réponse tout de suite. Gratuit, sans limite.</p></div><div class="t pied"><p class="verdict" id="mot"></p></div>${suite('mixer')}`,
+    `<div class="t tete"><h1>Vegan ou pas${NB}? Scanne.</h1><p>La réponse tout de suite. Gratuit, sans limite.</p></div><div class="t pied"><p class="verdict" id="mot"></p></div>${suite()}`,
   entre() {
     cadre([0, 4.0, 11.6], [0, 1.95, 0], 0.95, { min: 0.84 });
     seul();
     socle(0.5, 1.5, '#CFC3F2');
-    ecrit();
+    ecrit(0.2);
     liens();
+    // La première à passer au scan, c'est elle.
+    arrive([0, 0.5, 0.1], { s: 0.78 });
     const mot = q('#mot');
     let n = -1,
       vu = 0;
     const cycle = 3.3,
-      d0 = 1.1;
+      d0 = 0.75;
     chaque(() => {
       const t = T - SCENES.scan.t0 - d0;
       if (t < 0) return;
       const i = Math.floor(t / cycle),
         s = t % cycle,
         [nom, dit, oui, pourquoi] = PRODUITS[i % PRODUITS.length],
-        o = P[nom].o;
+        o = nom && P[nom].o;
       if (i !== n) {
-        if (n >= 0) P[PRODUITS[n % PRODUITS.length][0]].va(0);
+        const avant = n >= 0 && PRODUITS[n % PRODUITS.length][0];
+        if (avant) P[avant].va(0);
         n = i;
         vu = 0;
+        anime(mot, [{ opacity: getComputedStyle(mot).opacity }, { opacity: 0 }], 0.25);
+        if (!nom) {
+          if (i) saute([0, 0.5, 0.1], { s: 0.78, h: 1.6 });
+        } else if (i % PRODUITS.length === 1) saute([-1.36, 0, 1.45], { s: 0.4, h: 1.5 });
+      }
+      if (nom && o.userData.n !== i) {
+        o.userData.n = i;
         o.position.set(0, 2.2, 0.1);
         o.userData.k ??= o.children[0].scale.x * 1.16;
         P[nom].k = 0;
         P[nom].va(1);
-        anime(mot, [{ opacity: getComputedStyle(mot).opacity }, { opacity: 0 }], 0.25);
       }
       // Il se pose en tournant sur le socle, puis s'efface en remontant.
       const part = ramp(s, 2.75, 3.25);
-      o.position.set(0, 0.56 + (1 - elan(clamp(s / 0.8))) * 1.6 + part * 1.2, 0.1);
-      o.children[0].scale.setScalar(o.userData.k * (1 - part));
-      o.rotation.y = lerp(-4.6, -0.3, 1 - (1 - clamp(s / 1.3)) ** 3) + Math.sin(s * 1.6) * 0.07 + part * 1.4;
+      if (nom) {
+        o.position.set(0, 0.56 + (1 - elan(clamp(s / 0.8))) * 1.6 + part * 1.2, 0.1);
+        o.children[0].scale.setScalar(o.userData.k * (1 - part));
+        o.rotation.y = lerp(-4.6, -0.3, 1 - (1 - clamp(s / 1.3)) ** 3) + Math.sin(s * 1.6) * 0.07 + part * 1.4;
+      }
       const l = P.laser.o;
       P.laser.but = s > 0.75 && s < 1.5 ? 1 : 0;
       l.position.y = 0.7 + 2.4 * (0.5 - 0.5 * Math.cos((s - 0.75) * 8.4));
@@ -400,8 +588,10 @@ def('scan', 'Le scan', {
         const c = P[oui ? 'oui' : 'non'];
         c.va(1);
         c.v = 6;
-        c.o.position.set(0.86, 3.05, 0.95);
-        gouttes(0.86, 3, 1, oui ? ['#8FE08F', '#fff', '#F6BE3E'] : ['#FF8A7A', '#fff'], oui ? 26 : 10, 0.9);
+        c.o.position.set(nom ? 0.86 : 0.8, nom ? 3.05 : 1.95, 0.95);
+        if (nom && oui) bondit();
+        app.vibre('doux');
+        gouttes(0.86, nom ? 3 : 2, 1, oui ? ['#8FE08F', '#fff', '#F6BE3E'] : ['#FF8A7A', '#fff'], oui ? 26 : 10, 0.9);
         mot.className = oui ? 'verdict bon' : 'verdict';
         mot.textContent = oui ? `${dit}${NB}: vegan` : `${dit}${NB}: ${pourquoi}`;
         anime(
@@ -424,7 +614,6 @@ def('scan', 'Le scan', {
 
 /* ===== 4. Mélanger : trois aliments, un dîner ===== */
 const CHOIX = [
-  ['tomate', 'Tomate', '#E8503C'],
   ['pois-chiches', 'Pois chiches', '#EBC57E'],
   ['coco', 'Lait de coco', '#FFFDF6'],
   ['epinards', 'Épinards', '#5FA651'],
@@ -433,9 +622,8 @@ const CHOIX = [
 ];
 def('mixer', 'La marmite', {
   ciel: studio('#FFE3A8', '#FFF7E4', '#8a5a14'),
-  garde: ['marmite', 'bouillon'],
   html: () =>
-    `<div class="t tete"><h1>Qu’as-tu dans ton frigo${NB}?</h1><p id="aide">Touche trois aliments.</p></div><div id="frigo">${CHOIX.map(([f, n]) => `<button data-f="${f}"><span>${n}</span></button>`).join('')}</div>`,
+    `<div class="t tete"><h1>Qu’as-tu dans ton frigo${NB}?</h1><p id="aide">La tomate est déjà dedans. Ajoute deux aliments.</p></div><div id="frigo">${CHOIX.map(([f, n]) => `<button data-f="${f}"><span>${n}</span></button>`).join('')}</div>`,
   entre() {
     vise([0, 10.4, 7.4], [0, 0.5, 0.1], (q('.tete').offsetTop + q('.tete').offsetHeight + q('#frigo').offsetTop) / 2 + 4);
     P.marmite.o.position.set(0, 0, 0);
@@ -445,15 +633,39 @@ def('mixer', 'La marmite', {
     uB.w.value = 0;
     uB.m.value = 0;
     for (const c of ['c0', 'c1', 'c2']) uB[c].value.set('#FFEBC1');
-    ecrit(0.35);
+    ecrit(0.2);
     const bs = [...el.querySelectorAll('#frigo button')],
-      pris = [];
+      ROUGE = '#E8503C',
+      pris = [{ f: 'tomate', c: ROUGE, rang: 0 }];
     let mel = 0;
+    // Où flotte l'aliment de ce rang : il tourne avec le bouillon, puis fond dedans.
+    const flotte = (rang) => {
+      const an = (rang * TAU) / 3 + 0.6 - uB.ph.value * 0.9,
+        av = mel ? ramp(T - mel, 0.35 + rang * 0.22, 1 + rang * 0.22) : 0,
+        r_ = 0.62 * (1 - av);
+      return [Math.cos(an) * r_, 0.98 - av * 0.55 + Math.sin(T * 2 + rang) * 0.025, Math.sin(an) * r_, 1 - av];
+    };
+    arrive(
+      () => {
+        const p = flotte(0);
+        p[1] -= 0.3;
+        return p;
+      },
+      {
+        s: 0.42,
+        h: 1.7,
+        fin: () => {
+          app.vibre('fort');
+          uB.c0.value.set(ROUGE);
+          gouttes(tom.x.x - M.lieu.x, 1, tom.x.z, [ROUGE, '#fff'], 18, 1);
+        },
+      },
+    );
     const objs = CHOIX.map(([f, , c], i) => {
       const a = P['c-' + f];
       a.k = 0;
-      a.va(1, 0.55 + i * 0.07);
-      monte(bs[i], 0.7 + i * 0.07);
+      a.va(1, 0.35 + i * 0.06);
+      monte(bs[i], 0.4 + i * 0.06);
       return { a, f, c, b: bs[i], t: 0, i };
     });
     objs.forEach((o) => {
@@ -466,7 +678,7 @@ def('mixer', 'La marmite', {
         o.e0 = o.a.o.children[0].scale.x;
         pris.push(o);
         o.rang = pris.length - 1;
-        dit(['Encore deux.', 'Un dernier.', 'Et on mélange.'][o.rang]);
+        dit(['', 'Encore un.', 'Et on mélange.'][o.rang]);
         apres(0.8, () => {
           uB['c' + o.rang].value.set(o.c);
           gouttes(o.a.o.position.x, 1, o.a.o.position.z, [o.c, '#fff'], 12, 0.8);
@@ -481,11 +693,16 @@ def('mixer', 'La marmite', {
     let grille = null;
     const cible = new V3();
     chaque((dt) => {
-      const b0 = tel.getBoundingClientRect();
       if (!grille)
         grille = objs.map((o) => {
-          const r = o.b.getBoundingClientRect();
-          return [(r.left + r.width / 2 - b0.left) / taille.W, (r.top + r.height * 0.3 - b0.top) / taille.H, r.height];
+          // La place finale du bouton, sans son animation d'entrée.
+          let x = o.b.offsetWidth / 2,
+            y = o.b.offsetHeight * 0.3;
+          for (let p = o.b; p && p !== tel; p = p.offsetParent) {
+            x += p.offsetLeft;
+            y += p.offsetTop;
+          }
+          return [x / taille.W, y / taille.H, o.b.offsetHeight];
         });
       objs.forEach((o) => {
         const m = o.a.o.children[0],
@@ -498,6 +715,7 @@ def('mixer', 'La marmite', {
           .normalize()
           .multiplyScalar(9)
           .add(M.cam.position);
+        cible.x -= M.lieu.x;
         const e = (h * 0.265 * 2 * 9 * Math.tan((M.cam.fov * Math.PI) / 360)) / taille.H;
         if (!o.t) {
           o.a.o.position.copy(cible);
@@ -514,10 +732,9 @@ def('mixer', 'La marmite', {
         }
         m.castShadow = true;
         const k = clamp((T - o.t) / 0.85),
-          an = (o.rang * TAU) / 3 + 0.6 - uB.ph.value * 0.9,
-          av = mel ? ramp(T - mel, 0.35 + o.rang * 0.22, 1 + o.rang * 0.22) : 0,
-          r = 0.62 * (1 - av);
-        v.set(Math.cos(an) * r, 0.98 - av * 0.55 + Math.sin(T * 2 + o.i) * 0.025, Math.sin(an) * r);
+          [fx, fy, fz, reste] = flotte(o.rang),
+          av = 1 - reste;
+        v.set(fx, fy, fz);
         const kk = doux(k);
         o.a.o.position.lerpVectors(o.de, v, kk);
         o.a.o.position.y += Math.sin(Math.PI * kk) * 1.5;
@@ -543,7 +760,7 @@ def('mixer', 'La marmite', {
       uB.fin.value.setRGB(0, 0, 0);
       l.forEach((c) => uB.fin.value.add(c));
       uB.fin.value.multiplyScalar(1 / l.length);
-      const base = CHOIX.map((c) => c[0]),
+      const base = ['tomate', ...CHOIX.map((c) => c[0])],
         [id, manque] =
           MARIAGES[
             pris
@@ -571,7 +788,10 @@ def('mixer', 'La marmite', {
         a.v = 3;
         app.vibre('succes');
         gouttes(0, 1.1, 0, pris.map((o) => o.c).concat('#fff'), 40, 1.25);
-        pris.forEach((o) => o.a.va(0));
+        pris.forEach((o) => o.a?.va(0));
+        // Elle ressort de la marmite, fière d'elle.
+        tom.s = 0.05;
+        saute([-1.22, 0, 1.75], { s: 0.38, h: 2.2, d: 0.85, r: 0.1 });
         chaque(() => {
           const t = T - t0;
           a.o.position.set(0, lerp(0.8, 2.15, rebond(t, 5, 3.4)) + Math.sin(t * 1.5) * 0.05, 0.1);
@@ -592,12 +812,12 @@ def('mixer', 'La marmite', {
         q('#frigo').remove();
         el.insertAdjacentHTML(
           'beforeend',
-          `<div class="t" id="res"><h2>${entier(p.t)}</h2><p>${p.m} min, environ ${eur(p.p)} par personne.${manque.length ? ` Tu peux y ajouter ${nom[manque[0]]}.` : ''}</p></div>${suite('table')}`,
+          `<div class="t" id="res"><h2>${entier(p.t)}</h2><p>${p.m} min, environ ${eur(p.p)} par personne.${manque.length ? ` Tu peux y ajouter ${nom[manque[0]]}.` : ''}</p></div>${suite()}`,
         );
-        cadre([0, 7.8, 10.6], [0, 1.45, 0], 0.86, { min: 0.8, temps: 1.5 });
+        cadre([0, 7.8, 10.6], [0, 1.45, 0], 0.86, { min: 0.8, temps: 1.3 });
         monte(q('#res h2'), 0.35);
         monte(q('#res p'), 0.7);
-        liens(0.9);
+        liens(0.6);
       });
     };
   },
@@ -640,10 +860,11 @@ def('table', 'La table', {
   ciel: studio('#CFE6C9', '#F3FAEE', '#3f6a3a'),
   garde: ['plat0'],
   html: () =>
-    `<div class="t tete"><h1>Vous êtes combien à table${NB}?</h1><p>Les quantités et les courses s’adaptent.</p></div><div class="t pied compteur"><button id="moins" aria-label="Une personne de moins">−</button><strong id="n" aria-live="polite"></strong><button id="plus" aria-label="Une personne de plus">+</button></div>${suite('temps')}`,
+    `<div class="t tete"><h1>Vous êtes combien à table${NB}?</h1><p>Les quantités et les courses s’adaptent.</p></div><div class="t pied compteur"><button id="moins" aria-label="Une personne de moins">−</button><strong id="n" aria-live="polite"></strong><button id="plus" aria-label="Une personne de plus">+</button></div>${suite()}`,
   entre() {
     seul();
     cadre([0, 9.4, 9.2], [0, 0.55, 0], 1.02);
+    arrive(() => [0, 0.5, rep.table > 1 ? 0 : -1.4], { s: 0.4 });
     const RONDE = ['curry-pois-chiches', 'veloute-courge', 'nouilles-tofu', 'penne-lentilles', 'riz-saute', 'chili-patate-douce'],
       tab = P.table;
     tab.k = 0;
@@ -662,29 +883,30 @@ def('table', 'La table', {
       q('#moins').disabled = n < 2;
       q('#plus').disabled = n > 5;
       RONDE.forEach((_, i) => {
-        P['plat' + i].va(i < n ? 1 : 0, d ? 0.35 + i * 0.1 : 0);
+        P['plat' + i].va(i < n ? 1 : 0, d && i ? 0.35 + i * 0.1 : 0);
         // Un nouveau bol naît à sa place, il ne traverse pas la table.
-        if (i === n - 1 && plus) Object.assign(place[i], { a: (i / n) * TAU, r: n > 1 ? 1.5 : 0 });
+        if (i === n - 1 && plus) Object.assign(place[i], { a: (i / n) * TAU, r: n > 1 ? 1.5 : 0.35 });
       });
       if (d) return;
       but += 0.5;
+      saute(() => [0, 0.5, rep.table > 1 ? 0 : -1.4], { s: 0.4, d: 0.45, h: 0.9 });
       app.vibre('doux');
       anime(q('#n'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], 0.45);
     };
-    RONDE.forEach((_, i) => Object.assign(place[i], { a: (i / rep.table) * TAU, r: rep.table > 1 ? 1.5 : 0 }));
+    RONDE.forEach((_, i) => Object.assign(place[i], { a: (i / rep.table) * TAU, r: rep.table > 1 ? 1.5 : 0.35 }));
     met(rep.table, true);
     q('#moins').onclick = () => met(Math.max(1, rep.table - 1));
     q('#plus').onclick = () => met(Math.min(6, rep.table + 1));
     chaque((dt) => {
       const e = 1 - Math.exp(-dt * 7),
         n = rep.table,
-        t = [1.9, 1.22, 1.12, 1.02, 0.9, 0.8][n - 1];
+        t = [1.6, 1.12, 1.12, 1.02, 0.9, 0.8][n - 1];
       tour = lerp(tour, but, 1 - Math.exp(-dt * 4));
       tab.o.rotation.y = tour + T * 0.05;
       place.forEach((p, i) => {
         if (i < n) {
           p.a = lerp(p.a, (i / n) * TAU, e);
-          p.r = lerp(p.r, n > 1 ? (n > 4 ? 1.62 : n > 2 ? 1.4 : 1.2) : 0, e);
+          p.r = lerp(p.r, n > 1 ? (n > 4 ? 1.62 : n > 2 ? 1.45 : 1.42) : 0.35, e);
           p.t = lerp(p.t ?? t, t, e);
         }
         const a = p.a + tab.o.rotation.y + Math.PI / 2,
@@ -708,7 +930,7 @@ def('temps', 'Le cadran', {
   ciel: studio('#C9DFF4', '#F1F8FE', '#33567c'),
   garde: ['plat0'],
   html: () =>
-    `<div class="t tete"><h1>Combien de temps pour cuisiner${NB}?</h1></div><div class="t pied"><div class="gros"><b id="min"></b><small>${NB}min</small></div><p id="dispo" aria-live="polite"></p><div class="regle"><input id="duree" type="range" min="${T0}" max="${T9}" step="1" aria-label="Minutes pour cuisiner"><div class="rail"><b></b></div><div class="bille"></div></div></div>${suite('gouts')}`,
+    `<div class="t tete"><h1>Combien de temps pour cuisiner${NB}?</h1></div><div class="t pied"><div class="gros"><b id="min"></b><small>${NB}min</small></div><p id="dispo" aria-live="polite"></p><div class="regle"><input id="duree" type="range" min="${T0}" max="${T9}" step="1" aria-label="Minutes pour cuisiner"><div class="rail"><b></b></div><div class="bille"></div></div></div>${suite()}`,
   entre() {
     seul();
     cadre([0, 9.6, 8.2], [0, 0.5, 0], 1.0, { min: 1.02 });
@@ -746,12 +968,19 @@ def('temps', 'Le cadran', {
     };
     const [arc, perle] = P.cadran.o.children;
     let k = 0;
+    perle.visible = false;
+    // C'est elle qui roule sur le cadran.
+    arrive(
+      () => {
+        const a = -Math.PI / 2 + k * TAU;
+        return [Math.cos(a) * 2.15, 0.12, Math.sin(a) * 2.15, 1, -k * TAU * 2];
+      },
+      { s: 0.36 },
+    );
     chaque((dt) => {
       u = lerp(u, +c.value, 1 - Math.exp(-dt * 16));
       k = lerp(k, u / 60, 1 - Math.exp(-dt * 9));
       arc.geometry.setDrawRange(0, Math.round(k * ARC) * 6 * 14);
-      const a = -Math.PI / 2 + k * TAU;
-      perle.position.set(Math.cos(a) * 2.15, 0.16, Math.sin(a) * 2.15);
       const x = (u - T0) / (T9 - T0),
         l = rail.offsetWidth - 52;
       q('.bille').style.transform = `translateX(${x * l}px)`;
@@ -781,17 +1010,20 @@ const GOUTS = [
 def('gouts', 'Tes goûts', {
   ciel: studio('#F7D3DC', '#FFF3F5', '#8a3f55'),
   html: () =>
-    `<div class="t tete"><h1>Un truc que tu n’aimes pas${NB}?</h1><p id="aide" aria-live="polite">Touche-le, il disparaît de tes idées.</p></div>${GOUTS.map(([id, nom]) => `<button class="pose" data-g="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('')}${suite('menu', 'J’aime tout')}`,
+    `<div class="t tete"><h1>Un truc que tu n’aimes pas${NB}?</h1><p id="aide" aria-live="polite">Touche-le, il disparaît de tes idées.</p></div>${GOUTS.map(([id, nom]) => `<button class="pose" data-g="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('')}${suite('J’aime tout')}`,
   entre() {
     seul();
     cadre([0, 12.2, 6], [0, 0.3, 0.1], 1.6, { min: 0.8 });
-    const bs = [...el.querySelectorAll('.pose')];
+    arrive([0, 0, 0], { s: 0.3 });
+    const bs = [...el.querySelectorAll('.pose')],
+      chasse = new Set(rep.evite),
+      ou = (i) => [(i % 2 ? 1 : -1) * 1.24, (((i / 2) | 0) - 1) * 2.72];
     chaque(
       estrades(
         GOUTS.map(([id]) => ['g-' + id, 0.62, 0.58, '#FFF9F0']),
-        GOUTS.map((_, i) => [(i % 2 ? 1 : -1) * 1.24, (((i / 2) | 0) - 1) * 2.72]),
+        GOUTS.map((_, i) => ou(i)),
         0.86,
-        (i) => (rep.evite.includes(GOUTS[i][0]) ? -1 : 0),
+        (i) => (chasse.has(GOUTS[i][0]) ? -1 : 0),
         bs,
       ),
     );
@@ -804,11 +1036,26 @@ def('gouts', 'Tes goûts', {
     bs.forEach((b, i) => {
       b.onclick = () => {
         const id = GOUTS[i][0],
-          p = P['g-' + id].o.position;
-        if (rep.evite.includes(id)) rep.evite = rep.evite.filter((x) => x !== id);
-        else {
+          [x, z] = ou(i);
+        if (rep.evite.includes(id)) {
+          rep.evite = rep.evite.filter((y) => y !== id);
+          chasse.delete(id);
+          saute([0, 0, z], { s: 0.3, d: 0.45 });
+        } else {
+          // La tomate prend sa place.
           rep.evite = [...rep.evite, id];
-          gouttes(p.x, 1.1, p.z, ['#fff', '#F2A9B8'], 18, 0.8);
+          rep.evite.slice(0, -1).forEach((y) => chasse.add(y));
+          saute(() => [x, P['e' + i].o.position.y, z], {
+            s: 0.4,
+            d: 0.42,
+            h: 1.7,
+            fin: () => {
+              if (!rep.evite.includes(id)) return;
+              chasse.add(id);
+              app.vibre('fort');
+              gouttes(x, 0.9, z, ['#fff', '#F2A9B8'], 18, 0.9);
+            },
+          });
         }
         app.vibre('doux');
         dit();
@@ -826,7 +1073,7 @@ const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'],
 def('menu', 'Ta semaine', {
   ciel: studio('#FFDFA9', '#FFF7E8', '#8a5a1e'),
   html: () =>
-    `<div class="t tete"><h1></h1><p id="regle"></p></div><div class="t pied"><h2 id="plat"></h2><p id="detail"></p><div class="jours">${JOURS.map((j, i) => `<button data-j="${i}" aria-label="${LONGS[i]}">${j}</button>`).join('')}</div></div>${suite(app.premium ? 'fin' : 'duo', 'Je veux cette semaine')}`,
+    `<div class="t tete"><h1></h1><p id="regle"></p></div><div class="t pied"><h2 id="plat"></h2><p id="detail"></p><div class="jours">${JOURS.map((j, i) => `<button data-j="${i}" aria-label="${LONGS[i]}">${j}</button>`).join('')}</div></div>${suite('Je veux cette semaine')}`,
   entre() {
     rep.menu = semaine();
     const cinq = rep.menu.map(plat),
@@ -843,18 +1090,20 @@ def('menu', 'Ta semaine', {
     q('h1').textContent = 'Ta semaine est prête.';
     seul();
     cadre([0, 5.6, 11.4], [0, 1.0, 0], 0.9, { min: 0.76 });
+    arrive([-1.2, 0, 1.15], { s: 0.32 });
     q('h1').textContent = `${app.plats.length} dîners…`;
     let jour = 0,
-      tour = -3.2,
+      tour = -4.1,
       auto = T + 5.4,
       n0 = app.plats.length;
     rep.menu.forEach((id, i) => {
       plats(i, id);
       P['plat' + i].k = 0;
-      P['plat' + i].va(1, 0.1 + i * 0.08);
+      P['plat' + i].va(1, 0.65 + i * 0.06);
     });
     const dit = (n, premier) => {
       jour = n;
+      if (!premier) bondit();
       const p = cinq[n];
       q('#plat').innerHTML = entier(p.t);
       q('#detail').textContent = `${p.m} min, environ ${eur(p.p)} par personne`;
@@ -883,12 +1132,13 @@ def('menu', 'Ta semaine', {
       monte(q('#regle'), 0.25);
       app.vibre('succes');
       gouttes(0, 1.6, 0.8, ['#fff', '#8FCB5B', '#F4A24C', '#F6BE3E'], 34, 1.2);
+      bondit();
     });
     anime(q('h1'), [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.1);
     anime(q('#regle'), [{ opacity: 0 }, { opacity: 0 }], 0.1);
     dit(0, true);
     monte(q('.jours'), 2);
-    liens(2.2);
+    liens(1.9);
     el.querySelectorAll('.jours button').forEach((b) => {
       b.onclick = () => {
         app.vibre('doux');
@@ -940,7 +1190,7 @@ function poseEstrades(G) {
     return o;
   };
   const plan = [new THREE.Plane(new V3(0, 1, 0), 0)];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 9; i++) {
     const g = G();
     g.add(lisse(1, 1, new THREE.MeshStandardMaterial({ roughness: 0.6, clippingPlanes: plan })));
     M.monde.add(g);
@@ -993,12 +1243,65 @@ function poseEstrades(G) {
     return m;
   };
   for (const [f] of GOUTS) range('g-' + f, libre(f));
+  range('tom', libre('tomate'));
+  range('f-etiquettes', libre('carton', 0.95));
+  range('f-idees', libre('marmite', 0.9));
+  range('f-temps', ...horloge());
+  range('d-cloche', ...cloche());
+  range('d-etoile', libre('oui', 0.42));
   range('r-sante', libre('avocat'));
   range('r-planete', libre('globe', 1.42), libre('terre', 1.42));
   const pile = [-0.3, 0.02, 0.34].map((y, i) => libre('piece', 1, y, [0, 0.1, -0.05][i], [0, 0.04, -0.05][i]));
   for (const p of pile) p.rotation.x = -Math.PI / 2;
   range('r-budget', ...pile);
   range('r-animaux', ...poussin());
+}
+const mat = (c, r = 0.5, plus) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...plus });
+const rond = (geo, m, x = 0, y = 0, z = 0) => {
+  const o = new THREE.Mesh(geo, m);
+  o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+};
+function horloge() {
+  const corps = rond(new THREE.CylinderGeometry(0.95, 0.95, 0.34, 64), mat('#4E93C9', 0.4)),
+    face = rond(new THREE.CylinderGeometry(0.8, 0.8, 0.36, 64), mat('#FFFDF8', 0.6)),
+    encre = mat('#2A2633', 0.5),
+    g = new THREE.Group();
+  corps.rotation.x = face.rotation.x = Math.PI / 2;
+  g.add(corps, face);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU,
+      t = rond(new THREE.BoxGeometry(0.05, i % 3 ? 0.08 : 0.16, 0.03), encre, Math.sin(a) * 0.65, Math.cos(a) * 0.65, 0.19);
+    t.rotation.z = -a;
+    g.add(t);
+  }
+  for (const [l, a, e] of [
+    [0.36, -0.9, 0.1],
+    [0.54, 0.5, 0.07],
+  ]) {
+    const t = rond(new THREE.CapsuleGeometry(e / 2, l, 6, 12), encre, (Math.sin(a) * l) / 2, (Math.cos(a) * l) / 2, 0.21);
+    t.rotation.z = -a;
+    g.add(t);
+  }
+  g.add(rond(new THREE.SphereGeometry(0.075, 20, 14), mat('#E8503C', 0.4), 0, 0, 0.22));
+  return [g];
+}
+function cloche() {
+  const or = mat('#F6B93B', 0.28, { metalness: 0.15 }),
+    p = [
+      [0, 0.46],
+      [0.1, 0.45],
+      [0.24, 0.36],
+      [0.3, 0.12],
+      [0.34, -0.14],
+      [0.46, -0.3],
+      [0.46, -0.36],
+      [0, -0.36],
+    ].map(([x, y]) => new THREE.Vector2(x, y)),
+    c = rond(new THREE.LatheGeometry(new THREE.SplineCurve(p.slice(0, 7)).getPoints(40).reverse(), 48), or);
+  c.material.side = 2;
+  return [c, rond(new THREE.SphereGeometry(0.12, 24, 16), or, 0, -0.42, 0), rond(new THREE.TorusGeometry(0.09, 0.035, 12, 28), or, 0, 0.52, 0)];
 }
 /** Le poussin : des formes rondes, assemblées ici. */
 function poussin() {
@@ -1077,10 +1380,12 @@ const OFFRES = [
       [assiette, `155${NB}recettes`, `Au lieu de${NB}30`],
       [marmite, 'Mélanges illimités', 'Au lieu d’un par jour'],
     ],
-    ok: 'Choisir mon prix',
-    note: '7 jours gratuits pour essayer.',
+    ok: 'Essayer gratuitement',
+    note: '7 jours gratuits. On t’explique juste après.',
   },
 ];
+/** Le titre répond à ce qui bloquait la personne. */
+const PROMESSE = { idees: 'Fini le casse-tête du soir.', temps: 'Tes soirées, retrouvées.' };
 const CIEL0 = { haut: '#F1E2CE', bas: '#FBF3E7', halo: '#FFFDF8', x: 0.5, y: 0.3, r: 0.36, op: 0.2, ombre: '#6b4a24' },
   CIEL1 = { haut: '#0F3322', bas: '#2B6A45', halo: '#5FA36C', x: 0.5, y: 0.27, r: 0.36, op: 0.36, ombre: '#03150b' };
 /** La scène : un socle au centre, et un grand plateau qui sort du sol en Premium. [hauteur, rayon] */
@@ -1098,19 +1403,21 @@ const TABLE = [
 ];
 const SOCLE0 = new THREE.Color('#F4E3CB'),
   SOCLE1 = new THREE.Color('#3C8257');
-const PIED = ['tomate', 'orange', 'citron', 'avocat', 'brocoli', 'chou-rouge', 'betterave'];
+/** Au centre, la place de la tomate. */
+const PIED = ['piment', 'orange', 'citron', '', 'brocoli', 'chou-rouge', 'betterave'];
 const fermeture = () => {
   if (app.paywall) q('#fermer').onclick = () => app.fermer();
 };
 def('duo', 'Gratuit ou Premium', {
   ciel: CIEL1,
-  garde: ['socles', 'plat0'],
+  garde: ['plat0', 'plat1', 'plat2', 'plat3', 'plat4'],
   html: () =>
     `${app.paywall ? CROIX : ''}<div class="duo" role="group" aria-label="Version"><i></i><button data-v="0">Gratuit</button><button data-v="1">Premium</button></div>
     <div class="offre"><h1></h1><ul id="dit"></ul><button class="go" id="ok"></button><p class="petit" id="note"></p></div>`,
   entre() {
     let ver = -1,
       k = 1;
+    const leve = [1, 0];
     haut.hidden = true;
     const menu = rep.menu.length ? rep.menu : semaine();
     P.socles.va(1);
@@ -1118,7 +1425,7 @@ def('duo', 'Gratuit ou Premium', {
     P.socles.o.children[0].scale.set(1, 1, 1);
     for (let i = 0; i < 5; i++) {
       plats(i, menu[i]);
-      P['plat' + i].k = i ? 0 : P['plat0'].k;
+      if (!P['plat' + i].porte) P['plat' + i].k = 0;
     }
     // Gratuit : quelques légumes en arc, au pied du socle. Premium : la table se suffit.
     const pied = (i, t, b) => {
@@ -1129,14 +1436,16 @@ def('duo', 'Gratuit ou Premium', {
       b.tourne(0.15, 0.3 * Math.sin(t * 0.8 + n), 0);
       b.s = la && ver === 0 ? 0.36 : 0;
     };
+    const sied = () => (ver ? [0, SOCLES[1][0] * leve[1], 2.05] : [0, 0, 1.5]);
     const met = (n, d) => {
       if (n === ver) return;
       ver = n;
+      if (!d) saute(sied, { s: 0.36, d: 0.7, h: 1.2 });
       const o = OFFRES[n];
       el.classList.toggle('prem', !!n);
       el.classList.toggle('nuit', !!n);
       el.querySelectorAll('.duo button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === n));
-      q('.offre h1').textContent = o.h;
+      q('.offre h1').textContent = (n && PROMESSE[rep.frein]) || o.h;
       const lignes = o.l.map((x) => (x[0] === sac && app.personnel ? [x[0], x[1], `Pour ${rep.table}, en ${rep.minutes}${NB}min maximum`] : x));
       q('#dit').innerHTML = lignes.map((x) => `<li><img alt="" src="${src(x[0])}"><span><b>${x[1]}</b>${x[2]}</span><i>${COCHE}</i></li>`).join('');
       q('#note').textContent = o.note;
@@ -1152,6 +1461,7 @@ def('duo', 'Gratuit ou Premium', {
       if (!d) ambiance(n ? CIEL1 : CIEL0, 0.8);
     };
     met(1, true);
+    arrive(sied, { s: 0.36 });
     // La table se cale entre la bascule et le titre, quelle que soit la taille de l'écran.
     const y0 = q('.duo').offsetTop + q('.duo').offsetHeight,
       y1 = q('.offre').offsetTop,
@@ -1164,9 +1474,8 @@ def('duo', 'Gratuit ou Premium', {
         met(+b.dataset.v);
       };
     });
-    q('#ok').onclick = () => (ver ? va('prix') : app.paywall ? app.fermer() : va('fin'));
+    q('#ok').onclick = () => (ver ? va('essai') : app.paywall ? app.fermer() : va('fin'));
     fermeture();
-    const leve = [1, 0];
     chaque((dt) => {
       k = lerp(k, ver, 1 - Math.exp(-dt * 4));
       P.socles.matiere.color.lerpColors(SOCLE0, SOCLE1, k);
@@ -1189,9 +1498,109 @@ def('duo', 'Gratuit ou Premium', {
   },
 });
 
+/* ===== L'essai, expliqué sans piège : trois marches, trois dates ===== */
+const MARCHES = [
+  ['Aujourd’hui', 'Tout Premium est ouvert. Tu paies 0\u00A0€.', '#BFE3A5'],
+  ['Dans 5 jours', '', '#FFD98A'],
+  ['Dans 7 jours', 'L’abonnement commence, sauf si tu annules avant.', '#F6B79C'],
+];
+const RAPPEL = {
+  non: 'Un rappel, si tu le veux.',
+  oui: 'On te prévient sur ton téléphone.',
+  refus: 'Autorise les notifications dans les réglages du téléphone.',
+  sans: 'Encore 2 jours pour changer d’avis.',
+};
+def('essai', 'L’essai', {
+  ciel: studio('#D8EBC8', '#F7FCEF', '#3f6a3a'),
+  garde: ['plat0'],
+  html: () =>
+    `<div class="t tete"><h1>7 jours pour essayer, sans surprise.</h1></div><div class="t pied"><ol id="dates">${MARCHES.map(([j, d], i) => `<li><i></i><span><b>${j}</b><em>${d}</em></span>${i === 1 && app.rappels ? '<button id="rappel" role="switch" aria-checked="false" aria-label="Me prévenir avant la fin"><i></i></button>' : ''}</li>`).join('')}</ol></div>${suite('Choisir mon prix')}`,
+  entre() {
+    seul();
+    cadre([0, 5.4, 11.6], [0, 1.15, 0], 0.72, { min: 0.8 });
+    plats(0, ceSoir());
+    P.plat0.va(1);
+    const lignes = [...el.querySelectorAll('#dates li')],
+      x = [-1.3, 0, 1.3],
+      h = [0.35, 0.8, 1.25],
+      objets = ['plat0', 'd-cloche', 'd-etoile'];
+    [6, 7, 8].forEach((e, i) => {
+      const a = P['e' + e];
+      a.k = 0;
+      a.va(1, 0.2 + i * 0.12);
+      a.o.position.set(x[i], h[i], 0);
+      a.o.children[0].scale.set(0.61, 1.4, 0.61);
+      a.o.children[0].material.color.set(MARCHES[i][2]);
+      if (i) {
+        P[objets[i]].k = 0;
+        P[objets[i]].va(1, 0.4 + i * 0.12);
+      }
+    });
+    let ou = 0;
+    const place = (i) => {
+      ou = i;
+      lignes.forEach((l, j) => l.classList.toggle('la', j === i));
+    };
+    // La tomate monte les marches une par une, et la ligne du bas s'allume avec elle.
+    const monteA = (i, premier) =>
+      (premier ? arrive : saute)([x[i], h[i], 0.42], {
+        s: 0.3,
+        ...(premier ? {} : { d: i ? 0.6 : 0.9, h: 1.1 }),
+        fin: () => {
+          place(i);
+          app.vibre('doux');
+          if (i === 1) son = T;
+        },
+      });
+    let son = -9,
+      prochain = T + 3.1;
+    place(0);
+    monteA(0, true);
+    chaque(() => {
+      if (T > prochain) {
+        monteA((ou + 1) % 3);
+        prochain = T + 2.5;
+      }
+      const f = Math.sin(T * 1.5) * 0.04,
+        b = P.plat0.o;
+      b.position.set(x[0], h[0] + 1.2 + f, -0.25);
+      b.rotation.set(0.45, 0, 0);
+      b.children[0].rotation.y = T * 0.2;
+      b.children[0].scale.setScalar(0.54);
+      const c = P['d-cloche'].o,
+        u = T - son;
+      c.position.set(x[1], h[1] + 1.15 - f, -0.25);
+      c.rotation.set(0.15, 0, 0.5 * Math.sin(u * 16) * Math.exp(-u * 2.6));
+      const e = P['d-etoile'].o;
+      e.position.set(x[2], h[2] + 1.1 + f, -0.25);
+      e.rotation.set(0.1, Math.sin(T * 0.9) * 0.6, 0);
+    });
+    const dit = (k) => {
+      lignes[1].querySelector('em').textContent = RAPPEL[k];
+    };
+    dit(!app.rappels ? 'sans' : rep.rappel ? 'oui' : 'non');
+    const b = q('#rappel');
+    if (b) {
+      b.setAttribute('aria-checked', rep.rappel);
+      b.onclick = async () => {
+        const veut = !rep.rappel;
+        rep.rappel = await app.rappel(veut).catch(() => false);
+        if (!b.isConnected) return;
+        b.setAttribute('aria-checked', rep.rappel);
+        dit(rep.rappel ? 'oui' : veut ? 'refus' : 'non');
+        if (rep.rappel) {
+          prochain = T + 3;
+          monteA(1);
+        }
+      };
+    }
+    ecrit(0.2);
+    lignes.forEach((l, i) => monte(l, 0.35 + i * 0.1));
+    liens();
+  },
+});
+
 /* ===== 9. Le prix choisi : plus on aide, plus la couronne de Brocco grandit ===== */
-const ICONE_COEUR =
-  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.4C5.6 16 3 12.6 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.6-2.6 7-9 11.4z"/></svg>';
 const HUMEURS = [
   { image: repos, dit: `Merci${NB}!` },
   { image: salut, dit: `Oh, merci${NB}!` },
@@ -1205,7 +1614,7 @@ def('prix', 'Le prix choisi', {
     <div class="duo rythme" role="group" aria-label="Paiement"><i></i><button data-m="0">Par an</button><button data-m="1">Par mois</button></div>
     <div class="montant"><strong id="eu"></strong><span><b id="par"></b><small id="mois"></small></span></div>
     <div class="zone"><div class="annee">
-    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}</div><div class="bille">${ICONE_COEUR}</div></div>
+    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}</div><div class="bille"><img alt="" src="${src(tomate)}"></div></div>
     <div class="crans">${app.prix.map((p, i) => `<button data-p="${i}" style="--u:${i / (app.prix.length - 1)}">${eur(p)}</button>`).join('')}</div></div>
     <button class="fixe">Le prix au choix, c’est sur l’année<b>Dès ${eur(app.prix[0])} par an</b></button></div>
     <p class="inclus">${COCHE}Tout Premium, quel que soit le prix</p>
@@ -1228,6 +1637,18 @@ def('prix', 'Le prix choisi', {
     let place = rep.prix,
       tenu = null,
       vu = rep.mois ? app.mensuel : app.prix[rep.prix];
+    // La tomate plonge derrière la feuille, et ressort dans la réglette.
+    arrive([0, 0.2, 1.2], { s: 0.02, n: 1, h: 2.4, d: 0.9 });
+    anime(
+      bille.firstElementChild,
+      [
+        { opacity: 0, transform: 'translateY(-46px) scale(.4)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      0.55,
+      0.85,
+      'cubic-bezier(.3,1.6,.5,1)',
+    );
     // Un seul anneau : il s'ouvre et grossit avec le prix.
     const couronne = anneaux(0, 2.1, -0.8, [[1, 1]]);
     assemble(
@@ -1295,7 +1716,7 @@ def('prix', 'Le prix choisi', {
       rep.prix = n;
       app.vibre('doux');
       if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
-      anime(q('.bille svg'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
+      anime(q('.bille img'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
       affiche();
       humeur();
     };
@@ -1346,6 +1767,7 @@ def('prix', 'Le prix choisi', {
       const u = place / max,
         l = rail.offsetWidth - 52;
       bille.style.transform = `translateX(${u * l}px)`;
+      bille.firstElementChild.style.rotate = `${(u - 0.5) * 720}deg`;
       barre.style.transform = `translateX(${(u - 1) * l}px)`;
     });
     const b = q('#ok');
@@ -1371,6 +1793,8 @@ def('fin', 'C’est parti', {
     `<div class="t deux"><h1>Ce soir, tu cuisines ça.</h1><p>${plat(ceSoir()).t}, ${plat(ceSoir()).m} min.</p></div><div class="b"><button class="go" id="recette">Voir la recette</button><button class="lien" id="entrer">Découvrir l’app</button></div>`,
   entre() {
     regarde([0, 3.2, 12.6], [0, 2.1, 0], 0.17);
+    tom.s = 0.1;
+    arrive(() => [P.plat0.o.position.x - 0.1, P.plat0.o.position.y + 0.12, 1.75], { s: 0.36, h: 2.2, d: 1.5 });
     plats(0, ceSoir());
     P.plat0.k = 0;
     P.plat0.va(1, 0.9);
@@ -1425,7 +1849,6 @@ function plats(n, id) {
   const c = P['plat' + n].o.children[0].children,
     k = BOLS.indexOf(bolDe(id));
   for (let i = 0; i < 5; i++) c[i].visible = i === k;
-  P['plat' + n].o.children[0].rotation.set(0, 0, 0);
 }
 function construit() {
   const G = () => new THREE.Group(),
@@ -1457,7 +1880,7 @@ function construit() {
     M.monde.add(g);
     P.sauce = accessoire(g);
   }
-  for (const [n] of PRODUITS) P[n] = accessoire(pose(n, n === 'conserve' || n === 'bocal' ? 1.12 : 0.95));
+  for (const [n] of PRODUITS.slice(1)) P[n] = accessoire(pose(n, n === 'conserve' || n === 'bocal' ? 1.12 : 0.95));
   P.oui = accessoire(pose('oui', 0.62));
   P.non = accessoire(pose('non', 0.62));
   {
@@ -1500,6 +1923,10 @@ function construit() {
     P.socles.matiere = m;
   }
   poseEstrades(G);
+  P.tom.fixe = true;
+  P.tom.k = 1;
+  P.tom.va(1);
+  M.toujours.push(vitTomate);
   for (let i = 0; i < 6; i++) {
     const g = G(),
       t = G();
@@ -1510,8 +1937,9 @@ function construit() {
   }
 }
 trouve('#ret').onclick = () => {
-  const i = ORDRE.indexOf(M.etat.scene.id);
-  if (i > 0) va(ORDRE[i - 1]);
+  const o = parcours(),
+    i = o.indexOf(M.etat.scene.id);
+  if (i > 0) va(o[i - 1]);
 };
 tel.addEventListener('pointermove', (e) => {
   const r = tel.getBoundingClientRect(),
@@ -1586,7 +2014,7 @@ export async function demarre(hote, options) {
   if (moi !== tour) return;
   rep.prix = app.prix.indexOf(app.prixConseille);
   rep.mois = false;
-  Object.assign(rep, { plat: null, raison: null, table: 2, minutes: 30, evite: [], menu: [] }, app.reponses);
+  Object.assign(rep, { plat: null, rappel: false, raison: null, frein: null, table: 2, minutes: 30, evite: [], menu: [] }, app.reponses);
   app.personnel = app.depart === 'ouverture' || !!app.reponses;
   M.etat.scene = null;
   el?.remove();

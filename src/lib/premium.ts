@@ -1,6 +1,7 @@
 import { useAuth } from './auth';
 import { dayKey } from './habits';
 import { createStore } from './store';
+import { cancelTrialReminder } from './trial';
 
 /** Prix par an au choix, mêmes fonctions pour tous. Validés par Hugo, comme le prix au mois. */
 export const PRICES = [19.99, 29.99, 39.99];
@@ -16,7 +17,10 @@ type Premium = { price: number | null; mixes: { day: string; count: number } };
 const store = createStore<Premium>('premium.v1', { price: null, mixes: { day: '', count: 0 } });
 
 export const buyPremium = (price: number) => store.set({ ...store.get(), price });
-export const cancelPremium = () => store.set({ ...store.get(), price: null });
+export const cancelPremium = () => {
+  store.set({ ...store.get(), price: null });
+  void cancelTrialReminder();
+};
 
 /** L'état à l'instant présent, pour les actions qui suivent juste un achat. */
 export const justBought = () => store.get().price !== null;

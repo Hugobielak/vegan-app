@@ -232,10 +232,14 @@
   right: 14px;
   bottom: max(14px, var(--bas));
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
 }
+#accueil3d #frigo button:nth-child(4) {
+  grid-column: 2 / span 2;
+}
 #accueil3d #frigo button {
+  grid-column: span 2;
   height: min(31cqw, 14.6cqh);
   display: grid;
   align-items: end;
@@ -283,6 +287,92 @@
 }
 #accueil3d .t p b {
   font-weight: 900;
+}
+#accueil3d #dates {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+#accueil3d #dates li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  opacity: 0.62;
+  transition: opacity 0.4s;
+}
+#accueil3d #dates li > i {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #cfe2bd;
+  transition:
+    background-color 0.4s,
+    scale 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+#accueil3d #dates li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 2px;
+  height: 100%;
+  background: #cfe2bd;
+}
+#accueil3d #dates .la {
+  opacity: 1;
+}
+#accueil3d #dates .la > i {
+  background: #e8503c;
+  scale: 1.35;
+}
+#accueil3d #dates span {
+  flex: 1;
+  font-size: min(3.8cqw, 15px);
+  line-height: 1.32;
+}
+#accueil3d #dates b {
+  display: block;
+  font-weight: 900;
+  font-size: min(4.5cqw, 17.5px);
+}
+#accueil3d #dates em {
+  font-style: normal;
+}
+#accueil3d #rappel {
+  flex: none;
+  width: 54px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(42, 38, 51, 0.2);
+  transition: background-color 0.3s;
+}
+#accueil3d #rappel::before {
+  content: '';
+  position: absolute;
+  margin: -9px 0 0 -8px;
+  width: 64px;
+  height: 44px;
+}
+#accueil3d #rappel i {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(42, 38, 51, 0.25);
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+#accueil3d #rappel[aria-checked='true'] {
+  background: #2f7d4b;
+}
+#accueil3d #rappel[aria-checked='true'] i {
+  transform: translateX(22px);
 }
 /* Un choix en 3D : le bouton couvre l'objet, son nom reste au pied du socle. */
 #accueil3d .pose {
@@ -657,8 +747,8 @@
   color: #e8604a;
   box-shadow: 0 3px 10px rgba(20, 40, 28, 0.28);
 }
-#accueil3d .bille svg {
-  width: 24px;
+#accueil3d .bille img {
+  width: 34px;
 }
 #accueil3d .regle input:focus-visible ~ .bille {
   outline: 3px solid var(--lav);

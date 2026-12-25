@@ -231,6 +231,14 @@ export const SORTES = [
   'betterave',
   'radis',
 ];
+/* ---------- Le voyage : les écrans sont des lieux posés côte à côte, et la caméra va de l'un à l'autre ---------- */
+export const lieu = { x: 0, cam: 0 };
+let trajet = { a: 0, t: -9, d: 1 };
+export function voyage(x, d = 1.25) {
+  trajet = { a: lieu.cam, t: T, d };
+  lieu.x = x;
+  if (d < 0.02) lieu.cam = x;
+}
 const PAR = 7;
 export const N = SORTES.length * PAR;
 const lots = [],
@@ -300,6 +308,18 @@ export function assemble(f, { retard = (i) => (i / N) * 0.55, temps = 1.4, courb
   ech0.set(ech);
   for (let i = 0; i < N; i++) rot0[i].copy(rot[i]);
 }
+/** Les légumes restent où ils sont et s'effacent une fois hors du cadre. */
+export function efface(r = 0.9) {
+  assemble(
+    (i, t, b) => {
+      b.p.fromArray(dep, i * 3);
+      b.p.x -= lieu.x;
+      b.q.copy(rot0[i]);
+      b.s = ech0[i] * (1 - ramp(t, r, r + 0.25));
+    },
+    { retard: () => 0, temps: 0.001, courbe: 0 },
+  );
+}
 function legumes() {
   if (!forme) return;
   const t = T - tForme;
@@ -308,6 +328,7 @@ function legumes() {
     but.s = 0.3;
     but.q.identity();
     forme(i, t, but);
+    but.p.x += lieu.x;
     const k = doux((t - retardDe(i)) / duree),
       j = i * 3;
     if (k < 1) {
@@ -342,13 +363,27 @@ function legumes() {
 
 /* ---------- Accessoires : ils grandissent et s'effacent en douceur ---------- */
 const acces = [];
+const _v = new V3();
 export const accessoire = (o, pivot) => {
-  const a = { o, k: 0, but: 0, v: 0, r: 0 };
+  // Chaque objet a sa place dans le décor : `w` est le lieu où il a été posé.
+  const w = new THREE.Group();
+  w.add(o);
+  monde.add(w);
+  // `fixe` : l'objet se place lui-même dans le monde entier.
+  const a = { o, w, fixe: false, k: 0, but: 0, v: 0, r: 0, porte: false, g: null };
   o.visible = false;
   acces.push(a);
   a.va = (b, r = 0) => {
     a.but = b;
     a.r = T + r;
+    if (b && !a.porte && !a.fixe) w.position.x = lieu.x;
+  };
+  /** L'objet suit la caméra jusqu'au lieu suivant et glisse vers sa nouvelle pose. */
+  a.emporte = () => {
+    if (a.k < 0.05) return;
+    const c = o.children[0];
+    a.porte = true;
+    a.g = { t: T, p: o.position.clone(), q: o.quaternion.clone(), cq: c.quaternion.clone(), cs: c.scale.x };
   };
   if (pivot) o.position.copy(pivot);
   return a;
@@ -362,6 +397,26 @@ function avanceAcces(dt) {
       for (let i = 0; i < n; i++) {
         a.v += (((a.but - a.k) * f - a.v * am) * dt) / n;
         a.k += (a.v * dt) / n;
+      }
+    }
+    if (a.fixe) a.w.position.x = 0;
+    else if (a.porte) {
+      a.w.position.x = lieu.cam;
+      if (T - trajet.t >= trajet.d) {
+        a.porte = false;
+        a.w.position.x = lieu.x;
+      }
+    } else if (a.but && a.k < 0.004) a.w.position.x = lieu.x;
+    if (a.g) {
+      const k = doux((T - a.g.t) / 1.1),
+        c = a.o.children[0];
+      if (k >= 1) a.g = null;
+      else {
+        a.o.position.copy(_v.lerpVectors(a.g.p, a.o.position, k));
+        a.o.position.y += Math.sin(Math.PI * k) * 0.7;
+        a.o.quaternion.copy(_q2.copy(a.g.q).slerp(a.o.quaternion, k));
+        c.quaternion.copy(_q2.copy(a.g.cq).slerp(c.quaternion, k));
+        c.scale.setScalar(lerp(a.g.cs, c.scale.x, k));
       }
     }
     a.o.visible = a.k > 0.004;
@@ -381,7 +436,7 @@ export function gouttes(x, y, z, couleurs, n = 24, force = 1) {
       h = 2.4 + hasard(iG, 4) * 3;
     gou[i] = {
       t: T,
-      x,
+      x: x + lieu.x,
       y,
       z,
       vx: Math.cos(a) * (0.5 + hasard(iG, 5) * 1.5) * force,
@@ -395,7 +450,20 @@ export function gouttes(x, y, z, couleurs, n = 24, force = 1) {
 }
 const _c = new THREE.Color();
 let poussiere;
+/** Un pointillé au sol relie tous les lieux : on voit qu'on avance. */
+function chemin() {
+  const n = 220,
+    l = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.055, 20).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 }),
+      n,
+    );
+  for (let i = 0; i < n; i++) l.setMatrixAt(i, _m.makeTranslation(i * 0.5 + 3.5, 0.012, 0));
+  l.frustumCulled = false;
+  monde.add(l);
+}
 export function decorLeger() {
+  chemin();
   lotG = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ roughness: 0.2 }), NG);
   lotG.frustumCulled = false;
   monde.add(lotG);
@@ -416,9 +484,9 @@ export function decorLeger() {
       transparent: true,
       depthWrite: false,
       toneMapped: false,
-      uniforms: { t: { value: 0 }, e: { value: 1 }, c: { value: new THREE.Color('#fff') } },
+      uniforms: { t: { value: 0 }, e: { value: 1 }, u: { value: 0 }, c: { value: new THREE.Color('#fff') } },
       vertexShader:
-        'attribute float g;uniform float t,e;varying float a;void main(){vec3 p=position;p.y=mod(p.y+t*(.05+g*.09),7.);p.x+=sin(t*.3+g*40.)*.3;vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=e*(2.+g*g*9.)*12./-m.z;a=(.22+.5*(1.-g))*smoothstep(0.,1.,p.y)*smoothstep(7.,5.5,p.y);}',
+        'attribute float g;uniform float t,e,u;varying float a;void main(){vec3 p=position;p.y=mod(p.y+t*(.05+g*.09),7.);p.x+=sin(t*.3+g*40.)*.3;p.x=mod(p.x-u+4.5,9.)-4.5;vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=e*(2.+g*g*9.)*12./-m.z;a=(.22+.5*(1.-g))*smoothstep(0.,1.,p.y)*smoothstep(7.,5.5,p.y);}',
       fragmentShader: 'uniform vec3 c;varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c,a*smoothstep(1.,.2,d));}',
     }),
   );
@@ -438,6 +506,8 @@ function avanceGouttes() {
     lotG.setMatrixAt(i, _m);
   }
   lotG.instanceMatrix.needsUpdate = true;
+  poussiere.position.x = lieu.cam;
+  poussiere.material.uniforms.u.value = lieu.cam;
   poussiere.material.uniforms.t.value = T;
   poussiere.material.uniforms.e.value = rendu.getPixelRatio();
 }
@@ -512,7 +582,7 @@ function doigt() {
   _p.multiplyScalar((0.4 - cam.position.z) / _p.z).add(cam.position);
   p.m.lerp(_p, 0.3);
 }
-export function regarde(p, c, d = 0.17, s = 1.7) {
+export function regarde(p, c, d = 0.17, s = 1.25) {
   const k = Math.max(1, cam.aspect / 0.462) ** 0.85;
   vueA.p.copy(vue.p);
   vueA.c.copy(vue.c);
@@ -558,6 +628,7 @@ export function ambiance(a, s = 1.2, iris = true) {
   tAmb = T;
   dAmb = s;
 }
+let penche = 0;
 function avanceVue() {
   const k = doux((T - tVue) / dVue),
     iris = (T - tIris) / 1.05,
@@ -592,17 +663,30 @@ function avanceVue() {
   const a = Math.sin(T * 0.23) * 0.045 + pointe.vx * 0.1 + pointe.tour + orbite.a;
   _p.applyAxisAngle(HAUT, a);
   _p.y += Math.sin(T * 0.31) * 0.12 + pointe.vy * 0.3;
+  const kt = clamp((T - trajet.t) / trajet.d),
+    avant = lieu.cam;
+  lieu.cam = lerp(trajet.a, lieu.x, doux(kt));
   cam.position.copy(_p).add(vue.c);
-  cam.lookAt(vue.c);
+  cam.position.x += lieu.cam;
+  // Le regard devance un peu le mouvement, comme un travelling tenu à la main.
+  _p.copy(vue.c);
+  penche = lerp(penche, clamp((lieu.cam - avant) * 3.2, -0.9, 0.9), 0.14);
+  _p.x += lieu.cam + penche;
+  cam.lookAt(_p);
+  cam.updateMatrixWorld();
+  sol.position.x = lieu.cam;
   const { W, H } = taille;
   cam.setViewOffset(W, H, 0, Math.round(vue.d * H * 10) / 10, W, H);
   soleil.target.position.copy(vue.c);
+  soleil.target.position.x += lieu.cam;
   soleil.target.position.y = Math.max(1.2, vue.c.y - 0.4);
   soleil.position.set(-3, 11, 5).add(soleil.target.position);
 }
 
 /* ---------- Horloge ---------- */
 export let T = 0;
+/** Ce qui vit d'un écran à l'autre, sans jamais s'arrêter. */
+export const toujours = [];
 let plans = [],
   boucles = [];
 export const etat = { scene: null };
@@ -616,6 +700,8 @@ export function pas(dt) {
   const dus = plans.filter((p) => p.t <= T);
   plans = plans.filter((p) => p.t > T);
   for (const p of dus) if (p.de === null || p.de === etat.scene) p.fn();
+  // La caméra d'abord : ce qui la suit à l'écran n'a jamais une image de retard.
+  avanceVue();
   const b = boucles;
   boucles = [];
   const g = b.filter((x) => x.de === etat.scene && x.fn(dt) !== false);
@@ -625,8 +711,8 @@ export function pas(dt) {
   doigt();
   legumes();
   avanceAcces(dt);
+  for (const f of toujours) f(dt);
   avanceGouttes();
-  avanceVue();
 }
 export const dessine = () => {
   rendu.clear();
@@ -655,11 +741,13 @@ export const adapte = (ms) => {
 /* ---------- Textes ---------- */
 export const anime = (el, etapes, d, r = 0, c = 'cubic-bezier(.2,.8,.25,1)') =>
   el.animate(etapes, { duration: REDUIT ? 1 : d * 1000, delay: REDUIT ? 0 : r * 1000, easing: c, fill: 'both' });
+/** Le sens de la marche : 1 vers l'avant, -1 quand on revient. */
+export const sens = { x: 1 };
 export const monte = (el, r = 0, d = 0.7) =>
   anime(
     el,
     [
-      { opacity: 0, transform: 'translateY(22px)' },
+      { opacity: 0, transform: `translateX(${sens.x * 30}px)` },
       { opacity: 1, transform: 'none' },
     ],
     d,
@@ -678,7 +766,7 @@ export const titre = (el, r = 0) => {
     anime(
       s,
       [
-        { opacity: 0, transform: 'translateY(.6em)' },
+        { opacity: 0, transform: `translateX(${sens.x * 1.1}em)` },
         { opacity: 1, transform: 'none' },
       ],
       0.7,

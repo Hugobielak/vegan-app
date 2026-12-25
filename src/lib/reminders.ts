@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { addDays, dayKey, getHabits, setReminder } from './habits';
 import { quizFor } from './quiz';
 import { TIMER_PREFIX } from './timerAlerts';
+import { TRIAL_REMINDER } from './trial';
 
 export const REMINDER_TIMES = ['12:30', '18:30', '20:30'] as const;
 /** Sans visite pendant une semaine, les rappels s'arrêtent d'eux-mêmes : on n'insiste pas. */
@@ -17,9 +18,9 @@ export async function syncReminders() {
   try {
     const { reminder, lastQuiz } = getHabits();
     const N = await load();
-    // Tout sauf les minuteurs de cuisine en cours.
+    // Tout sauf les minuteurs de cuisine en cours et le rappel de fin d'essai.
     const planned = await N.getAllScheduledNotificationsAsync();
-    await Promise.all(planned.filter((n) => !n.identifier.startsWith(TIMER_PREFIX)).map((n) => N.cancelScheduledNotificationAsync(n.identifier)));
+    await Promise.all(planned.filter((n) => !n.identifier.startsWith(TIMER_PREFIX) && n.identifier !== TRIAL_REMINDER).map((n) => N.cancelScheduledNotificationAsync(n.identifier)));
     if (!reminder) return;
     const [hour, minute] = reminder.split(':').map(Number);
     const now = new Date();

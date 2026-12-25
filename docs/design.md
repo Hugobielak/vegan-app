@@ -54,6 +54,11 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 - Une seule scène WebGL (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `moteur.js` : rendu, légumes, caméra, textes. `scenes.js` : un écran par `def(...)`. `Parcours.tsx` : le côté natif (achat, vibrations, issue de secours).
 - Un studio clair (`studio`), à peine teinté, et un seul objet principal par écran : c'est lui qui porte la couleur. Seul Premium passe en vert foncé.
 - Les réponses (`rep`) changent la semaine proposée (`semaine`), le paywall, puis l'app : `src/lib/gouts.ts` trie les idées du jour et le menu. Ne jamais poser une question dont la réponse ne sert à rien.
+- Un seul plan : chaque écran est un lieu (7,5 unités d'écart), la caméra roule de l'un à l'autre (`voyage`). Ce qui est dans `garde` fait le trajet avec elle, le reste reste sur place.
+- La tomate est le fil rouge : un seul objet, de l'ouverture à la fin (`saute`, `arrive`). Un nouvel écran lui donne toujours un rôle.
+- Le bouton du bas ne bouge pas d'un écran à l'autre. Les textes entrent dans le sens de la marche.
+- Ordre du parcours (`parcours()`) : la démo qui répond au frein passe en premier. Paywall en trois temps : l'offre, les dates de l'essai, le prix.
+- Le rappel promis dans l'écran « essai » est réel (`src/lib/trial.ts`) : changer la durée de l'essai oblige à changer les deux.
 - Un choix en 3D est un objet sur son socle (`estrades`) ; le vrai bouton HTML le suit à l'écran.
 - Un légume caché n'est pas envoyé à la carte graphique : rester sous 200 000 triangles environ par écran.
 - Les couleurs des ciels sont écrites dans `scenes.js` : c'est la seule exception au thème avec `Brocco.tsx` et `Food3D.tsx`.

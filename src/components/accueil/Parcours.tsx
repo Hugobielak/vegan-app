@@ -9,6 +9,7 @@ import { getTastes } from '@/lib/gouts';
 import { haptics } from '@/lib/haptics';
 import { openPrivacy } from '@/lib/legal';
 import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
+import { askTrialReminder, scheduleTrialReminder, trialReminderSupported } from '@/lib/trial';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
 import { PLATS } from './plats';
@@ -42,6 +43,7 @@ export function Parcours({ depart, onFin }: Props) {
   const known = depart === 'duo' && tastes.minutes !== null
     ? { raison: tastes.reason, table: household, minutes: tastes.minutes, evite: tastes.avoid }
     : undefined;
+  const wantsReminder = useRef(false);
   const answer = useRef<((paid: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -51,7 +53,10 @@ export function Parcours({ depart, onFin }: Props) {
   }, [ready]);
 
   function close(paid: boolean) {
-    if (paid && price !== null) buyPremium(price);
+    if (paid && price !== null) {
+      buyPremium(price);
+      if (wantsReminder.current) void scheduleTrialReminder();
+    }
     setPrice(null);
     answer.current?.(paid);
     answer.current = null;
@@ -82,6 +87,11 @@ export function Parcours({ depart, onFin }: Props) {
           setPeriod(periode);
           setPrice(chosen);
         })}
+        rappels={trialReminderSupported}
+        rappel={async (veut) => {
+          wantsReminder.current = veut && (await askTrialReminder());
+          return wantsReminder.current;
+        }}
         loi={async (lien) => (lien === 'confidentialite' ? void openPrivacy() : setLink(lien))}
         fin={async (recette, reponses) => onFin(recette, reponses)}
         fermer={async () => onFin(null)}
