@@ -16,6 +16,9 @@ const FREE_MIXES_PER_DAY = 1;
 type Premium = { price: number | null; mixes: { day: string; count: number } };
 const store = createStore<Premium>('premium.v1', { price: null, mixes: { day: '', count: 0 } });
 
+/** À passer à faux avec les vrais achats : le rappel de fin d'essai pourra alors partir. */
+export const SIMULATED_PURCHASE: boolean = true;
+
 export const buyPremium = (price: number) => store.set({ ...store.get(), price });
 export const cancelPremium = () => {
   store.set({ ...store.get(), price: null });

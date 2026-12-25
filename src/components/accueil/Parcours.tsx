@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { getTastes } from '@/lib/gouts';
 import { haptics } from '@/lib/haptics';
 import { openPrivacy } from '@/lib/legal';
-import { buyPremium, MONTHLY_PRICE, PRICES, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
+import { buyPremium, MONTHLY_PRICE, PRICES, SIMULATED_PURCHASE, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
 import { askTrialReminder, scheduleTrialReminder, trialReminderSupported } from '@/lib/trial';
 import { colors } from '@/theme/theme';
 import Accueil3D from './Accueil3D';
@@ -55,7 +55,8 @@ export function Parcours({ depart, onFin }: Props) {
   function close(paid: boolean) {
     if (paid && price !== null) {
       buyPremium(price);
-      if (wantsReminder.current) void scheduleTrialReminder();
+      // Rien n'est payé dans la version de test : pas de fausse alerte dans 5 jours.
+      if (wantsReminder.current && !SIMULATED_PURCHASE) void scheduleTrialReminder();
     }
     setPrice(null);
     answer.current?.(paid);
@@ -108,7 +109,7 @@ export function Parcours({ depart, onFin }: Props) {
       <Sheet visible={price !== null} onClose={() => close(false)} label="Achat simulé">
         <AppText variant="title" accessibilityRole="header">Achat simulé</AppText>
         <AppText style={{ marginTop: 8, color: colors.muted }}>
-          {`Version de test\u00A0: tu ne paies rien. Dans la vraie app, le téléphone demanderait ici de confirmer 7 jours gratuits, puis ${euros(price ?? SUGGESTED_PRICE)} par ${period}.`}
+          {`Version de test\u00A0: tu ne paies rien et aucun rappel ne sera envoyé. Dans la vraie app, le téléphone demanderait ici de confirmer 7 jours gratuits, puis ${euros(price ?? SUGGESTED_PRICE)} par ${period}.`}
         </AppText>
         <View style={{ gap: 10, marginTop: 24 }}>
           <Button label="Simuler l’achat" onPress={() => close(true)} />

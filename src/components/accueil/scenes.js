@@ -492,7 +492,7 @@ def('but', 'Ta raison', {
 /* ===== 3. Ce qui bloque : la suite y répond tout de suite ===== */
 const FREINS = [
   ['etiquettes', 'Les étiquettes', 'f-etiquettes', 0.7, 0.06, '#C9BCF3', 'Tu scannes, on lit l’étiquette pour toi. Regarde.'],
-  ['idees', 'Quoi cuisiner', 'f-idees', 0.74, 0.04, '#FFCF7A', 'Dis ce que tu as, on trouve le dîner. Regarde.'],
+  ['idees', 'Quoi cuisiner', 'f-idees', 0.64, 0.04, '#FFCF7A', 'Dis ce que tu as, on trouve le dîner. Regarde.'],
   ['temps', 'Le manque de temps', 'f-temps', 0.8, 0.86, '#A9D3F1', 'On choisit des dîners qui tiennent dans ta soirée.'],
 ];
 def('frein', 'Ton frein', {
@@ -503,8 +503,8 @@ def('frein', 'Ton frein', {
       'frein',
       FREINS,
       [
-        [-1.3, -1.8],
-        [1.3, -1.8],
+        [-1.4, -1.8],
+        [1.4, -1.8],
         [0, 1.9],
       ],
       6,
