@@ -30,6 +30,7 @@ const item = (name, quantity, aisle, checked = false) => ({ id: name, name, quan
 const STORAGE = {
   'habitudes.v1': { onboarded: true, days: [3, 2, 1, 0].map(day), lastQuiz: null, quizPlayed: 6, quizRight: 5, listsDone: 1, badges: { scan1: day(3), quiz1: day(3), liste1: day(1), serie3: day(0) }, reminder: null, reminderAsked: true },
   'carnet.v1': { mine: [], saved: ['curry-chou-fleur', 'tacos-pois-chiches'], cooked: [] },
+  'semaine.v1': Object.fromEntries(['penne-lentilles', 'curry-chou-fleur', 'nouilles-tofu', 'chili-patate-douce', 'spaghettis-tomate', 'dal-courge', 'salade-grenade-avocat'].map((id, i) => [day(-i), id])),
   'courses.v1': [
     item('Citrons', '2', 'Fruits et légumes', true), item('Épinards', '200 g', 'Fruits et légumes'), item('Tomates', '4', 'Fruits et légumes', true),
     item('Tofu', '200 g', 'Frais végétal'), item('Lait de coco', '400 ml', 'Épicerie'), item('Riz', '300 g', 'Épicerie'),
@@ -40,6 +41,7 @@ const STORAGE = {
 const SCREENS = [
   ['accueil', '/', 3500], ['verdict', `/produit/${EAN}`, 3500], ['idees', '/idees', 2500], ['melange', '/melange', 3000, ['Tomate', 'Carotte', 'Oignon', 'Ail']],
   ['carnet', '/carnet', 2500], ['recette', '/recette/curry-chou-fleur', 2500], ['cuisine', '/recette/curry-chou-fleur', 2500, ['Cuisiner']], ['courses', '/courses', 2500],
+  ['semaine', '/semaine', 3500],
 ];
 
 const INSETS = { top: 62, right: 0, bottom: 34, left: 0 };
