@@ -52,12 +52,12 @@
     [tel('recette', 640, 739, true, .865), `<ul>${['Scanner vegan', 'Recettes faciles', 'Menu et courses'].map((t) => `<li>${coche('var(--encre)', 'var(--fond)')}${t}</li>`).join('')}</ul>`],
     ['', titre('Vegan<br>ou pas ?', 'Scanne le code-barres') + viseur(345 + D, 1160, 910, 1620) +
       `<div class="carte" style="left:${335 + D}px;top:775px"><img src="${O}sceau-vegan.webp" style="width:184px"><div><small>Boisson à l’avoine</small>100 % vegan</div></div>`],
-    [tel('melange', 181, 662, false, .9),
+    [tel('melange', 181, 662, true, .9),
       titre('Cuisine avec<br>ce que tu as', 'Idées repas selon tes ingrédients') + pastille('Tomate', `${F}tomate.webp`, 860, 1065, 'menthe') + pastille('Carotte', `${F}carotte.webp`, 830, 1230, 'miel')],
-    [tel('idees', 60 - D, 662, false, .9), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 780, 1420, 'miel') + pastille('2,30 € la part', OUI, 572, 1585, 'menthe')],
-    [tel('semaine', 290 + D, 662, false, .9), titre('Ton menu<br>de la semaine', '7 dîners végétaliens à cuisiner') + pastille('38,60 € la semaine', OUI, 90 - D, 1330, 'miel')],
-    [tel('courses', 60 - D, 662, false, .9), titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 680, 1410, 'menthe')],
-    [tel('cuisine', 290 + D, 662, false, .9), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 900 + D * 2, 1600, 390)],
+    [tel('idees', 60 - D, 662, true, .9), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 780, 1420, 'miel') + pastille('2,30 € la part', OUI, 572, 1585, 'menthe')],
+    [tel('semaine', 290 + D, 662, true, .9), titre('Ton menu<br>de la semaine', '7 dîners végétaliens à cuisiner') + pastille('38,60 € la semaine', OUI, 90 - D, 1330, 'miel')],
+    [tel('courses', 60 - D, 662, true, .9), titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 680, 1287, 'menthe')],
+    [tel('cuisine', 290 + D, 662, true, .9), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 900 + D * 2, 1600, 390)],
   ];
   const pose = (plan) => PAGES.forEach((p, i) => { document.body.insertAdjacentHTML('beforeend', `<div class="page" style="left:${i * P}px">${p[plan]}</div>`); });
   document.body.insertAdjacentHTML('beforeend', '<img class="cuisine" src="/cuisine/cuisine.png">');
