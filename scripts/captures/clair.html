@@ -4,21 +4,19 @@
   @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
   @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
   @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
-  :root { --p: 1320px; --fond: #E2F0D9; --table: #B4D8A4; --bord: #C8E4BB; --encre: #14301F; --sous: #48705A; --menthe: #7FE39B; --miel: #FFD15C; --viseur: #35C46C; }
-  .creme { --fond: #FBF1DF; --table: #EBD3A6; --bord: #F3E2C0; --sous: #7A6A4C; }
-  .vif { --fond: #2FA65C; --table: #238A4A; --bord: #46B871; --encre: #FFFFFF; --sous: #DDF5E3; --menthe: #B9F5C6; --viseur: #FFFFFF; }
+  :root { --p: 1320px; --fond: #E2F0D9; --encre: #14301F; --sous: #48705A; --menthe: #7FE39B; --miel: #FFD15C; --viseur: #FFFFFF; }
   * { box-sizing: border-box; margin: 0; }
   body { width: calc(var(--p) * 7); height: 2868px; position: relative; overflow: hidden; background: var(--fond); color: var(--encre); font-family: Gabarito; font-weight: 900; }
   .page { position: absolute; top: 0; width: var(--p); height: 100%; }
   .page > * { position: absolute; }
   .net { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; } .net > * { position: absolute; }
-  #table { position: absolute; left: 0; top: 2650px; width: 100%; height: 218px; background: var(--table); border-top: 22px solid var(--bord); } #table img { position: absolute; }
+  .cuisine { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   h2 { left: 128px; top: 512px; font-weight: 700; font-size: 80px; letter-spacing: -1px; white-space: nowrap; color: var(--sous); }
   h1 { left: 124px; top: 128px; font-weight: 900; font-size: 174px; line-height: 1.02; letter-spacing: -3px; white-space: nowrap; }
   ul { left: 116px; top: 120px; padding: 0; list-style: none; font-size: 142px; line-height: 1.34; white-space: nowrap; letter-spacing: -3px; }
   li { display: flex; align-items: center; gap: 42px; }
   li svg { width: 92px; height: 92px; margin-top: 14px; }
-  .tel { width: 1064px; height: 2234px; border-radius: 168px; background: #09080B; box-shadow: 30px 30px 0 rgba(28, 26, 34, .15); padding: 34px; }
+  .tel { width: 1064px; height: 2234px; border-radius: 168px; background: #09080B; padding: 34px; }
   .tel::before, .tel::after { content: ''; position: absolute; background: #09080B; border-radius: 8px; width: 14px; }
   .tel::before { left: -9px; top: 470px; height: 150px; box-shadow: 0 190px #09080B; } .tel::after { right: -9px; top: 560px; height: 230px; }
   .vue { position: relative; width: 996px; height: 2164px; border-radius: 136px; overflow: hidden; }
@@ -28,17 +26,15 @@
   .vue i { position: absolute; top: 40px; left: 472px; width: 376px; height: 110px; border-radius: 55px; background: #000; }
   .android .vue i { left: 623px; width: 74px; height: 74px; top: 58px; }
   .vue b { position: absolute; top: 58px; left: 140px; font-weight: 800; } .vue svg { position: absolute; top: 72px; right: 116px; width: 200px; }
-  .ombre { filter: drop-shadow(26px 28px 0 rgba(28, 26, 34, .15)); }
-  .plat { border-radius: 50%; box-shadow: 30px 30px 0 rgba(28, 26, 34, .15); }
-  .pastille { display: flex; align-items: center; gap: 24px; height: 138px; padding: 0 54px 0 40px; border-radius: 69px; font-size: 70px; letter-spacing: -1px; white-space: nowrap; color: #14301F; box-shadow: 20px 20px 0 rgba(28, 26, 34, .15); }
+  .ombre { filter: drop-shadow(14px 20px 16px rgba(20, 48, 31, .26)); }
+  .pastille { display: flex; align-items: center; gap: 24px; height: 138px; padding: 0 54px 0 40px; border-radius: 69px; font-size: 70px; letter-spacing: -1px; white-space: nowrap; color: #14301F; box-shadow: 14px 22px 36px rgba(20, 48, 31, .3); }
   .pastille svg { width: 66px; height: 66px; } .pastille img { width: 104px; margin: 0 -8px 0 -12px; }
-  .carte { display: flex; align-items: center; gap: 40px; width: 1030px; height: 262px; border-radius: 60px; background: #14301F; color: #fff; padding: 0 44px; box-shadow: 26px 26px 0 rgba(28, 26, 34, .17); font-size: 72px; line-height: 1.12; letter-spacing: -1px; }
+  .carte { display: flex; align-items: center; gap: 40px; width: 930px; height: 250px; border-radius: 60px; background: #14301F; color: #fff; padding: 0 44px; box-shadow: 16px 26px 48px rgba(20, 48, 31, .32); font-size: 72px; line-height: 1.12; letter-spacing: -1px; }
   .carte small { display: block; font-size: 52px; font-weight: 700; color: #A9CDB6; letter-spacing: 0; }
 </style>
 <body><script>
-  // ?format=ios|android&fond=creme|vif (vert doux par défaut). Écrans : ecrans.js. Brique : produit.py. Positions en pixels, à partir du bord gauche de chaque image de 1320.
+  // ?format=ios|android. Écrans : ecrans.js. Décor : cuisine.py, dont TELS suit les positions des téléphones. Positions en pixels, à partir du bord gauche de chaque image de 1320.
   const q = new URLSearchParams(location.search);
-  if (q.get('fond')) document.body.classList.add(q.get('fond'));
   const android = q.get('format') === 'android', P = android ? 1434 : 1320, D = (P - 1320) / 2;
   if (android) { document.body.classList.add('android'); document.documentElement.style.setProperty('--p', '1434px'); }
   const coche = (fond, trait) => `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="${fond}"/><path d="M11 21l6.5 6.5L29.5 13" fill="none" stroke="${trait}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -46,8 +42,6 @@
   const OUI = 'M12.5 20.5l5 5L27.5 15', HEURE = 'M20 11v9l6 4';
   const etat = '<svg viewBox="0 0 148 42"><g fill="currentColor"><rect y="26" width="11" height="14" rx="3"/><rect x="16" y="18" width="11" height="22" rx="3"/><rect x="32" y="10" width="11" height="30" rx="3"/><rect x="48" y="1" width="11" height="39" rx="3"/><rect x="82" y="10" width="50" height="22" rx="6"/><rect x="142" y="14" width="5" height="14" rx="2.5"/></g><rect x="75.500" y="3.500" width="63" height="35" rx="11" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
   const tel = (ecran, x, y, blanc, k = 1) => `<div class="tel" style="left:${x + D}px;top:${y}px;transform-origin:0 0;transform:scale(${k})"><div class="vue ${blanc ? 'blanc' : ''}"><div><img src="/ecrans/${ecran}.png"><b>19:41</b>${etat}<i></i></div></div></div>`;
-  /** Un vrai plat photographié du dessus, détouré en rond : centre et rayon dans la photo, puis centre et taille à l'arrivée. */
-  const plat = (nom, cx, cy, r, x, y, d, tour = 0, ry = r) => `<div class="plat" style="left:${x - d / 2}px;top:${y - (d * ry) / r / 2}px;width:${d}px;height:${(d * ry) / r}px;overflow:hidden"><div style="width:100%;height:100%;transform:rotate(${tour}deg);background:url(/assets/images/recettes/${nom}.jpg) ${(-(cx - r) * d) / 2 / r}px ${(-(cy - ry) * d) / 2 / r}px / ${(900 * d) / 2 / r}px"></div></div>`;
   const image = (src, x, y, w, css = '') => `<img class="ombre" src="${src}" style="left:${x}px;top:${y}px;width:${w}px;${css}">`;
   const pastille = (texte, icone, x, y, fond) => `<div class="pastille" style="left:${x + D * 2}px;top:${y}px;background:var(--${fond})">${icone.startsWith('/') ? `<img src="${icone}">` : rond(icone)}${texte}</div>`;
   const viseur = (x, y, w, h) => { const c = 230, r = 96; return `<svg class="ombre" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;overflow:visible" viewBox="0 0 ${w} ${h}" fill="none" stroke="var(--viseur)" stroke-width="42" stroke-linecap="round"><path d="M0 ${c}V${r}Q0 0 ${r} 0H${c}M${w - c} 0H${w - r}Q${w} 0 ${w} ${r}V${c}M${w} ${h - c}V${h - r}Q${w} ${h} ${w - r} ${h}H${w - c}M${c} ${h}H${r}Q0 ${h} 0 ${h - r}V${h - c}"/></svg>`; };
@@ -55,24 +49,20 @@
   const F = '/assets/images/aliments/', titre = (h, s) => `<h1>${h}</h1><h2>${s}</h2>`, net = (html) => `<div class="net">${html}</div>`;
   // Chaque image : [ce qui passe derrière ses voisines, ce qui passe devant]. Un sujet de recherche par titre, sans répéter.
   const PAGES = [
-    [image(`${B}joy.webp`, 10, 960, 640) + plat('bowl-avocat-orange', 453, 560, 411, 265, 2130, 1180) + tel('recette', 636, 735, true, .88),
-      `<ul>${['Scan vegan', 'Recettes faciles', 'Courses'].map((t) => `<li>${coche('var(--encre)', 'var(--fond)')}${t}</li>`).join('')}</ul>`],
-    ['', titre('Vegan<br>ou pas ?', 'Scanne le code-barres') + image('/produit.png', 458 + D, 750, 750) + viseur(385 + D, 700, 880, 1370) +
-      `<div class="carte" style="left:${210 + D}px;top:2215px"><img src="${O}sceau-vegan.webp" style="width:196px"><div><small>Boisson à l’avoine</small>100 % vegan</div></div>`],
-    [tel('melange', 174, 660, false, .915),
+    [tel('recette', 640, 739, true, .865), `<ul>${['Scan vegan', 'Recettes faciles', 'Courses'].map((t) => `<li>${coche('var(--encre)', 'var(--fond)')}${t}</li>`).join('')}</ul>`],
+    ['', titre('Vegan<br>ou pas ?', 'Scanne le code-barres') + viseur(345 + D, 1160, 910, 1620) +
+      `<div class="carte" style="left:${335 + D}px;top:775px"><img src="${O}sceau-vegan.webp" style="width:184px"><div><small>Boisson à l’avoine</small>100 % vegan</div></div>`],
+    [tel('melange', 181, 662, false, .9),
       titre('Cuisine avec<br>ce que tu as', 'Idées repas selon tes ingrédients') + pastille('Tomate', `${F}tomate.webp`, 860, 1065, 'menthe') + pastille('Carotte', `${F}carotte.webp`, 830, 1230, 'miel')],
-    [plat('smoothie-bowl-kiwi', 464, 513, 411, P + 10, 2130, 960, -12) + tel('idees', 60 - D, 660, false, .93), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 800, 1420, 'miel') + pastille('2,30 € la part', OUI, 592, 1585, 'menthe')],
-    [tel('semaine', 270 + D, 660, false, .93), titre('Ton menu<br>de la semaine', '7 dîners prêts à cuisiner') + pastille('38,60 € la semaine', OUI, 70 - D, 1345, 'miel')],
-    [plat('houmous', 457, 448, 352, P + 10, 2090, 800) + tel('courses', 60 - D, 660, false, .93),
-      titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 700, 1440, 'menthe')],
-    [tel('cuisine', 270 + D, 660, false, .93), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 905 + D * 2, 1640, 400)],
+    [tel('idees', 60 - D, 662, false, .9), titre('155 recettes<br>vegan', 'Temps, prix et protéines') + pastille('35 min', HEURE, 780, 1420, 'miel') + pastille('2,30 € la part', OUI, 572, 1585, 'menthe')],
+    [tel('semaine', 290 + D, 662, false, .9), titre('Ton menu<br>de la semaine', '7 dîners prêts à cuisiner') + pastille('38,60 € la semaine', OUI, 90 - D, 1330, 'miel')],
+    [tel('courses', 60 - D, 662, false, .9), titre('Ta liste<br>de courses', 'Remplie en un geste') + pastille('Par rayon', OUI, 680, 1410, 'menthe')],
+    [tel('cuisine', 290 + D, 662, false, .9), titre('Recettes<br>pas à pas', 'Étapes claires et minuteurs') + image(`${B}chef.webp`, 900 + D * 2, 1600, 390)],
   ];
-  /** Le plan de travail qui traverse les sept images, avec les courses posées dessus : [aliment, position en largeurs d'image, largeur, bas]. */
-  const TABLE = [['citron', .13, 290, 2812], ['tomate', 1.99, 400, 2806], ['aubergine', 2.96, 470, 2800], ['champignon', 3.14, 240, 2842], ['ananas', 3.98, 520, 2806], ['pomme', 4.17, 290, 2822], ['poire', 5, 400, 2812], ['brocoli', 5.97, 480, 2806], ['radis', 6.16, 300, 2822], ['avocat', 6.99, 400, 2806]];
-  const table = `<div id="table">${TABLE.map(([nom, x, w, bas]) => `<img class="ombre" src="${F}${nom}.webp" style="left:${x * P - w / 2}px;top:${bas - w * .95 - 2650}px;width:${w}px">`).join('')}</div>`;
   const pose = (plan) => PAGES.forEach((p, i) => { document.body.insertAdjacentHTML('beforeend', `<div class="page" style="left:${i * P}px">${p[plan]}</div>`); });
+  document.body.insertAdjacentHTML('beforeend', '<img class="cuisine" src="/cuisine/cuisine.png">');
   pose(0);
-  document.body.insertAdjacentHTML('beforeend', table);
+  document.body.insertAdjacentHTML('beforeend', '<img class="cuisine" src="/cuisine/cuisine-devant.png">');
   pose(1);
   Promise.all([document.fonts.load('900 90px Gabarito'), document.fonts.load('700 90px Gabarito'), document.fonts.load('800 60px Nunito'), ...[...document.images].map((i) => i.decode())])
     .then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
