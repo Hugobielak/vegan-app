@@ -8,8 +8,9 @@ import { Stepper } from '@/components/recettes/Stepper';
 import { useAuth } from '@/lib/auth';
 import { DIETS } from '@/lib/diets';
 import { replayOnboarding, useHabits } from '@/lib/habits';
-import { openPrivacy } from '@/lib/legal';
-import { cancelPremium, usePremium } from '@/lib/premium';
+import { openPrivacy, openTerms } from '@/lib/legal';
+import { manageSubscription } from '@/lib/achats';
+import { cancelSimulated, usePremium } from '@/lib/premium';
 import { disableReminder, enableReminder, REMINDER_TIMES, remindersSupported } from '@/lib/reminders';
 import { colors } from '@/theme/theme';
 
@@ -38,7 +39,7 @@ export default function Reglages() {
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 28 }}>
         <AppText variant="display" accessibilityRole="header" style={{ marginBottom: 22 }}>Réglages</AppText>
         <View style={{ gap: 18, marginBottom: 10 }}>
-          <TextField value={firstName} onChangeText={rename} label="Prénom" placeholder="Ton prénom" autoComplete="given-name" returnKeyType="done" maxLength={30}
+          <TextField value={firstName} onChangeText={rename} label="Prénom" placeholder="Ton prénom" autoComplete="given-name" returnKeyType="done" maxLength={16}
             onBlur={() => setDraftName(null)} />
           <View style={{ gap: 6 }}>
             <AppText variant="label">Régime</AppText>
@@ -54,10 +55,12 @@ export default function Reglages() {
         </View>
         {remindersSupported ? <Line><ReminderRow /></Line> : null}
         {premium ? null : <Line><Go label="Passer Premium" onPress={() => router.push('/premium')} /></Line>}
-        {simulated ? <Line><Go label="Arrêter le Premium de test" onPress={cancelPremium} /></Line> : null}
+        {simulated ? <Line><Go label="Arrêter le Premium de test" onPress={cancelSimulated} /></Line> : null}
+        {premium && !simulated ? <Line><Go label="Gérer mon abonnement" onPress={() => void manageSubscription()} /></Line> : null}
         <Line><Go label="Revoir l’accueil" onPress={replayOnboarding} /></Line>
         <Line><Go label="Politique de confidentialité" link onPress={() => void openPrivacy()} /></Line>
-        <Line><AppText variant="caption" style={{ paddingTop: 16 }}>Tes données restent sur ce téléphone.</AppText></Line>
+        <Line><Go label="Conditions d’utilisation" link onPress={() => void openTerms()} /></Line>
+        <Line><AppText variant="caption" style={{ paddingTop: 16 }}>Tes recettes et tes réponses restent sur ce téléphone. Seul l’abonnement est vérifié en ligne, avec un identifiant anonyme.</AppText></Line>
       </ScrollView>
     </KeyboardAvoidingView>
   );

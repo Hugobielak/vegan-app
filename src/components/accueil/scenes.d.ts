@@ -24,6 +24,8 @@ export type OptionsAccueil = {
   prixConseille: number;
   /** Prix fixe de l'abonnement au mois. */
   mensuel: number;
+  /** L'essai gratuit est-il encore possible pour cette personne ? */
+  essaiOffert: () => Promise<boolean>;
   pret: () => Promise<void>;
   teinte: (teinte: Teinte) => Promise<void>;
   vibre: (genre: Vibration) => Promise<void>;
@@ -38,4 +40,6 @@ export type OptionsAccueil = {
   fin: (recette: string | null, reponses: Reponses) => Promise<void>;
   fermer: () => Promise<void>;
 };
+/** Hauteur du clavier ouvert, en points, ou 0. */
+export function clavier(hauteur: number): void;
 export function demarre(hote: HTMLElement, options: OptionsAccueil): Promise<void>;

@@ -32,7 +32,7 @@ const parDiner = () => moyenne(bons().length ? bons() : app.plats.filter((p) => 
 const gainEuros = () => Math.max(0, Math.round((rep.budget - parDiner()) * DINERS * SEMAINES * rep.table / 10) * 10);
 /** Un dîner compte pour un tiers de la journée. */
 const gainCO2 = () => Math.round(((CO2[rep.profil] - CO2.vegan) / 3) * DINERS * SEMAINES / 10) * 10;
-const propre = (s) => s.replace(/[<>&"]/g, '').trim().slice(0, 16);
+const propre = (s) => { const n = [...s.replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim(); return n.charAt(0).toLocaleUpperCase('fr') + n.slice(1); };
 
 /* ---------- Décor : la photo suivante s'ouvre depuis l'endroit touché ---------- */
 function fond(id, { op = 1, d = 0.95 } = {}) {
@@ -42,7 +42,7 @@ function fond(id, { op = 1, d = 0.95 } = {}) {
   f.dataset.id = id || '';
   const vieux = [...f.children], n = document.createElement('div');
   if (id) n.innerHTML = `<img src="${ph(id)}" alt="">`;
-  n.style.background = { ouvre: '#2F7D4B', compare: '#D14B36', annee: '#2F7D4B', fin: '#6E58BF' }[actuel.id] || getComputedStyle(tel).getPropertyValue('--fd');
+  n.style.background = { ouvre: '#2F7D4B', brocco: '#FFD675', compare: '#D14B36', annee: '#2F7D4B', fin: '#6E58BF' }[actuel.id] || getComputedStyle(tel).getPropertyValue('--fd');
   f.append(n);
   const [x, y] = dernier;
   anime(n, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], d, 0, 'cubic-bezier(.6,0,.2,1)').onfinish = () => vieux.forEach((v) => v.remove());
@@ -638,24 +638,70 @@ S.annee = {
   },
 };
 
-/* Brocco se présente et demande le prénom : on le retrouve au moment du prix. */
+/* Brocco se présente et tend un badge à remplir : le prénom revient ensuite tout au long du parcours. */
+const BONJOUR = `Moi, c’est Brocco.<br>Et toi${NB}?`;
 S.brocco = {
-  html: () => `${tete(`Moi, c’est Brocco.<br>Et toi${NB}?`)}<input id="nom" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Ton prénom" aria-label="Ton prénom"><div class="colline"></div><img class="salut" src="${as('salut')}" alt="Brocco te fait signe">`,
+  html: () => `${tete(BONJOUR)}<div class="astre"></div><div class="colline loin"></div><div class="colline"></div><div class="tendu"><i></i><div class="lui"><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div><label class="badge"><span>Je m’appelle</span><input id="nom" maxlength="16" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ton prénom"></label></div>`,
   entre() {
     fond(null);
     entete();
-    const i = q('#nom'), b = q('.salut');
+    const i = q('#nom'), lui = q('.lui'), [un, deux] = lui.children, h = q('h1');
     i.value = rep.nom;
-    monte(i, 0.4);
-    anime(q('.colline'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.8, 0.1);
-    anime(b, [{ transform: 'translateY(110%) scale(.8,1.15)' }, { transform: 'translateY(-7%) scale(.96,1.05)', offset: 0.55 }, { transform: 'translateY(0) scale(1.05,.94)', offset: 0.78 }, { transform: 'none' }], 0.95, 0.3, 'ease-out');
-    apres(1, () => app.vibre('doux'));
-    const dit = () => { rep.nom = propre(i.value); bouton(rep.nom ? 'Continuer' : 'Passer'); };
+    anime(q('.astre'), [{ opacity: 0, transform: 'translate(-50%,30cqh) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,0)' }], 1.1, 0.1);
+    qa('.colline').forEach((c, n) => anime(c, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.8, 0.05 + n * 0.12));
+    anime(q('.badge'), [{ opacity: 0, transform: 'translateY(60cqh) rotate(14deg)' }, { opacity: 1, transform: 'translateY(-12px) rotate(-4deg)', offset: 0.65 }, { opacity: 1, transform: 'rotate(-2deg)' }], 0.9, 0.35, 'cubic-bezier(.2,.9,.3,1)');
+    anime(lui, [{ opacity: 0, transform: 'translate(-50%,75%)' }, { opacity: 1, transform: 'translate(-50%,-7%)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.6, 0.95, 'cubic-bezier(.3,.8,.4,1)');
+    apres(1.3, () => app.vibre('doux'));
+    let salue = '', prochain = 0;
+    /** Le titre répond à la personne, une fois qu'elle a fini d'écrire. */
+    const repond = (n, r) => {
+      salue = n;
+      h.style.fontSize = n ? `min(10.6cqw,5.2cqh,${170 / (n.length + 2)}cqw)` : '';
+      h.innerHTML = n ? `Enchanté,<br>${n.replace(/ /g, NB)}${NB}!` : BONJOUR;
+      titre(h, r, 0.06);
+    };
+    const dit = () => {
+      rep.nom = propre(i.value);
+      bouton(rep.nom ? 'Continuer' : 'Passer');
+      i.style.fontSize = `min(42px,10.4cqw,${130 / Math.max(1, i.value.length)}cqw)`;
+      un.style.opacity = rep.nom ? 0 : 1; deux.style.opacity = rep.nom ? 1 : 0;
+      prochain = rep.nom === salue ? 0 : T + (rep.nom ? 0.7 : 0.15);
+    };
     dit();
-    i.oninput = () => { dit(); anime(b, [{ transform: 'none' }, { transform: 'scale(1.03,.96)', offset: 0.4 }, { transform: 'none' }], 0.3); };
-    i.onkeydown = (e) => e.key === 'Enter' && (i.blur(), suivant());
+    if (rep.nom) { prochain = 0; repond(rep.nom, 0.15); }
+    i.oninput = () => {
+      dit();
+      anime(deux, [{ transform: 'none' }, { transform: 'translateY(-5%) scale(.97,1.04)', offset: 0.4 }, { transform: 'none' }], 0.32);
+    };
+    const page = el;
+    page.onpointerdown = (e) => { if (!e.target.closest('.badge')) i.blur(); };
+    i.onfocus = () => page.classList.add('tape');
+    i.onblur = () => { page.classList.remove('tape'); i.value = rep.nom; scrollTo(0, 0); };
+    i.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.ok(); } };
+    chaque(() => {
+      if (prochain && T > prochain) {
+        prochain = 0;
+        repond(rep.nom, 0);
+        if (rep.nom) {
+          app.vibre('succes');
+          anime(lui, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,-10%) rotate(-3deg)', offset: 0.35 }, { transform: 'translate(-50%,0)' }], 0.55);
+          const r = cadre(lui), t = cadre(tel);
+          miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height * 0.3, 22, ['#FFD675', '#8FCB5B', '#E8604A', '#fff'], 1.2);
+        }
+      }
+      if (!REDUIT) lui.style.rotate = `${Math.sin(T * 1.7) * 2}deg`;
+    });
   },
+  // Le clavier se range avant de passer à la suite.
+  ok() { q('#nom').blur(); suivant(); },
 };
+/** Hauteur du clavier : le bouton et le badge se posent au-dessus. Sur Android, la page a parfois déjà rétréci d'autant. */
+let hauteur = 0;
+export function clavier(h) {
+  if (!h || !hauteur) hauteur = Math.max(hauteur, innerHeight);
+  if (tel) tel.style.setProperty('--clavier', `${Math.max(0, Math.round(h - (hauteur - innerHeight)))}px`);
+  scrollTo(0, 0);
+}
 
 /* Le prix d'un repas : une réglette, et autant de vraies assiettes que ce prix en paie chez nous. */
 const SERVICE = ['arc-en-ciel', 'veloute-tomate', 'tahini', 'mexicain', 'bowl-quinoa-avocat', 'patate-douce', 'pois-chiches-avocat'];
@@ -739,6 +785,9 @@ S.essayer = {
   },
 };
 
+/** Apple n'offre l'essai qu'une fois par personne : ensuite, on ne le promet plus. */
+const sansEssai = () => app.essai === false;
+
 /* Le prix au choix : trois marches, et Brocco saute sur celle qu'on choisit. */
 const MARCHES = [0.33, 0.44, 0.55];
 const MOTS = ['On est une petite équipe, chaque abonnement compte.', 'On est une petite équipe, ça nous aide énormément.', 'Un vrai coup de pouce pour notre petite équipe.'];
@@ -749,7 +798,7 @@ S.choisir = {
     titre(q('h1'), 0.1);
     monte(q('.sous'), 0.3, 14);
     anime(q('.caisse'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7);
-    bouton('Commencer mes 7 jours gratuits');
+    bouton(sansEssai() ? 'M’abonner' : 'Commencer mes 7 jours gratuits');
     // Ce que la personne garde à chaque dîner, d'après ses réponses.
     const garde = rep.budget ? (rep.budget - parDiner()) * rep.table : 0;
     const m = qa('.scene button'), sc = q('.scene'), lui = q('.lui'), [un, deux] = lui.children, s = { x: 0.5, y: 0, saut: 1, e: 0, ve: 0 };
@@ -768,7 +817,7 @@ S.choisir = {
       q('.prixgrand b').textContent = par;
       q('.prixgrand small').textContent = rep.mois ? 'sans engagement' : `soit ${eur(p / 12)} par mois`;
       q('.renta').textContent = combien < 61 ? `Rentabilisé en ${combien} dîner${combien > 1 ? 's' : ''}${rep.mois ? ' par mois' : ', selon tes réponses'}` : 'Tout Premium est inclus';
-      q('.puis').textContent = `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
+      q('.puis').textContent = sansEssai() ? `${eur(p)} ${par}, dès aujourd’hui. Annulable.` : `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
       q('.bulle span').textContent = rep.mois ? 'Tu arrêtes quand tu veux.' : MOTS[rep.prix];
       const nom = rep.nom ? `${NB}${rep.nom}` : '';
       q('.bulle b').textContent = [`Merci${nom}${NB}!`, `Oh, merci${nom}${NB}!`, `Waouh, merci${nom}${NB}!`][rep.mois ? 0 : rep.prix];
@@ -811,7 +860,7 @@ S.choisir = {
           e.style.transform = `translateX(${(n - offM + 1) * L / 3}px)`;
           e.style.visibility = n < 0 ? 'hidden' : '';
           e.classList.toggle('ici', n === pasM);
-          if (e._n !== n) { e._n = n; e.firstChild.textContent = n ? MOIS[(M0 + n - 1) % 12] : '7 jours'; e.lastChild.textContent = n ? eur(app.mensuel) : `0${NB}€`; }
+          if (e._n !== n) { e._n = n; const paye = n || sansEssai(); e.firstChild.textContent = paye ? MOIS[(M0 + n - (sansEssai() ? 0 : 1)) % 12] : '7 jours'; e.lastChild.textContent = paye ? eur(app.mensuel) : `0${NB}€`; }
         });
       }
       s.saut = Math.min(1, s.saut + dt / (REDUIT ? 0.01 : 0.46));
@@ -852,6 +901,9 @@ export async function demarre(hote, options) {
   ordre = paywall ? ['essayer', 'choisir'] : ['ouvre', 'brocco', 'profil', 'reglages', 'regime', 'scanner', 'repas', 'compare', 'swipe', 'tri', 'cartes', 'annee', ...(app.premium ? [] : ['essayer', 'choisir']), 'fin'];
   rep = { nom: su.nom, aime: su.aime, envies: [], non: [], profil: '', table: su.table, regime: su.evite, sans: false, minutes: su.minutes, budget: su.budget ?? (paywall ? 0 : 8), menu: [], prix: Math.max(0, app.prix.indexOf(app.prixConseille)), mois: false, rappel: false, paye: false };
   if (paywall) rep.menu = semaine();
+  // L'essai a-t-il déjà servi ? Alors son écran saute, et le prix ne le promet plus.
+  const essai = app.essaiOffert().catch(() => false).then((offert) => { app.essai = offert; if (!offert) ordre = ordre.filter((id) => id !== 'essayer'); });
+  if (paywall) await essai;
   oublie(); verrou = -1; el = null;
   await polices();
   hote.innerHTML = `<div id="onb"><div id="fond"></div><div id="voile"></div><div id="pages"></div><header id="haut"><button aria-label="Retour">‹</button><u><i></i></u></header><footer><button id="cta"><span></span></button><button id="lien"></button></footer></div>`;
