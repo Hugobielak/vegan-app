@@ -4,7 +4,8 @@ import { parseIngredient } from '@/lib/quantities';
 
 /**
  * Catalogue maison, livré avec l'app : il s'ouvre sans réseau.
- * Prix et protéines sont des estimations par portion. Photos : Unsplash.
+ * Le prix par personne et l'étiquette « budget » sont écrits par scripts/prix/calcule.mjs, d'après des prix relevés en supermarché (docs/prix.md) :
+ * ne pas les changer à la main, relancer le script quand une recette change. Protéines : estimations par portion. Photos : Unsplash.
  * Un minuteur se note en minutes, en deuxième position de l'étape.
  */
 type Entry = {
@@ -15,97 +16,97 @@ type Entry = {
 const ENTRIES: Entry[] = [
   {
     id: 'curry-chou-fleur', title: 'Curry de chou-fleur au lait de coco', pitch: 'Doux, crémeux, tout dans la même casserole.',
-    photo: require('../../assets/images/recettes/curry-chou-fleur.jpg'), minutes: 35, servings: 4, price: 1.9, protein: 12, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/curry-chou-fleur.jpg'), minutes: 35, servings: 4, price: 2.1, protein: 12, tags: ['plat'],
     ingredients: ['1 chou-fleur', '2 carottes', '150 g de petits pois surgelés', '1 oignon', '2 gousses d’ail', '40 cl de lait de coco', '400 g de tomates pelées', '2 c. à s. de curry', '1 c. à s. d’huile d’olive', '250 g de riz basmati', 'Coriandre'],
     steps: ['Coupe le chou-fleur en petits bouquets et les carottes en dés. Émince l’oignon et l’ail.', ['Fais revenir l’oignon et l’ail dans l’huile, à feu moyen, jusqu’à ce qu’ils soient dorés.', 4], 'Ajoute le curry et mélange 30 secondes, le temps que ça sente bon.', ['Verse les tomates pelées et le lait de coco. Ajoute le chou-fleur et les carottes, couvre et laisse mijoter.', 18], ['Pendant ce temps, fais cuire le riz.', 11], ['Ajoute les petits pois au curry et termine la cuisson.', 3], 'Goûte, sale, puis sers avec le riz et la coriandre.'],
   },
   {
     id: 'bowl-proteine', title: 'Bowl patate douce et pois chiches', pitch: 'Complet, coloré, parfait pour le lendemain midi.',
-    photo: require('../../assets/images/plats/bowl.jpg'), minutes: 30, servings: 2, price: 3.1, protein: 19, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/plats/bowl.jpg'), minutes: 30, servings: 2, price: 3.2, protein: 19, tags: ['plat', 'proteine'],
     ingredients: ['1 patate douce', '1 boîte de pois chiches', '1 avocat', '150 g de tomates cerises', '100 g de chou rouge', '2 poignées de salade', '2 c. à s. de tahini', '1 citron', '1 c. à s. d’huile d’olive', '1 c. à c. de paprika'],
     steps: ['Préchauffe le four à 200 °C. Coupe la patate douce en cubes.', ['Mélange la patate douce avec l’huile et le paprika, puis enfourne.', 25], 'Rince et égoutte les pois chiches. Émince le chou rouge, coupe les tomates cerises en deux.', 'Prépare la sauce : tahini, jus de citron, 2 cuillères d’eau et une pincée de sel.', 'Répartis la salade, les pois chiches, les légumes et la patate douce dans deux bols. Ajoute l’avocat et la sauce.'],
   },
   {
     id: 'tacos-pois-chiches', title: 'Tacos de pois chiches épicés', pitch: 'Le repas du vendredi soir, prêt en 20 minutes.',
-    photo: require('../../assets/images/plats/tacos.jpg'), minutes: 20, servings: 2, price: 2.4, protein: 16, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/plats/tacos.jpg'), minutes: 20, servings: 2, price: 2.9, protein: 16, tags: ['plat', 'rapide'],
     ingredients: ['6 petites tortillas', '1 boîte de pois chiches', '1 avocat', '2 tomates', '1 oignon rouge', '1 citron vert', '1 c. à c. de cumin', '1 c. à c. de paprika', '1 c. à s. d’huile d’olive', 'Coriandre'],
     steps: ['Égoutte les pois chiches et sèche-les dans un torchon propre.', ['Fais-les dorer à la poêle avec l’huile, le cumin et le paprika.', 8], 'Coupe les tomates en dés, émince l’oignon rouge et tranche l’avocat.', ['Réchauffe les tortillas dans une poêle sans matière grasse.', 1], 'Garnis chaque tortilla, puis termine avec la coriandre et un filet de citron vert.'],
   },
   {
     id: 'penne-lentilles', title: 'Penne bolognaise de lentilles', pitch: 'Le goût du dimanche, pour moins de 2 €.',
-    photo: require('../../assets/images/recettes/penne-lentilles.jpg'), minutes: 40, servings: 4, price: 1.4, protein: 21, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/penne-lentilles.jpg'), minutes: 40, servings: 4, price: 1.3, protein: 21, tags: ['plat', 'proteine', 'budget'],
     ingredients: ['400 g de penne', '200 g de lentilles corail', '800 g de tomates pelées', '1 carotte', '1 oignon', '2 gousses d’ail', '2 c. à s. de concentré de tomate', '2 c. à s. d’huile d’olive', '2 c. à s. de levure maltée', '1 c. à c. d’origan'],
     steps: ['Hache finement la carotte, l’oignon et l’ail.', ['Fais-les revenir dans l’huile d’olive à feu moyen.', 6], ['Ajoute les lentilles corail, les tomates pelées, le concentré, l’origan et un verre d’eau. Laisse mijoter en remuant de temps en temps.', 20], ['Fais cuire les penne dans une grande casserole d’eau salée.', 10], 'Mélange les penne à la sauce et parsème de levure maltée.'],
   },
   {
     id: 'nouilles-tofu', title: 'Nouilles sautées au tofu et sésame', pitch: 'Croustillant, sucré-salé, meilleur qu’à emporter.',
-    photo: require('../../assets/images/recettes/nouilles-tofu.jpg'), minutes: 20, servings: 2, price: 2.6, protein: 24, tags: ['plat', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/nouilles-tofu.jpg'), minutes: 20, servings: 2, price: 3.2, protein: 24, tags: ['plat', 'rapide', 'proteine'],
     ingredients: ['200 g de nouilles de riz', '200 g de tofu ferme', '100 g d’épinards', '1 carotte', '3 c. à s. de sauce soja', '1 c. à s. de sirop d’érable', '1 c. à c. de purée de piment', '1 gousse d’ail', '1 c. à s. d’huile de sésame', '1 c. à s. de graines de sésame'],
     steps: [['Fais tremper les nouilles dans de l’eau bouillante, hors du feu.', 6], 'Presse le tofu dans un torchon, puis émiette-le grossièrement.', ['Fais dorer le tofu dans l’huile de sésame, sans trop remuer.', 7], 'Mélange la sauce soja, le sirop d’érable, la purée de piment et l’ail râpé.', ['Ajoute la carotte râpée, les épinards, les nouilles et la sauce. Fais sauter à feu vif.', 2], 'Parsème de graines de sésame et sers aussitôt.'],
   },
   {
     id: 'veloute-courge', title: 'Velouté de courge rôtie', pitch: 'La courge passe au four : tout le goût est là.',
-    photo: require('../../assets/images/recettes/veloute-courge.jpg'), minutes: 45, servings: 4, price: 1.3, protein: 7, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-courge.jpg'), minutes: 45, servings: 4, price: 1.5, protein: 7, tags: ['soupe', 'budget'],
     ingredients: ['1 kg de courge butternut', '1 oignon', '2 gousses d’ail', '75 cl de bouillon de légumes', '10 cl de crème de coco', '100 g de tofu nature', '30 g de graines de courge', '2 c. à s. d’huile d’olive', '1 pincée de piment doux'],
     steps: ['Préchauffe le four à 200 °C. Coupe la courge en gros cubes et l’oignon en quartiers.', ['Dispose la courge, l’oignon et l’ail sur une plaque, arrose d’huile et enfourne.', 30], 'Mixe les légumes rôtis avec le bouillon chaud et la crème de coco.', 'Coupe le tofu en petits dés, sale-les bien.', 'Sers le velouté avec le tofu, les graines de courge et une pincée de piment doux.'],
   },
   {
     id: 'farfalles-pesto', title: 'Farfalles au pesto de roquette', pitch: 'Tiède ou froid, à emporter partout.',
-    photo: require('../../assets/images/recettes/farfalles-pesto.jpg'), minutes: 15, servings: 2, price: 2.2, protein: 15, tags: ['plat', 'rapide'],
+    photo: require('../../assets/images/recettes/farfalles-pesto.jpg'), minutes: 15, servings: 2, price: 2.8, protein: 15, tags: ['plat', 'rapide'],
     ingredients: ['200 g de farfalles', '60 g de roquette', '1 bouquet de basilic', '40 g de noix de cajou', '150 g de tomates cerises', '1 gousse d’ail', '4 c. à s. d’huile d’olive', '1 c. à s. de levure maltée', '1 citron'],
     steps: [['Fais cuire les farfalles dans un grand volume d’eau salée.', 10], 'Mixe la moitié de la roquette avec le basilic, les noix de cajou, l’ail, l’huile, la levure maltée et le jus du citron.', 'Coupe les tomates cerises en deux.', 'Mélange les farfalles égouttées au pesto avec une cuillère d’eau de cuisson. Ajoute les tomates et le reste de roquette.'],
   },
   {
     id: 'curry-aubergine', title: 'Curry d’aubergine fondante', pitch: 'Des aubergines qui fondent dans une sauce tomate épicée.',
-    photo: require('../../assets/images/recettes/curry-aubergine.jpg'), minutes: 40, servings: 4, price: 1.8, protein: 10, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/curry-aubergine.jpg'), minutes: 40, servings: 4, price: 1.9, protein: 10, tags: ['plat'],
     ingredients: ['3 aubergines', '1 boîte de pois chiches', '400 g de tomates pelées', '20 cl de lait de coco', '1 oignon', '2 gousses d’ail', '1 morceau de gingembre', '2 c. à s. de curry', '3 c. à s. d’huile', '1 bouquet de coriandre'],
     steps: ['Coupe les aubergines en gros cubes et sale-les.', ['Fais dorer les aubergines dans l’huile à feu vif, en deux fois si besoin.', 10], ['Ajoute l’oignon émincé, l’ail et le gingembre râpé, puis le curry.', 4], ['Verse les tomates, le lait de coco et les pois chiches égouttés. Couvre et laisse mijoter à feu doux.', 20], 'Écrase quelques morceaux pour épaissir la sauce. Couvre de coriandre hachée.'],
   },
   {
     id: 'houmous', title: 'Houmous tout doux', pitch: 'Dix minutes, un mixeur, et plus jamais celui du rayon frais.',
-    photo: require('../../assets/images/recettes/houmous.jpg'), minutes: 10, servings: 4, price: 0.8, protein: 9, tags: ['rapide', 'budget'],
+    photo: require('../../assets/images/recettes/houmous.jpg'), minutes: 10, servings: 4, price: 0.7, protein: 9, tags: ['rapide', 'budget'],
     ingredients: ['1 boîte de pois chiches', '3 c. à s. de tahini', '1 citron', '1 gousse d’ail', '2 c. à s. d’huile d’olive', '1 c. à c. de cumin', '1 pincée de paprika'],
     steps: ['Égoutte les pois chiches et garde leur eau. Mets-en une petite poignée de côté.', ['Mixe le tahini et le jus de citron seuls, jusqu’à ce que ça blanchisse.', 1], ['Ajoute les pois chiches, l’ail, le cumin et 4 cuillères de leur eau. Mixe longtemps : c’est ce qui le rend doux.', 3], 'Étale dans une assiette, creuse un sillon, verse l’huile d’olive et parsème de paprika.'],
   },
   {
     id: 'soupe-tomate-champignons', title: 'Soupe tomate, champignons et haricots', pitch: 'Une soupe qui tient vraiment au corps.',
-    photo: require('../../assets/images/recettes/soupe-tomate-champignons.jpg'), minutes: 30, servings: 4, price: 1.5, protein: 11, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/soupe-tomate-champignons.jpg'), minutes: 30, servings: 4, price: 1.8, protein: 11, tags: ['soupe'],
     ingredients: ['250 g de champignons de Paris', '1 boîte de haricots blancs', '400 g de tomates pelées', '200 g de tomates cerises', '1 poivron rouge', '1 oignon', '80 cl de bouillon de légumes', '2 poignées d’épinards', '1 c. à s. d’huile d’olive', '1 c. à c. de thym'],
     steps: ['Émince l’oignon, coupe le poivron en dés et les champignons en quartiers.', ['Fais-les revenir dans l’huile d’olive, à feu assez vif.', 6], ['Ajoute les tomates pelées, le bouillon et le thym. Laisse mijoter.', 15], ['Ajoute les haricots égouttés et les tomates cerises coupées en deux.', 4], 'Hors du feu, ajoute les épinards : ils cuisent tout seuls. Sale et poivre.'],
   },
   {
     id: 'nouilles-piment', title: 'Nouilles minute ail et piment', pitch: 'Quand il est tard et que le frigo est vide.',
-    photo: require('../../assets/images/recettes/nouilles-piment.jpg'), minutes: 10, servings: 2, price: 1.1, protein: 11, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/nouilles-piment.jpg'), minutes: 10, servings: 2, price: 1.3, protein: 11, tags: ['plat', 'rapide', 'budget'],
     ingredients: ['200 g de nouilles de blé sans œufs', '3 gousses d’ail', '1 piment rouge', '2 oignons nouveaux', '3 c. à s. de sauce soja', '1 c. à s. de vinaigre de riz', '1 c. à c. de sucre', '2 c. à s. d’huile'],
     steps: [['Fais cuire les nouilles dans l’eau bouillante, puis égoutte-les.', 4], 'Émince l’ail, le piment et les oignons nouveaux.', ['Fais chauffer l’huile et fais-y dorer l’ail et le piment à feu doux.', 2], 'Ajoute la sauce soja, le vinaigre et le sucre, puis les nouilles. Mélange bien.', 'Termine avec les oignons nouveaux.'],
   },
   {
     id: 'salade-chou-kale', title: 'Salade César de chou kale', pitch: 'Pois chiches croustillants et sauce crémeuse au tahini.',
-    photo: require('../../assets/images/recettes/salade-chou-kale.jpg'), minutes: 25, servings: 2, price: 2.3, protein: 17, tags: ['salade', 'proteine'],
+    photo: require('../../assets/images/recettes/salade-chou-kale.jpg'), minutes: 25, servings: 2, price: 2.2, protein: 17, tags: ['salade', 'proteine'],
     ingredients: ['200 g de chou kale', '1 boîte de pois chiches', '3 c. à s. de tahini', '1 citron', '1 c. à s. de moutarde', '1 gousse d’ail', '2 c. à s. d’huile d’olive', '1 c. à s. de câpres'],
     steps: ['Préchauffe le four à 210 °C. Égoutte et sèche bien les pois chiches.', ['Mélange les pois chiches avec la moitié de l’huile et du sel, puis enfourne.', 20], 'Retire les tiges du chou kale et déchire les feuilles.', ['Masse le chou avec le reste d’huile et une pincée de sel : il devient tendre.', 2], 'Mélange le tahini, le citron, la moutarde, l’ail râpé et les câpres hachées. Détends avec un peu d’eau.', 'Mélange le tout et ajoute les pois chiches croustillants.'],
   },
   {
     id: 'pancakes', title: 'Pancakes moelleux à la banane', pitch: 'La banane remplace les œufs. Personne ne devine.',
-    photo: require('../../assets/images/recettes/pancakes.jpg'), minutes: 20, servings: 2, price: 1.2, protein: 10, tags: ['dejeuner', 'sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/pancakes.jpg'), minutes: 20, servings: 2, price: 1.9, protein: 10, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['150 g de farine', '2 bananes', '20 cl de lait d’avoine', '1 c. à s. de levure chimique', '1 c. à s. d’huile', '1 pincée de sel', '100 g de myrtilles', '2 c. à s. de sirop d’érable'],
     steps: ['Écrase une banane à la fourchette, puis ajoute le lait d’avoine et l’huile.', 'Ajoute la farine, la levure et le sel. Mélange à peine : quelques grumeaux, c’est très bien.', ['Laisse reposer la pâte.', 5], ['Verse des petites louches dans une poêle chaude. Retourne quand des bulles apparaissent.', 2], 'Empile, puis ajoute les myrtilles, l’autre banane en rondelles et le sirop d’érable.'],
   },
   {
     id: 'brownie', title: 'Brownie fondant au chocolat', pitch: 'Sans œuf ni beurre, et encore meilleur le lendemain.',
-    photo: require('../../assets/images/recettes/brownie.jpg'), minutes: 50, servings: 8, price: 0.6, protein: 4, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/brownie.jpg'), minutes: 50, servings: 8, price: 0.5, protein: 4, tags: ['sucre', 'budget'],
     ingredients: ['200 g de chocolat noir', '180 g de farine', '120 g de sucre', '30 g de cacao', '25 cl de lait de soja', '8 cl d’huile neutre', '1 c. à c. de levure chimique', '1 pincée de sel'],
     steps: ['Préchauffe le four à 180 °C. Tapisse un moule carré de papier cuisson.', ['Fais fondre 150 g de chocolat au bain-marie, puis mélange avec l’huile et le lait de soja.', 4], 'Dans un saladier, mélange la farine, le sucre, le cacao, la levure et le sel.', 'Verse le chocolat dans le mélange sec et remue juste assez pour lisser la pâte.', ['Verse dans le moule et enfourne. Le centre doit rester humide.', 22], ['Laisse refroidir avant de couper. Fais fondre le reste de chocolat pour napper.', 20]],
   },
   {
     id: 'veloute-tomate', title: 'Velouté de tomates au basilic', pitch: 'Le grand classique, avec un nuage de crème de soja.',
-    photo: require('../../assets/images/recettes/veloute-tomate.jpg'), minutes: 25, servings: 4, price: 1.2, protein: 6, tags: ['soupe', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-tomate.jpg'), minutes: 25, servings: 4, price: 1.3, protein: 6, tags: ['soupe', 'rapide', 'budget'],
     ingredients: ['800 g de tomates pelées', '1 oignon', '2 gousses d’ail', '1 pomme de terre', '50 cl de bouillon de légumes', '10 cl de crème de soja', '2 c. à s. d’huile d’olive', '30 g de graines de courge', '1 bouquet de basilic'],
     steps: [['Fais revenir l’oignon et l’ail émincés dans l’huile d’olive.', 4], ['Ajoute la pomme de terre en petits dés, les tomates et le bouillon. Couvre et laisse cuire.', 16], 'Ajoute la moitié du basilic et mixe jusqu’à ce que ce soit bien lisse.', 'Sers avec un filet de crème de soja, les graines de courge et le reste du basilic.'],
   },
   {
     id: 'salade-arc-en-ciel', title: 'Salade croquante arc-en-ciel', pitch: 'Sept couleurs dans l’assiette, zéro cuisson.',
-    photo: require('../../assets/images/plats/salade.jpg'), minutes: 15, servings: 2, price: 2.5, protein: 8, tags: ['salade', 'rapide'],
+    photo: require('../../assets/images/plats/salade.jpg'), minutes: 15, servings: 2, price: 3.1, protein: 8, tags: ['salade', 'rapide'],
     ingredients: ['100 g de mâche', '2 carottes', '1 concombre', '150 g de chou rouge', '6 radis', '2 tomates', '2 c. à s. de beurre de cacahuète', '1 c. à s. de sauce soja', '1 citron vert', '30 g de cacahuètes'],
     steps: ['Râpe les carottes, émince finement le chou rouge, tranche le concombre, les tomates et les radis.', 'Mélange le beurre de cacahuète, la sauce soja, le jus de citron vert et un peu d’eau chaude.', 'Dispose la mâche et les légumes dans deux grandes assiettes.', 'Ajoute la sauce au dernier moment, puis les cacahuètes concassées.'],
   },
@@ -117,175 +118,175 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-bocal', title: 'Salade en bocal à emporter', pitch: 'Prépare-la ce soir, secoue-la demain midi.',
-    photo: require('../../assets/images/recettes/salade-bocal.jpg'), minutes: 20, servings: 2, price: 3.2, protein: 20, tags: ['salade', 'proteine', 'rapide'],
+    photo: require('../../assets/images/recettes/salade-bocal.jpg'), minutes: 20, servings: 2, price: 4.4, protein: 20, tags: ['salade', 'proteine', 'rapide'],
     ingredients: ['150 g de boulgour', '200 g de tofu fumé', '1 avocat', '150 g de tomates cerises', '1 poivron jaune', '1 oignon rouge', '2 poignées de salade', '3 c. à s. d’huile d’olive', '1 citron', '2 c. à s. de graines de courge'],
     steps: [['Fais cuire le boulgour, puis laisse-le tiédir.', 10], ['Coupe le tofu fumé en dés et fais-le dorer à la poêle.', 5], 'Mélange l’huile et le jus de citron, puis verse au fond de deux bocaux.', 'Empile dans l’ordre : boulgour, tomates, poivron, salade, oignon, avocat, tofu et graines.', 'Ferme et garde au frais jusqu’à deux jours. Secoue juste avant de manger.'],
   },
   {
     id: 'bol-fruits', title: 'Grand bol de fruits et skyr végétal', pitch: 'Le petit-déjeuner qui ressemble à des vacances.',
-    photo: require('../../assets/images/recettes/bol-fruits.jpg'), minutes: 10, servings: 2, price: 2.9, protein: 12, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/bol-fruits.jpg'), minutes: 10, servings: 2, price: 3.8, protein: 12, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['300 g de skyr végétal au soja', '1 pomme', '1 poire', '1 banane', '1 kiwi', '1 clémentine', '125 g de framboises', '30 g d’amandes', '1 c. à s. de sirop d’érable'],
     steps: ['Répartis le skyr végétal dans deux bols.', 'Lave les fruits. Tranche la pomme et la poire, coupe la banane et le kiwi, sépare la clémentine en quartiers.', 'Dispose les fruits par couleur sur le skyr, avec les framboises.', 'Ajoute les amandes concassées et le sirop d’érable.'],
   },
   {
     id: 'curry-pois-chiches', title: 'Curry de pois chiches, patate douce et épinards', pitch: 'Un seul plat, trois légumes, et du riz pour la sauce.',
-    photo: require('../../assets/images/recettes/curry-pois-chiches.jpg'), minutes: 35, servings: 4, price: 1.9, protein: 16, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/curry-pois-chiches.jpg'), minutes: 35, servings: 4, price: 2.1, protein: 16, tags: ['plat'],
     ingredients: ['2 boîtes de pois chiches', '1 patate douce', '200 g d’épinards', '40 cl de lait de coco', '1 oignon', '2 gousses d’ail', '2 c. à s. de curry', '1 c. à s. d’huile d’olive', '250 g de riz basmati', 'Ciboulette'],
     steps: ['Pèle la patate douce et coupe-la en petits cubes. Émince l’oignon et l’ail.', ['Fais revenir l’oignon et l’ail dans l’huile, puis ajoute le curry.', 4], ['Ajoute la patate douce, le lait de coco et un demi-verre d’eau. Couvre et laisse mijoter.', 15], ['Pendant ce temps, fais cuire le riz.', 11], ['Ajoute les pois chiches égouttés et les épinards. Mélange jusqu’à ce que les épinards tombent.', 4], 'Sale, puis sers avec le riz et la ciboulette ciselée.'],
   },
   {
     id: 'pois-chiches-tomate', title: 'Pois chiches fondants à la tomate', pitch: 'Une boîte de chaque, et le dîner est réglé.',
-    photo: require('../../assets/images/recettes/pois-chiches-tomate.jpg'), minutes: 30, servings: 2, price: 1.7, protein: 18, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/pois-chiches-tomate.jpg'), minutes: 30, servings: 2, price: 1.7, protein: 18, tags: ['plat', 'proteine'],
     ingredients: ['1 boîte de pois chiches', '400 g de tomates concassées', '1 oignon', '2 gousses d’ail', '1 poignée d’épinards', '1 c. à c. de cumin', '1 c. à c. de paprika fumé', '1 c. à s. d’huile d’olive', '150 g de riz'],
     steps: ['Émince l’oignon et hache l’ail.', ['Fais revenir l’oignon dans l’huile à feu moyen.', 5], 'Ajoute l’ail, le cumin et le paprika. Mélange 30 secondes.', ['Verse les tomates et les pois chiches égouttés. Laisse réduire sans couvrir.', 14], ['Pendant ce temps, fais cuire le riz.', 11], 'Ajoute les épinards hors du feu, sale et sers sur le riz.'],
   },
   {
     id: 'riz-saute', title: 'Riz sauté aux petits légumes', pitch: 'La meilleure vie possible pour un reste de riz.',
-    photo: require('../../assets/images/recettes/riz-saute.jpg'), minutes: 15, servings: 2, price: 1.1, protein: 9, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/riz-saute.jpg'), minutes: 15, servings: 2, price: 1.8, protein: 9, tags: ['plat', 'rapide'],
     ingredients: ['300 g de riz cuit de la veille', '2 carottes', '1 botte d’oignons nouveaux', '2 gousses d’ail', '1 morceau de gingembre', '2 c. à s. de sauce soja', '1 c. à s. d’huile de sésame'],
     steps: ['Coupe les carottes en tout petits dés. Émince les oignons nouveaux, l’ail et le gingembre.', ['Fais sauter les carottes dans l’huile de sésame, à feu vif.', 4], 'Ajoute l’ail, le gingembre et le blanc des oignons. Remue 1 minute.', ['Ajoute le riz bien froid et égrène-le à la spatule. Laisse-le griller un peu.', 4], 'Verse la sauce soja, mélange, puis termine avec le vert des oignons.'],
   },
   {
     id: 'tofu-croustillant', title: 'Tofu croustillant ail et piment', pitch: 'Le secret\u00A0: de la fécule et une poêle bien chaude.',
-    photo: require('../../assets/images/recettes/tofu-croustillant.jpg'), minutes: 20, servings: 2, price: 2.1, protein: 22, tags: ['plat', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/tofu-croustillant.jpg'), minutes: 20, servings: 2, price: 2.5, protein: 22, tags: ['plat', 'rapide', 'proteine'],
     ingredients: ['300 g de tofu ferme', '4 c. à s. de fécule de maïs', '2 gousses d’ail', '2 oignons nouveaux', '2 c. à s. de sauce soja', '1 c. à c. de piment en flocons', '1 c. à s. de graines de sésame', '3 c. à s. d’huile neutre'],
     steps: ['Presse le tofu dans un torchon, puis coupe-le en cubes.', 'Mélange les cubes avec la sauce soja, puis enrobe-les de fécule.', ['Fais dorer le tofu dans l’huile bien chaude, en le tournant sur chaque face.', 10], ['Ajoute l’ail haché et le piment, juste le temps qu’ils parfument.', 1], 'Parsème d’oignons nouveaux et de graines de sésame. Mange-le tout de suite, tant que ça croustille.'],
   },
   {
     id: 'tian-aubergine', title: 'Tian d’aubergine, courgette et tomate', pitch: 'Dix minutes de découpe, puis le four fait tout.',
-    photo: require('../../assets/images/recettes/tian-aubergine.jpg'), minutes: 65, servings: 4, price: 1.9, protein: 4, tags: ['plat'],
+    photo: require('../../assets/images/recettes/tian-aubergine.jpg'), minutes: 65, servings: 4, price: 1.7, protein: 4, tags: ['plat'],
     ingredients: ['2 aubergines', '2 courgettes', '5 tomates', '1 oignon', '3 gousses d’ail', '4 c. à s. d’huile d’olive', '1 c. à s. de thym', '1 c. à s. de graines de sésame'],
     steps: ['Préchauffe le four à 190 °C. Coupe les aubergines, les courgettes et les tomates en rondelles fines.', ['Fais fondre l’oignon et l’ail émincés dans une cuillère d’huile, puis étale-les au fond du plat.', 6], 'Range les rondelles debout, en alternant les couleurs et en les serrant bien.', ['Arrose du reste d’huile, ajoute le thym, sale et enfourne.', 45], 'Parsème de graines de sésame. C’est encore meilleur tiède, avec du pain.'],
   },
   {
-    id: 'chou-fleur-roti', title: 'Steaks de chou-fleur, tahini et grenade', pitch: 'Un légume à deux euros qui fait grand restaurant.',
-    photo: require('../../assets/images/recettes/chou-fleur-roti.jpg'), minutes: 35, servings: 2, price: 2.3, protein: 11, tags: ['plat'],
+    id: 'chou-fleur-roti', title: 'Steaks de chou-fleur, tahini et grenade', pitch: 'Un simple légume qui fait grand restaurant.',
+    photo: require('../../assets/images/recettes/chou-fleur-roti.jpg'), minutes: 35, servings: 2, price: 3.6, protein: 11, tags: ['plat'],
     ingredients: ['1 chou-fleur', '1/2 grenade', '3 c. à s. de tahini', '1 citron', '2 c. à s. d’huile d’olive', '1 c. à c. de cumin', '30 g de graines de courge', '1 bouquet de persil'],
     steps: ['Préchauffe le four à 210 °C. Coupe le chou-fleur en tranches épaisses de 2 cm.', ['Badigeonne-les d’huile et de cumin, sale et enfourne. Retourne-les à mi-cuisson.', 25], 'Mélange le tahini, le jus du citron et 3 cuillères d’eau jusqu’à obtenir une sauce lisse.', 'Égrène la grenade et hache le persil.', 'Nappe le chou-fleur de sauce, puis ajoute la grenade, les graines de courge et le persil.'],
   },
   {
     id: 'risotto-champignons', title: 'Risotto crémeux aux champignons', pitch: 'Pas de crème\u00A0: c’est le riz qui fait tout le travail.',
-    photo: require('../../assets/images/recettes/risotto-champignons.jpg'), minutes: 35, servings: 3, price: 2.2, protein: 11, tags: ['plat'],
+    photo: require('../../assets/images/recettes/risotto-champignons.jpg'), minutes: 35, servings: 3, price: 1.6, protein: 11, tags: ['plat'],
     ingredients: ['300 g de champignons de Paris', '240 g de riz arborio', '1 oignon', '2 gousses d’ail', '90 cl de bouillon de légumes', '10 cl de vin blanc vegan', '2 c. à s. de levure maltée', '2 c. à s. d’huile d’olive', 'Persil'],
     steps: ['Tranche les champignons. Hache l’oignon et l’ail. Garde le bouillon au chaud.', ['Fais dorer les champignons dans une cuillère d’huile, à feu vif, puis réserve-les.', 6], ['Fais fondre l’oignon et l’ail dans le reste d’huile. Ajoute le riz et remue jusqu’à ce qu’il soit nacré.', 4], ['Verse le vin, puis le bouillon louche par louche, en remuant souvent.', 18], 'Hors du feu, ajoute la levure maltée et les champignons. Couvre deux minutes, puis sers avec le persil.'],
   },
   {
     id: 'spaghettis-tomate', title: 'Spaghettis tout à la tomate', pitch: 'Trois tomates différentes, zéro complication.',
-    photo: require('../../assets/images/recettes/spaghettis-tomate.jpg'), minutes: 30, servings: 2, price: 1.3, protein: 14, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/spaghettis-tomate.jpg'), minutes: 30, servings: 2, price: 1.8, protein: 14, tags: ['plat'],
     ingredients: ['200 g de spaghettis', '400 g de tomates pelées', '150 g de tomates cerises', '1 c. à s. de concentré de tomate', '2 gousses d’ail', '3 c. à s. d’huile d’olive', '1 c. à c. d’origan', 'Basilic'],
     steps: [['Fais chauffer doucement l’ail émincé dans l’huile, sans le colorer.', 2], ['Ajoute le concentré, les tomates pelées écrasées et l’origan. Laisse mijoter.', 15], ['Pendant ce temps, fais cuire les spaghettis dans l’eau salée. Garde un verre d’eau de cuisson.', 9], ['Ajoute les tomates cerises à la sauce.', 3], 'Mélange les spaghettis à la sauce avec un peu d’eau de cuisson. Termine avec le basilic.'],
   },
   {
     id: 'falafels', title: 'Falafels dorés au four', pitch: 'Croustillants dehors, moelleux dedans, sans friture.',
-    photo: require('../../assets/images/recettes/falafels.jpg'), minutes: 40, servings: 4, price: 1.2, protein: 12, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/falafels.jpg'), minutes: 40, servings: 4, price: 1.3, protein: 12, tags: ['plat', 'proteine', 'budget'],
     ingredients: ['2 boîtes de pois chiches', '1 oignon', '3 gousses d’ail', '1 bouquet de persil', '1 bouquet de coriandre', '4 c. à s. de farine de pois chiche', '2 c. à c. de cumin', '1 c. à c. de levure chimique', '3 c. à s. d’huile d’olive'],
     steps: ['Préchauffe le four à 200 °C. Égoutte les pois chiches et sèche-les bien\u00A0: c’est ce qui les fait tenir.', 'Mixe par à-coups les pois chiches, l’oignon, l’ail, le persil, la coriandre et le cumin. Garde des morceaux.', 'Ajoute la farine et la levure, sale, puis forme une vingtaine de boules.', ['Huile-les, pose-les sur une plaque et enfourne. Retourne-les à mi-cuisson.', 25], 'Sers avec du houmous, une salade ou dans un pain pita.'],
   },
   {
     id: 'frites-patate-douce', title: 'Frites de patate douce et sauce au tahini', pitch: 'Au four, bien écartées\u00A0: elles dorent au lieu de ramollir.',
-    photo: require('../../assets/images/recettes/frites-patate-douce.jpg'), minutes: 35, servings: 2, price: 1.5, protein: 7, tags: ['budget'],
+    photo: require('../../assets/images/recettes/frites-patate-douce.jpg'), minutes: 35, servings: 2, price: 2.1, protein: 7, tags: [],
     ingredients: ['2 patates douces', '1 c. à s. de fécule de maïs', '2 c. à s. d’huile d’olive', '1 c. à c. de paprika fumé', '3 c. à s. de tahini', '1 citron', '1 c. à c. d’origan'],
     steps: ['Préchauffe le four à 220 °C. Coupe les patates douces en bâtonnets réguliers.', 'Mélange-les avec la fécule, puis avec l’huile et le paprika. Ne sale pas encore.', ['Étale-les sans qu’elles se touchent et enfourne. Retourne-les à mi-cuisson.', 25], 'Mélange le tahini, le jus de la moitié du citron, l’origan et 3 cuillères d’eau.', 'Sale les frites à la sortie du four et trempe-les dans la sauce.'],
   },
   {
     id: 'rouleaux-printemps', title: 'Rouleaux de printemps à l’avocat', pitch: 'Frais, croquants, et on les roule à table.',
-    photo: require('../../assets/images/recettes/rouleaux-printemps.jpg'), minutes: 25, servings: 2, price: 2.7, protein: 8, tags: ['plat'],
+    photo: require('../../assets/images/recettes/rouleaux-printemps.jpg'), minutes: 25, servings: 2, price: 3.7, protein: 8, tags: ['plat'],
     ingredients: ['8 galettes de riz', '1 avocat', '2 carottes', '1 concombre', '1 laitue', '1 bouquet de menthe', '2 c. à s. de beurre de cacahuète', '2 c. à s. de sauce soja', '1 citron vert'],
     steps: ['Râpe les carottes. Coupe le concombre en bâtonnets et l’avocat en lamelles.', 'Trempe une galette quelques secondes dans l’eau tiède, puis pose-la sur un torchon humide.', 'Au centre, pose la laitue, les légumes, l’avocat et la menthe. Rabats les côtés, puis roule en serrant.', 'Recommence avec les autres galettes.', 'Mélange le beurre de cacahuète, la sauce soja, le jus du citron vert et un peu d’eau. Trempe et savoure.'],
   },
   {
     id: 'salade-lentilles', title: 'Salade de lentilles, concombre et menthe', pitch: 'Elle se bonifie au frigo\u00A0: prépares-en pour deux jours.',
-    photo: require('../../assets/images/recettes/salade-lentilles.jpg'), minutes: 30, servings: 4, price: 1.3, protein: 14, tags: ['salade', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/salade-lentilles.jpg'), minutes: 30, servings: 4, price: 1.7, protein: 14, tags: ['salade', 'proteine'],
     ingredients: ['250 g de lentilles vertes', '1 concombre', '3 tomates', '1 oignon rouge', '1 bouquet de menthe', '1 bouquet de persil', '1 citron', '4 c. à s. d’huile d’olive', '1 c. à c. de moutarde'],
     steps: [['Fais cuire les lentilles dans l’eau froide portée à ébullition. Sale seulement à la fin.', 22], 'Coupe le concombre et les tomates en petits dés. Hache l’oignon rouge, le persil et presque toute la menthe.', 'Fouette le jus du citron, la moutarde et l’huile.', 'Rince les lentilles à l’eau froide et égoutte-les bien.', 'Mélange le tout, sale, poivre et ajoute quelques feuilles de menthe entières.'],
   },
   {
     id: 'taboule', title: 'Taboulé libanais', pitch: 'Le vrai\u00A0: surtout du persil, et juste un peu de boulgour.',
-    photo: require('../../assets/images/recettes/taboule.jpg'), minutes: 25, servings: 4, price: 1.4, protein: 4, tags: ['salade', 'budget'],
+    photo: require('../../assets/images/recettes/taboule.jpg'), minutes: 25, servings: 4, price: 2.4, protein: 4, tags: ['salade'],
     ingredients: ['3 bouquets de persil plat', '1 bouquet de menthe', '4 tomates', '60 g de boulgour fin', '2 oignons nouveaux', '2 citrons', '5 c. à s. d’huile d’olive', '1 laitue'],
     steps: [['Couvre le boulgour du jus des citrons et laisse-le gonfler.', 15], 'Lave et sèche bien le persil et la menthe, puis hache-les au couteau.', 'Coupe les tomates en tout petits dés et émince les oignons nouveaux.', 'Mélange les herbes, le boulgour, l’huile et du sel.', 'Sers sur des feuilles de laitue, avec les tomates par-dessus.'],
   },
   {
     id: 'concombre-ecrase', title: 'Concombre écrasé aux cacahuètes', pitch: 'On tape dessus, et la sauce entre partout.',
-    photo: require('../../assets/images/recettes/concombre-ecrase.jpg'), minutes: 10, servings: 2, price: 1.2, protein: 6, tags: ['salade', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/concombre-ecrase.jpg'), minutes: 10, servings: 2, price: 1.8, protein: 6, tags: ['salade', 'rapide'],
     ingredients: ['1 concombre', '40 g de cacahuètes', '1 gousse d’ail', '1 piment rouge', '1 bouquet de coriandre', '1 c. à s. de sauce soja', '1 c. à s. de vinaigre de riz', '1 c. à s. d’huile de sésame'],
     steps: ['Écrase le concombre avec le plat d’un couteau, puis coupe-le en morceaux.', ['Sale-le et laisse-le dégorger dans une passoire.', 5], 'Mélange la sauce soja, le vinaigre, l’huile de sésame, l’ail râpé et le piment émincé.', 'Verse la sauce sur le concombre. Ajoute la coriandre et les cacahuètes concassées.'],
   },
   {
     id: 'guacamole', title: 'Guacamole minute', pitch: 'Écrasé à la fourchette, jamais mixé.',
-    photo: require('../../assets/images/recettes/guacamole.jpg'), minutes: 10, servings: 4, price: 1.3, protein: 2, tags: ['rapide', 'budget'],
+    photo: require('../../assets/images/recettes/guacamole.jpg'), minutes: 10, servings: 4, price: 1.8, protein: 2, tags: ['rapide'],
     ingredients: ['3 avocats', '1 tomate', '1 oignon rouge', '1 citron vert', '1 bouquet de coriandre', '1 pincée de piment', '100 g de chips de maïs'],
     steps: ['Hache finement l’oignon rouge et la coriandre. Coupe la tomate en petits dés.', 'Écrase les avocats à la fourchette avec le jus du citron vert. Garde des morceaux.', 'Ajoute l’oignon, la tomate, la coriandre et le piment. Sale et goûte.', 'Sers tout de suite avec les chips de maïs.'],
   },
   {
     id: 'tartines-avocat', title: 'Tartines avocat, tomates cerises et citron', pitch: 'Le déjeuner de dix minutes qui a l’air d’un brunch.',
-    photo: require('../../assets/images/recettes/tartines-avocat.jpg'), minutes: 10, servings: 2, price: 2.2, protein: 8, tags: ['dejeuner', 'rapide'],
+    photo: require('../../assets/images/recettes/tartines-avocat.jpg'), minutes: 10, servings: 2, price: 3.1, protein: 8, tags: ['dejeuner', 'rapide'],
     ingredients: ['4 tranches de pain complet', '2 avocats', '150 g de tomates cerises', '1 citron', '1 poignée de basilic', '1 c. à s. de graines de sésame noir', '1 c. à s. d’huile d’olive'],
     steps: [['Fais griller le pain.', 3], 'Tranche finement les avocats et coupe les tomates cerises en deux.', 'Dispose l’avocat sur le pain et arrose-le de jus de citron.', 'Ajoute les tomates, le basilic, les graines de sésame et un filet d’huile. Sale et poivre.'],
   },
   {
     id: 'veloute-carotte', title: 'Velouté de carottes, coco et gingembre', pitch: 'Doux d’abord, puis le gingembre arrive.',
-    photo: require('../../assets/images/recettes/veloute-carotte.jpg'), minutes: 35, servings: 4, price: 1.1, protein: 3, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-carotte.jpg'), minutes: 35, servings: 4, price: 0.9, protein: 3, tags: ['soupe', 'budget'],
     ingredients: ['800 g de carottes', '1 oignon', '1 morceau de gingembre', '20 cl de lait de coco', '80 cl de bouillon de légumes', '1 c. à c. de curcuma', '1 c. à s. d’huile d’olive', 'Coriandre'],
     steps: ['Coupe les carottes en rondelles. Émince l’oignon et râpe le gingembre.', ['Fais revenir l’oignon et le gingembre dans l’huile avec le curcuma.', 4], ['Ajoute les carottes et le bouillon. Couvre et laisse cuire.', 22], 'Mixe longuement avec presque tout le lait de coco.', 'Verse le reste du lait de coco en spirale et ajoute la coriandre.'],
   },
   {
     id: 'veloute-champignons', title: 'Velouté de champignons rôtis', pitch: 'Un goût de sous-bois, sans une goutte de crème.',
-    photo: require('../../assets/images/recettes/veloute-champignons.jpg'), minutes: 30, servings: 4, price: 1.6, protein: 6, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-champignons.jpg'), minutes: 30, servings: 4, price: 1.5, protein: 6, tags: ['soupe', 'budget'],
     ingredients: ['600 g de champignons bruns', '1 oignon', '2 gousses d’ail', '80 cl de bouillon de légumes', '40 g de noix de cajou', '2 c. à s. d’huile d’olive', '1 c. à c. de thym', 'Persil'],
     steps: ['Tranche les champignons, émince l’oignon et l’ail.', ['Fais dorer les champignons dans l’huile à feu vif. Mets-en une poignée de côté.', 9], ['Ajoute l’oignon, l’ail et le thym.', 4], ['Verse le bouillon, ajoute les noix de cajou et laisse mijoter.', 12], 'Mixe jusqu’à ce que ce soit lisse. Sers avec les champignons gardés et le persil.'],
   },
   {
     id: 'veloute-poivron', title: 'Velouté de poivrons rouges grillés', pitch: 'Les poivrons noircissent au four, et tout change.',
-    photo: require('../../assets/images/recettes/veloute-poivron.jpg'), minutes: 45, servings: 4, price: 1.7, protein: 5, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-poivron.jpg'), minutes: 45, servings: 4, price: 1.8, protein: 5, tags: ['soupe'],
     ingredients: ['4 poivrons rouges', '400 g de tomates pelées', '1 oignon', '2 gousses d’ail', '60 cl de bouillon de légumes', '10 cl de crème de soja', '30 g de graines de courge', '2 c. à s. d’huile d’olive', 'Persil'],
     steps: ['Préchauffe le four à 220 °C. Coupe les poivrons en deux et retire les graines.', ['Pose les poivrons peau vers le haut avec l’oignon et l’ail. Arrose d’huile et enfourne.', 25], 'Laisse tiédir, puis retire la peau des poivrons.', ['Mets le tout dans une casserole avec les tomates et le bouillon. Laisse mijoter.', 10], 'Mixe, puis sers avec la crème de soja, les graines de courge et le persil.'],
   },
   {
     id: 'porridge-fruits', title: 'Porridge chaud, abricots et framboises', pitch: 'Dix minutes, et tu n’as plus faim jusqu’à midi.',
-    photo: require('../../assets/images/recettes/porridge-fruits.jpg'), minutes: 10, servings: 2, price: 1.4, protein: 11, tags: ['dejeuner', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/porridge-fruits.jpg'), minutes: 10, servings: 2, price: 2.3, protein: 11, tags: ['dejeuner', 'rapide'],
     ingredients: ['100 g de flocons d’avoine', '40 cl de lait d’avoine', '1 banane', '80 g d’abricots secs', '100 g de framboises', '1 c. à s. de purée d’amande', '1 pincée de cannelle'],
     steps: ['Coupe les abricots secs en lamelles et la banane en rondelles.', ['Fais chauffer les flocons, le lait d’avoine, la cannelle et la moitié des abricots en remuant.', 6], 'Quand c’est crémeux, retire du feu et ajoute la purée d’amande.', 'Répartis dans deux bols avec la banane, les framboises et le reste des abricots.'],
   },
   {
     id: 'smoothie-bowl', title: 'Smoothie bowl fraises et banane', pitch: 'Une glace au petit-déjeuner, en toute légalité.',
-    photo: require('../../assets/images/recettes/smoothie-bowl.jpg'), minutes: 10, servings: 2, price: 2.3, protein: 8, tags: ['dejeuner', 'rapide', 'sucre'],
+    photo: require('../../assets/images/recettes/smoothie-bowl.jpg'), minutes: 10, servings: 2, price: 2.7, protein: 8, tags: ['dejeuner', 'rapide', 'sucre'],
     ingredients: ['2 bananes congelées', '200 g de fraises surgelées', '15 cl de yaourt de soja', '1 banane', '100 g de myrtilles', '60 g de granola', '1 c. à s. de graines de chia'],
     steps: ['Mixe les bananes congelées, les fraises et le yaourt de soja. La texture doit rester très épaisse.', 'Verse aussitôt dans deux bols.', 'Coupe la banane fraîche en rondelles.', 'Dispose la banane, les myrtilles, le granola et les graines de chia en lignes, puis mange vite.'],
   },
   {
     id: 'bowl-banane-cacahuete', title: 'Bowl banane, fraises et beurre de cacahuète', pitch: 'Celui d’après le sport.',
-    photo: require('../../assets/images/recettes/bowl-banane-cacahuete.jpg'), minutes: 10, servings: 1, price: 2.1, protein: 17, tags: ['dejeuner', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/bowl-banane-cacahuete.jpg'), minutes: 10, servings: 1, price: 2.6, protein: 17, tags: ['dejeuner', 'rapide', 'proteine'],
     ingredients: ['1 banane', '100 g de fraises', '150 g de yaourt de soja', '40 g de granola', '1 c. à s. de beurre de cacahuète', '1 c. à s. de graines de chia', '1 c. à s. de graines de lin', '1 c. à s. de noix de coco râpée'],
     steps: ['Verse le yaourt de soja au fond du bol.', 'Coupe la banane et les fraises, puis range-les côte à côte.', 'Ajoute le granola, une belle cuillère de beurre de cacahuète et la noix de coco.', 'Termine avec les graines de chia et de lin.'],
   },
   {
     id: 'pudding-chia', title: 'Pudding de chia, kiwi et myrtilles', pitch: 'Cinq minutes ce soir, la nuit fait le reste.',
-    photo: require('../../assets/images/recettes/pudding-chia.jpg'), minutes: 15, servings: 2, price: 1.9, protein: 10, tags: ['dejeuner', 'sucre'],
+    photo: require('../../assets/images/recettes/pudding-chia.jpg'), minutes: 15, servings: 2, price: 2.7, protein: 10, tags: ['dejeuner', 'sucre'],
     ingredients: ['50 g de graines de chia', '30 cl de lait d’amande', '1 c. à s. de sirop d’érable', '2 kiwis', '100 g de myrtilles', '150 g de yaourt de soja'],
     steps: ['Mélange les graines de chia, le lait d’amande et le sirop d’érable.', ['Attends un peu, puis remue encore\u00A0: ça évite les paquets.', 5], 'Laisse au frais toute la nuit, ou au moins quatre heures.', 'Écrase la moitié des myrtilles. Coupe les kiwis en rondelles et plaque-les contre les verres.', 'Alterne le pudding, le yaourt et les myrtilles.'],
   },
   {
     id: 'banana-bread', title: 'Banana bread aux noix', pitch: 'Pour les bananes toutes noires que personne ne veut.',
-    photo: require('../../assets/images/recettes/banana-bread.jpg'), minutes: 65, servings: 8, price: 0.7, protein: 5, tags: ['sucre', 'dejeuner', 'budget'],
+    photo: require('../../assets/images/recettes/banana-bread.jpg'), minutes: 65, servings: 8, price: 0.5, protein: 5, tags: ['sucre', 'dejeuner', 'budget'],
     ingredients: ['4 bananes très mûres', '220 g de farine', '90 g de sucre roux', '8 cl d’huile neutre', '8 cl de lait d’avoine', '80 g de noix', '1 sachet de levure chimique', '1 c. à c. de cannelle', '1 pincée de sel'],
     steps: ['Préchauffe le four à 180 °C. Écrase trois bananes à la fourchette.', 'Ajoute le sucre, l’huile et le lait d’avoine, puis mélange.', 'Verse la farine, la levure, la cannelle, le sel et les noix. Mélange juste ce qu’il faut.', 'Verse dans un moule à cake et décore avec la dernière banane en rondelles.', ['Enfourne. C’est prêt quand un couteau ressort sec.', 50], 'Laisse tiédir avant de trancher.'],
   },
   {
     id: 'mousse-chocolat', title: 'Mousse au chocolat magique', pitch: 'L’eau des pois chiches monte en neige. À préparer deux heures avant.',
-    photo: require('../../assets/images/recettes/mousse-chocolat.jpg'), minutes: 20, servings: 4, price: 1.0, protein: 4, tags: ['sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/mousse-chocolat.jpg'), minutes: 20, servings: 4, price: 1.5, protein: 4, tags: ['sucre', 'rapide', 'budget'],
     ingredients: ['1 boîte de pois chiches', '150 g de chocolat noir', '2 c. à s. de sucre', '1/2 citron', '125 g de framboises'],
     steps: ['Fais fondre le chocolat au bain-marie, puis laisse-le tiédir.', 'Égoutte les pois chiches et récupère leur eau. Garde-les pour un houmous.', ['Monte l’eau des pois chiches en neige bien ferme avec quelques gouttes de citron. Ajoute le sucre à la fin.', 8], 'Incorpore le chocolat en trois fois, très doucement, à la spatule.', 'Répartis dans des verres et laisse au frais au moins deux heures.', 'Ajoute les framboises au moment de servir.'],
   },
   {
     id: 'creme-chocolat', title: 'Crème au chocolat au tofu soyeux', pitch: 'Lisse et pleine de protéines. À préparer une heure avant.',
-    photo: require('../../assets/images/recettes/creme-chocolat.jpg'), minutes: 10, servings: 4, price: 1.1, protein: 8, tags: ['sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/creme-chocolat.jpg'), minutes: 10, servings: 4, price: 2.2, protein: 8, tags: ['sucre', 'rapide'],
     ingredients: ['400 g de tofu soyeux', '150 g de chocolat noir', '3 c. à s. de sirop d’érable', '1 pincée de sel', '125 g de framboises', '10 cl de crème de coco'],
     steps: ['Fais fondre le chocolat au bain-marie.', ['Mixe le tofu soyeux, le chocolat fondu, le sirop d’érable et le sel jusqu’à ce que ce soit parfaitement lisse.', 2], 'Verse dans quatre ramequins et laisse prendre une heure au frais.', 'Ajoute une cuillère de crème de coco fouettée et quelques framboises.'],
   },
   {
     id: 'crumble-pommes', title: 'Crumble pommes et avoine', pitch: 'L’odeur de la cuisine quand il fait froid dehors.',
-    photo: require('../../assets/images/recettes/crumble-pommes.jpg'), minutes: 45, servings: 4, price: 0.9, protein: 5, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/crumble-pommes.jpg'), minutes: 45, servings: 4, price: 1, protein: 5, tags: ['sucre', 'budget'],
     ingredients: ['5 pommes', '100 g de flocons d’avoine', '80 g de farine', '70 g de sucre roux', '80 g de margarine végétale', '1 c. à c. de cannelle', '1 citron'],
     steps: ['Préchauffe le four à 180 °C. Coupe les pommes en morceaux et mélange-les avec le jus du citron et la cannelle.', 'Du bout des doigts, mélange la farine, les flocons, le sucre et la margarine pour former de grosses miettes.', 'Répartis les pommes dans quatre ramequins et couvre de pâte.', ['Enfourne jusqu’à ce que le dessus soit bien doré.', 30], 'Laisse tiédir un peu avant de servir.'],
   },
@@ -297,7 +298,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'penne-courge', title: 'Penne crème de courge', pitch: 'Une sauce orange et veloutée, sans une goutte de crème de lait.',
-    photo: require('../../assets/images/recettes/penne-courge.jpg'), minutes: 35, servings: 4, price: 1.3, protein: 12, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/penne-courge.jpg'), minutes: 35, servings: 4, price: 1.1, protein: 12, tags: ['plat', 'budget'],
     ingredients: ['350 g de penne', '600 g de courge butternut', '1 oignon', '2 gousses d’ail', '15 cl de crème de soja', '2 c. à s. d’huile d’olive', '1 pincée de piment en flocons', '1/2 bouquet de persil', 'Sel et poivre'],
     steps: [
       'Pèle la courge et coupe-la en petits dés. Émince l’oignon et l’ail.',
@@ -310,7 +311,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'penne-champignons-epinards', title: 'Penne champignons épinards', pitch: 'Des champignons bien dorés, des épinards à peine fondus.',
-    photo: require('../../assets/images/recettes/penne-champignons-epinards.jpg'), minutes: 25, servings: 4, price: 1.7, protein: 17, tags: ['plat', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/penne-champignons-epinards.jpg'), minutes: 25, servings: 4, price: 1.9, protein: 17, tags: ['plat', 'rapide', 'proteine'],
     ingredients: ['350 g de penne', '400 g de champignons bruns', '200 g d’épinards frais', '1 boîte de pois chiches', '6 tomates séchées', '3 gousses d’ail', '2 c. à s. de sauce soja', '2 c. à s. d’huile d’olive', 'Poivre'],
     steps: [
       ['Cuis les penne dans une grande casserole d’eau salée. Garde un verre d’eau de cuisson.', 10],
@@ -323,7 +324,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'spaghettis-aubergine', title: 'Spaghettis crème d’aubergine', pitch: 'L’aubergine et le poivron rôtis deviennent une sauce onctueuse.',
-    photo: require('../../assets/images/recettes/spaghettis-aubergine.jpg'), minutes: 45, servings: 4, price: 1.8, protein: 14, tags: ['plat'],
+    photo: require('../../assets/images/recettes/spaghettis-aubergine.jpg'), minutes: 45, servings: 4, price: 1.5, protein: 14, tags: ['plat', 'budget'],
     ingredients: ['350 g de spaghettis', '2 aubergines', '1 poivron rouge', '2 tomates', '3 gousses d’ail', '40 g d’amandes effilées', '3 c. à s. d’huile d’olive', '1 c. à c. d’origan', 'Sel et poivre'],
     steps: [
       'Préchauffe le four à 210 °C.',
@@ -336,7 +337,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'dal-courge', title: 'Dal de lentilles à la courge', pitch: 'Le plat doudou indien : doux, épicé et nourrissant.',
-    photo: require('../../assets/images/recettes/dal-courge.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 18, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/dal-courge.jpg'), minutes: 35, servings: 4, price: 1.4, protein: 18, tags: ['plat', 'proteine', 'budget'],
     ingredients: ['250 g de lentilles corail', '400 g de courge', '2 tomates', '1 oignon', '4 gousses d’ail', '20 cl de lait de coco', '2 c. à c. de cumin en graines', '1 c. à c. de curcuma', '2 piments séchés', '2 c. à s. d’huile', '250 g de riz basmati', 'Sel'],
     steps: [
       'Émince l’oignon, hache la moitié de l’ail. Coupe la courge et les tomates en petits dés.',
@@ -350,7 +351,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'curry-lentilles-aubergine', title: 'Curry vert lentilles aubergine', pitch: 'Aubergine fondante, épinards et coco sur un grand lit de riz.',
-    photo: require('../../assets/images/recettes/curry-lentilles-aubergine.jpg'), minutes: 40, servings: 4, price: 1.7, protein: 19, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/curry-lentilles-aubergine.jpg'), minutes: 40, servings: 4, price: 1.8, protein: 19, tags: ['plat', 'proteine'],
     ingredients: ['1 aubergine', '200 g de lentilles corail', '200 g d’épinards', '40 cl de lait de coco', '1 oignon', '2 gousses d’ail', '1 morceau de gingembre', '2 c. à s. de curry', '2 c. à s. d’huile', '250 g de riz', '1/2 bouquet de coriandre', 'Sel'],
     steps: [
       'Coupe l’aubergine en petits dés. Émince l’oignon, râpe l’ail et le gingembre.',
@@ -364,7 +365,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'chou-fleur-tikka', title: 'Chou-fleur tikka masala', pitch: 'Grillé au four, puis posé sur une sauce tomate coco épicée.',
-    photo: require('../../assets/images/recettes/chou-fleur-tikka.jpg'), minutes: 45, servings: 4, price: 1.8, protein: 15, tags: ['plat'],
+    photo: require('../../assets/images/recettes/chou-fleur-tikka.jpg'), minutes: 45, servings: 4, price: 2.1, protein: 15, tags: ['plat'],
     ingredients: ['1 chou-fleur', '1 boîte de pois chiches', '400 g de tomates concassées', '20 cl de lait de coco', '1 oignon', '3 gousses d’ail', '2 c. à s. de garam masala', '1 c. à c. de paprika fumé', '3 c. à s. d’huile', '250 g de riz basmati', '1/2 bouquet de coriandre', 'Sel'],
     steps: [
       'Préchauffe le four à 220 °C. Détaille le chou-fleur en petits bouquets.',
@@ -378,7 +379,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'wok-chou-fleur', title: 'Wok de légumes croquants', pitch: 'Beaucoup de couleurs, une sauce brillante, prêt avant une livraison.',
-    photo: require('../../assets/images/recettes/wok-chou-fleur.jpg'), minutes: 25, servings: 4, price: 1.9, protein: 11, tags: ['plat', 'rapide'],
+    photo: require('../../assets/images/recettes/wok-chou-fleur.jpg'), minutes: 25, servings: 4, price: 2, protein: 11, tags: ['plat', 'rapide'],
     ingredients: ['1/2 chou-fleur', '1 poivron rouge', '1 poivron jaune', '200 g de champignons', '1/2 brocoli', '2 gousses d’ail', '1 morceau de gingembre', '4 c. à s. de sauce soja', '1 c. à s. de sirop d’agave', '1 c. à s. de maïzena', '2 c. à s. d’huile de sésame', '250 g de riz'],
     steps: [
       ['Lance le riz rincé, à couvert.', 12],
@@ -392,7 +393,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'korma-legumes', title: 'Korma de légumes', pitch: 'Une sauce douce aux noix de cajou, parfaite si tu n’aimes pas le piquant.',
-    photo: require('../../assets/images/recettes/korma-legumes.jpg'), minutes: 45, servings: 4, price: 2.1, protein: 11, tags: ['plat'],
+    photo: require('../../assets/images/recettes/korma-legumes.jpg'), minutes: 45, servings: 4, price: 1.9, protein: 11, tags: ['plat'],
     ingredients: ['1/2 chou-fleur', '3 carottes', '1 patate douce', '150 g de haricots verts', '80 g de noix de cajou', '20 cl de lait de coco', '2 c. à s. de concentré de tomate', '1 oignon', '2 gousses d’ail', '2 c. à s. de curry doux', '2 c. à s. d’huile', 'Sel'],
     steps: [
       ['Couvre les noix de cajou d’eau bouillante et laisse-les gonfler.', 15],
@@ -405,7 +406,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'nouilles-coco', title: 'Nouilles coco au tofu', pitch: 'Des vermicelles qui boivent une sauce coco, citron vert et soja.',
-    photo: require('../../assets/images/recettes/nouilles-coco.jpg'), minutes: 25, servings: 4, price: 2.2, protein: 17, tags: ['plat', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/nouilles-coco.jpg'), minutes: 25, servings: 4, price: 2.4, protein: 17, tags: ['plat', 'rapide', 'proteine'],
     ingredients: ['200 g de vermicelles de riz', '300 g de tofu ferme', '20 cl de lait de coco', '2 carottes', '1/2 brocoli', '1/4 de chou-fleur', '3 c. à s. de sauce soja', '1 citron vert', '2 gousses d’ail', '2 c. à s. d’huile', '1/2 bouquet de coriandre'],
     steps: [
       ['Couvre les vermicelles d’eau bouillante, puis égoutte-les.', 5],
@@ -418,7 +419,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'soupe-miso', title: 'Soupe miso tofu champignons', pitch: 'Un bouillon qui réchauffe en un quart d’heure.',
-    photo: require('../../assets/images/recettes/soupe-miso.jpg'), minutes: 15, servings: 2, price: 1.9, protein: 14, tags: ['soupe', 'rapide'],
+    photo: require('../../assets/images/recettes/soupe-miso.jpg'), minutes: 15, servings: 2, price: 3.5, protein: 14, tags: ['soupe', 'rapide'],
     ingredients: ['200 g de tofu soyeux', '150 g de shiitakés', '3 c. à s. de miso', '2 c. à s. de wakamé séché', '3 petits oignons verts', '1 c. à s. de sauce soja', '1 c. à s. de graines de sésame'],
     steps: [
       'Émince les shiitakés et les petits oignons. Coupe le tofu en cubes.',
@@ -430,7 +431,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'glaces-banane', title: 'Glaces banane chocolat', pitch: 'Dix minutes de travail, le congélateur fait le reste.',
-    photo: require('../../assets/images/recettes/glaces-banane.jpg'), minutes: 250, servings: 6, price: 0.7, protein: 3, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/glaces-banane.jpg'), minutes: 250, servings: 6, price: 0.9, protein: 3, tags: ['sucre', 'budget'],
     ingredients: ['3 bananes', '40 cl de lait de coco', '150 g de chocolat noir', '3 c. à s. de sirop d’agave', '1 pincée de sel'],
     steps: [
       ['Chauffe le lait de coco doucement, sans le faire bouillir.', 3],
@@ -443,7 +444,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bouchees-coco', title: 'Bouchées choco coco', pitch: 'Pas de four, et une réserve de douceurs pour la semaine.',
-    photo: require('../../assets/images/recettes/bouchees-coco.jpg'), minutes: 20, servings: 6, price: 0.6, protein: 4, tags: ['sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/bouchees-coco.jpg'), minutes: 20, servings: 6, price: 0.7, protein: 4, tags: ['sucre', 'rapide', 'budget'],
     ingredients: ['200 g de dattes dénoyautées', '80 g de flocons d’avoine', '60 g de chocolat noir', '2 c. à s. de cacao', '2 c. à s. de purée d’amande', '60 g de noix de coco râpée', '1 pincée de sel'],
     steps: [
       ['Couvre les dattes d’eau chaude, puis égoutte-les.', 5],
@@ -455,7 +456,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'granola-pomme', title: 'Granola pomme chocolat', pitch: 'Du croustillant maison, bien moins sucré que celui du paquet.',
-    photo: require('../../assets/images/recettes/granola-pomme.jpg'), minutes: 45, servings: 8, price: 0.5, protein: 6, tags: ['dejeuner', 'sucre', 'budget'],
+    photo: require('../../assets/images/recettes/granola-pomme.jpg'), minutes: 45, servings: 8, price: 0.7, protein: 6, tags: ['dejeuner', 'sucre', 'budget'],
     ingredients: ['300 g de flocons d’avoine', '1 pomme', '80 g de noisettes', '60 g de chocolat noir', '4 c. à s. d’huile de coco', '4 c. à s. de sirop d’érable', '1 c. à c. de cannelle', '1 pincée de sel'],
     steps: [
       'Préchauffe le four à 160 °C. Râpe la pomme et presse-la pour retirer le jus.',
@@ -468,7 +469,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'carrot-cake', title: 'Carrot cake aux noix', pitch: 'Moelleux grâce à la pomme, avec un vrai glaçage crémeux.',
-    photo: require('../../assets/images/recettes/carrot-cake.jpg'), minutes: 70, servings: 8, price: 1.1, protein: 7, tags: ['sucre'],
+    photo: require('../../assets/images/recettes/carrot-cake.jpg'), minutes: 70, servings: 8, price: 1, protein: 7, tags: ['sucre', 'budget'],
     ingredients: ['250 g de carottes', '1 pomme', '250 g de farine', '130 g de sucre roux', '80 g de noix', '1 sachet de levure chimique', '2 c. à c. de cannelle', '12 cl d’huile neutre', '15 cl de lait d’avoine', '200 g de fromage frais végétal', '60 g de sucre glace', '1 pincée de sel'],
     steps: [
       'Préchauffe le four à 180 °C. Râpe finement les carottes et la pomme.',
@@ -496,7 +497,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'semoule-poivrons', title: 'Semoule aux poivrons grillés', pitch: 'Haricots rouges, maïs et une sauce aux herbes qui réveille tout.',
-    photo: require('../../assets/images/recettes/semoule-poivrons.jpg'), minutes: 30, servings: 4, price: 1.6, protein: 14, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/semoule-poivrons.jpg'), minutes: 30, servings: 4, price: 1.8, protein: 14, tags: ['plat'],
     ingredients: ['6 petits poivrons', '250 g de semoule', '1 boîte de haricots rouges', '150 g de maïs', '1 bouquet de persil', '1 citron', '1 gousse d’ail', '2 c. à s. de graines de courge grillées', '5 c. à s. d’huile d’olive', 'Sel et poivre'],
     steps: [
       'Préchauffe le gril du four.',
@@ -509,7 +510,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'chili-patate-douce', title: 'Chili patate douce lentilles', pitch: 'Il est encore meilleur le lendemain : fais-en trop.',
-    photo: require('../../assets/images/recettes/chili-patate-douce.jpg'), minutes: 45, servings: 4, price: 1.6, protein: 21, tags: ['plat', 'proteine', 'budget'],
+    photo: require('../../assets/images/recettes/chili-patate-douce.jpg'), minutes: 45, servings: 4, price: 2.1, protein: 21, tags: ['plat', 'proteine'],
     ingredients: ['2 patates douces', '1 boîte de haricots rouges', '120 g de lentilles vertes', '400 g de tomates concassées', '1 poivron rouge', '1 oignon', '2 gousses d’ail', '1 avocat', '2 c. à c. de cumin', '1 c. à c. de paprika fumé', '2 c. à s. d’huile', '4 c. à s. de yaourt de soja', '1/2 bouquet de ciboulette', 'Sel'],
     steps: [
       'Coupe les patates douces et le poivron en dés. Émince l’oignon et l’ail.',
@@ -522,7 +523,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'legumes-rotis', title: 'Légumes d’hiver rôtis', pitch: 'Une plaque, un four chaud, et des bords bien caramélisés.',
-    photo: require('../../assets/images/recettes/legumes-rotis.jpg'), minutes: 50, servings: 4, price: 1.2, protein: 5, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/legumes-rotis.jpg'), minutes: 50, servings: 4, price: 1.8, protein: 5, tags: ['plat'],
     ingredients: ['4 carottes', '2 patates douces', '2 panais', '2 oignons rouges', '4 gousses d’ail', '3 c. à s. d’huile d’olive', '1 c. à s. de sirop d’érable', '1 c. à c. de thym', '3 c. à s. de tahini', '1/2 citron', 'Sel et poivre'],
     steps: [
       'Préchauffe le four à 210 °C.',
@@ -547,7 +548,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'aloo-gobi', title: 'Aloo gobi coco', pitch: 'Chou-fleur et pommes de terre au curcuma, sur du riz bien blanc.',
-    photo: require('../../assets/images/recettes/aloo-gobi.jpg'), minutes: 40, servings: 4, price: 1.3, protein: 9, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/aloo-gobi.jpg'), minutes: 40, servings: 4, price: 1.2, protein: 9, tags: ['plat', 'budget'],
     ingredients: ['1/2 chou-fleur', '500 g de pommes de terre', '2 carottes', '20 cl de lait de coco', '1 oignon', '2 gousses d’ail', '1 morceau de gingembre', '2 c. à c. de curcuma', '1 c. à c. de cumin', '2 c. à s. d’huile', '250 g de riz', 'Sel'],
     steps: [
       'Coupe les pommes de terre et les carottes en dés, le chou-fleur en petits bouquets. Émince l’oignon.',
@@ -560,7 +561,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'mijote-petits-pois', title: 'Mijoté de petits pois carottes', pitch: 'Un classique de grand-mère, en version tomate et tout végétal.',
-    photo: require('../../assets/images/recettes/mijote-petits-pois.jpg'), minutes: 40, servings: 4, price: 1.1, protein: 9, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/mijote-petits-pois.jpg'), minutes: 40, servings: 4, price: 1.2, protein: 9, tags: ['plat', 'budget'],
     ingredients: ['4 carottes', '500 g de pommes de terre', '300 g de petits pois surgelés', '2 tomates', '1 oignon', '2 gousses d’ail', '2 c. à s. de concentré de tomate', '1 c. à c. de paprika', '2 c. à s. d’huile d’olive', '1/2 bouquet de coriandre', 'Sel et poivre'],
     steps: [
       'Coupe les carottes en rondelles, les pommes de terre et les tomates en dés.',
@@ -586,7 +587,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'nouilles-froides', title: 'Nouilles froides concombre poivron', pitch: 'Fraîches et citronnées, pour les jours où tu ne veux pas cuisiner.',
-    photo: require('../../assets/images/recettes/nouilles-froides.jpg'), minutes: 15, servings: 2, price: 1.5, protein: 8, tags: ['salade', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/nouilles-froides.jpg'), minutes: 15, servings: 2, price: 2.9, protein: 8, tags: ['salade', 'rapide'],
     ingredients: ['150 g de vermicelles de riz', '1 concombre', '1 poivron vert', '1/2 poivron rouge', '2 petits oignons verts', '3 c. à s. de sauce soja', '1 citron vert', '1 c. à s. d’huile de sésame', '1 c. à c. de sucre', 'Poivre'],
     steps: [
       ['Couvre les vermicelles d’eau bouillante. Rince-les ensuite à l’eau froide.', 5],
@@ -597,7 +598,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'brouillade-tofu', title: 'Brouillade de tofu à l’avocat', pitch: 'Le brunch salé qui remplace les œufs brouillés sans rien regretter.',
-    photo: require('../../assets/images/recettes/brouillade-tofu.jpg'), minutes: 20, servings: 2, price: 2.3, protein: 26, tags: ['dejeuner', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/brouillade-tofu.jpg'), minutes: 20, servings: 2, price: 3.9, protein: 26, tags: ['dejeuner', 'rapide', 'proteine'],
     ingredients: ['300 g de tofu ferme', '1/2 boîte de pois chiches', '1 avocat', '1/4 de chou rouge', '100 g d’épinards', '1 oignon', '1 c. à c. de curcuma', '2 c. à s. de levure maltée', '2 c. à s. d’huile d’olive', '1 c. à s. de sauce pimentée', 'Sel et poivre'],
     steps: [
       'Émiette le tofu à la fourchette. Émince l’oignon et le chou rouge.',
@@ -609,7 +610,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bowl-avocat-orange', title: 'Bowl avocat orange', pitch: 'Du croquant, du fondant, de l’acidulé : un bol à prendre en photo.',
-    photo: require('../../assets/images/recettes/bowl-avocat-orange.jpg'), minutes: 30, servings: 2, price: 3.1, protein: 20, tags: ['salade', 'dejeuner', 'proteine'],
+    photo: require('../../assets/images/recettes/bowl-avocat-orange.jpg'), minutes: 30, servings: 2, price: 3.8, protein: 20, tags: ['salade', 'dejeuner', 'proteine'],
     ingredients: ['150 g de riz', '150 g de tofu fumé', '1 avocat', '1/2 concombre', '1 orange', '80 g d’edamame', '80 g de maïs', '4 radis', '1 carotte', '2 poignées de salade', '2 c. à s. de sauce soja', '1 c. à s. d’huile de sésame', '1 c. à s. de vinaigre de riz'],
     steps: [
       ['Cuis le riz rincé à couvert, puis laisse-le tiédir.', 12],
@@ -622,7 +623,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'tofu-pak-choi', title: 'Tofu doré au pak choï', pitch: 'Du tofu qui boit la sauce, un légume vert et du piment frais.',
-    photo: require('../../assets/images/recettes/tofu-pak-choi.jpg'), minutes: 30, servings: 2, price: 2.6, protein: 25, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/tofu-pak-choi.jpg'), minutes: 30, servings: 2, price: 3.9, protein: 25, tags: ['plat', 'proteine'],
     ingredients: ['300 g de tofu ferme', '2 pak choï', '100 g de champignons', '1 piment rouge', '2 gousses d’ail', '3 c. à s. de sauce soja', '1 c. à s. de vinaigre de riz', '1 c. à c. de sucre', '2 c. à s. d’huile', '150 g de riz', '1/2 bouquet de coriandre'],
     steps: [
       ['Cuis le riz rincé à couvert.', 12],
@@ -646,7 +647,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-betterave', title: 'Velouté de betterave à la pomme', pitch: 'Doux, un peu acidulé, et d’une couleur folle.',
-    photo: require('../../assets/images/recettes/veloute-betterave.jpg'), minutes: 30, servings: 4, price: 1.2, protein: 4, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-betterave.jpg'), minutes: 30, servings: 4, price: 1.1, protein: 4, tags: ['soupe', 'budget'],
     ingredients: ['4 betteraves cuites', '1 pomme', '1 oignon', '1 pomme de terre', '70 cl de bouillon de légumes', '15 cl de crème de soja', '1 c. à s. d’huile d’olive', '1 c. à s. de vinaigre de cidre', '2 petits oignons verts', 'Sel et poivre'],
     steps: [
       'Coupe les betteraves et la pomme de terre en dés. Émince l’oignon. Garde un quart de la pomme pour la fin.',
@@ -658,7 +659,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'borsch', title: 'Borsch aux légumes', pitch: 'La grande soupe rouge d’Ukraine, version tout légumes.',
-    photo: require('../../assets/images/recettes/borsch.jpg'), minutes: 60, servings: 6, price: 1.1, protein: 6, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/borsch.jpg'), minutes: 60, servings: 6, price: 0.9, protein: 6, tags: ['soupe', 'budget'],
     ingredients: ['4 betteraves crues', '2 carottes', '3 pommes de terre', '1/4 de chou rouge', '1 oignon', '2 gousses d’ail', '2 c. à s. de concentré de tomate', '1,5 l de bouillon de légumes', '2 c. à s. d’huile', '1 c. à s. de vinaigre de cidre', '1/2 bouquet de persil', 'Sel et poivre'],
     steps: [
       'Pèle et râpe les betteraves et les carottes. Coupe les pommes de terre en dés, émince le chou, l’oignon et l’ail.',
@@ -671,7 +672,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'spaghettis-courgette', title: 'Spaghettis courgettes tomates', pitch: 'Le plat d’été qu’on fait sans regarder la recette.',
-    photo: require('../../assets/images/recettes/spaghettis-courgette.jpg'), minutes: 25, servings: 4, price: 1.4, protein: 12, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/spaghettis-courgette.jpg'), minutes: 25, servings: 4, price: 1.3, protein: 12, tags: ['plat', 'rapide', 'budget'],
     ingredients: ['350 g de spaghettis', '3 courgettes', '4 tomates', '3 gousses d’ail', '3 c. à s. d’huile d’olive', '1/2 bouquet de basilic', '1 pincée de piment en flocons', 'Sel et poivre'],
     steps: [
       'Coupe les courgettes en demi-rondelles et les tomates en dés. Émince l’ail.',
@@ -683,7 +684,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'courgettes-dorees', title: 'Courgettes dorées au persil', pitch: 'Fines, croustillantes sur les bords, prêtes en un quart d’heure.',
-    photo: require('../../assets/images/recettes/courgettes-dorees.jpg'), minutes: 15, servings: 2, price: 1.2, protein: 3, tags: ['rapide'],
+    photo: require('../../assets/images/recettes/courgettes-dorees.jpg'), minutes: 15, servings: 2, price: 1.4, protein: 3, tags: ['rapide', 'budget'],
     ingredients: ['3 courgettes', '2 gousses d’ail', '2 c. à s. d’huile d’olive', '1/2 bouquet de persil', '1/2 citron', 'Sel et poivre'],
     steps: [
       'Tranche les courgettes en rondelles très fines et sèche-les dans un torchon.',
@@ -695,7 +696,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'fusillis-mais', title: 'Fusillis au poivron et au maïs', pitch: 'Une poêlée colorée et un peu piquante, parfaite pour le lendemain.',
-    photo: require('../../assets/images/recettes/fusillis-mais.jpg'), minutes: 25, servings: 4, price: 1.3, protein: 13, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/fusillis-mais.jpg'), minutes: 25, servings: 4, price: 1, protein: 13, tags: ['plat', 'rapide', 'budget'],
     ingredients: ['350 g de fusillis', '1 poivron vert', '200 g de maïs', '400 g de tomates concassées', '1 oignon', '2 gousses d’ail', '2 c. à c. de curry', '1 pincée de piment en flocons', '2 c. à s. d’huile', 'Sel'],
     steps: [
       ['Cuis les fusillis dans une grande casserole d’eau salée. Garde un verre d’eau de cuisson.', 9],
@@ -718,7 +719,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'pommes-de-terre-persillees', title: 'Pommes de terre dorées au persil', pitch: 'Croustillantes dehors, fondantes dedans, et rien de compliqué.',
-    photo: require('../../assets/images/recettes/pommes-de-terre-persillees.jpg'), minutes: 40, servings: 4, price: 0.6, protein: 4, tags: ['budget'],
+    photo: require('../../assets/images/recettes/pommes-de-terre-persillees.jpg'), minutes: 40, servings: 4, price: 0.9, protein: 4, tags: ['budget'],
     ingredients: ['1 kg de pommes de terre', '4 gousses d’ail', '4 c. à s. d’huile d’olive', '1 bouquet de persil', 'Sel et poivre'],
     steps: [
       'Coupe les pommes de terre en quartiers. Rince-les pour enlever l’amidon.',
@@ -757,7 +758,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-brocoli', title: 'Velouté de brocoli', pitch: 'Vert vif et crémeux, sans crème : c’est la pomme de terre qui fait tout.',
-    photo: require('../../assets/images/recettes/veloute-brocoli.jpg'), minutes: 30, servings: 4, price: 1.1, protein: 6, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-brocoli.jpg'), minutes: 30, servings: 4, price: 1, protein: 6, tags: ['soupe', 'budget'],
     ingredients: ['1 brocoli', '2 pommes de terre', '1 oignon', '2 gousses d’ail', '80 cl de bouillon de légumes', '2 c. à s. d’huile d’olive', '1/2 bouquet de coriandre', 'Sel et poivre'],
     steps: [
       'Détaille le brocoli, coupe les pommes de terre en petits dés. Émince l’oignon et l’ail.',
@@ -770,7 +771,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'soupe-petits-pois-brocoli', title: 'Soupe brocoli, carottes et petits pois', pitch: 'Un bol plein de morceaux, pour les soirs où il fait froid.',
-    photo: require('../../assets/images/recettes/soupe-petits-pois-brocoli.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 8, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/soupe-petits-pois-brocoli.jpg'), minutes: 35, servings: 4, price: 1, protein: 8, tags: ['soupe', 'budget'],
     ingredients: ['1/2 brocoli', '3 carottes', '250 g de petits pois surgelés', '1 branche de céleri', '1 pomme de terre', '1 oignon', '1 l de bouillon de légumes', '2 c. à s. d’huile d’olive', '1 c. à c. de thym', 'Sel et poivre'],
     steps: [
       'Coupe les carottes, la pomme de terre et le céleri en dés. Détaille le brocoli. Émince l’oignon.',
@@ -782,7 +783,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-poireau-tofu', title: 'Velouté poireau et tofu croustillant', pitch: 'Des cubes de tofu dorés à la place des croûtons.',
-    photo: require('../../assets/images/recettes/veloute-poireau-tofu.jpg'), minutes: 40, servings: 4, price: 1.7, protein: 13, tags: ['soupe', 'proteine'],
+    photo: require('../../assets/images/recettes/veloute-poireau-tofu.jpg'), minutes: 40, servings: 4, price: 1.5, protein: 13, tags: ['soupe', 'proteine', 'budget'],
     ingredients: ['3 poireaux', '2 pommes de terre', '200 g de tofu ferme', '2 branches de céleri', '90 cl de bouillon de légumes', '3 c. à s. d’huile d’olive', '1 c. à c. de curry', '1 c. à s. de sauce soja', '1 pincée de piment en flocons', 'Sel et poivre'],
     steps: [
       'Lave bien les poireaux et émince-les. Coupe les pommes de terre et le céleri en dés.',
@@ -794,7 +795,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-petits-pois', title: 'Velouté de petits pois', pitch: 'Du congélateur au bol en vingt minutes, avec un goût de printemps.',
-    photo: require('../../assets/images/recettes/veloute-petits-pois.jpg'), minutes: 20, servings: 4, price: 1.2, protein: 8, tags: ['soupe', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-petits-pois.jpg'), minutes: 20, servings: 4, price: 0.9, protein: 8, tags: ['soupe', 'rapide', 'budget'],
     ingredients: ['600 g de petits pois surgelés', '1 oignon', '60 cl de bouillon de légumes', '10 cl de crème de soja', '1/2 bouquet de menthe', '1 c. à s. d’huile d’olive', 'Sel et poivre'],
     steps: [
       ['Fais revenir l’oignon émincé dans l’huile d’olive.', 5],
@@ -806,7 +807,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-chou-mais', title: 'Salade de chou croquante au maïs', pitch: 'Fraîche, crémeuse, et elle tient bien jusqu’au lendemain.',
-    photo: require('../../assets/images/recettes/salade-chou-mais.jpg'), minutes: 15, servings: 4, price: 1.1, protein: 5, tags: ['salade', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/salade-chou-mais.jpg'), minutes: 15, servings: 4, price: 1.4, protein: 5, tags: ['salade', 'rapide', 'budget'],
     ingredients: ['1/2 chou blanc', '200 g de maïs', '1 concombre', '2 tomates', '1 yaourt de soja', '1 c. à s. de moutarde', '1 citron', '1/2 bouquet d’aneth', 'Sel et poivre'],
     steps: [
       'Émince le chou très finement. Sale-le et masse-le une minute avec les mains : il devient tendre.',
@@ -817,7 +818,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salsa-mais-avocat', title: 'Salsa de maïs et tartines grillées', pitch: 'À partager au milieu de la table, avec du pain bien croustillant.',
-    photo: require('../../assets/images/recettes/salsa-mais-avocat.jpg'), minutes: 15, servings: 4, price: 1.6, protein: 7, tags: ['dejeuner', 'rapide'],
+    photo: require('../../assets/images/recettes/salsa-mais-avocat.jpg'), minutes: 15, servings: 4, price: 2, protein: 7, tags: ['dejeuner', 'rapide'],
     ingredients: ['300 g de maïs', '2 avocats', '1 poivron rouge', '1 oignon rouge', '1 citron vert', '1/2 bouquet de coriandre', '8 tranches de pain complet', '2 c. à s. d’huile d’olive', 'Sel'],
     steps: [
       ['Fais griller le maïs à sec dans une poêle bien chaude, jusqu’à ce qu’il dore.', 5],
@@ -829,7 +830,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bowl-quinoa-avocat', title: 'Bowl quinoa, avocat et pois chiches', pitch: 'Complet, coloré, et il cale vraiment jusqu’au soir.',
-    photo: require('../../assets/images/recettes/bowl-quinoa-avocat.jpg'), minutes: 30, servings: 2, price: 2.8, protein: 20, tags: ['salade', 'dejeuner', 'proteine'],
+    photo: require('../../assets/images/recettes/bowl-quinoa-avocat.jpg'), minutes: 30, servings: 2, price: 3.6, protein: 20, tags: ['salade', 'dejeuner', 'proteine'],
     ingredients: ['150 g de quinoa', '1 boîte de pois chiches', '1 avocat', '2 tomates', '100 g d’épinards', '1 oignon rouge', '30 g de pistaches', '1 c. à c. de paprika fumé', '2 c. à s. d’huile d’olive', '1/2 citron', 'Sel'],
     steps: [
       ['Rince le quinoa, puis cuis-le à couvert dans deux fois son volume d’eau salée.', 13],
@@ -841,7 +842,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'quinoa-cajou', title: 'Quinoa aux noix de cajou', pitch: 'Beaucoup de textures, et une sauce soja et sésame qui lie tout.',
-    photo: require('../../assets/images/recettes/quinoa-cajou.jpg'), minutes: 25, servings: 2, price: 2.7, protein: 16, tags: ['salade', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/quinoa-cajou.jpg'), minutes: 25, servings: 2, price: 2.9, protein: 16, tags: ['salade', 'rapide', 'proteine'],
     ingredients: ['150 g de quinoa', '60 g de noix de cajou', '200 g de tomates cerises', '100 g de chou kale', '1 carotte', '2 c. à s. de sauce soja', '1 c. à s. d’huile de sésame', '1 c. à s. de graines de sésame noir', '1/2 citron'],
     steps: [
       ['Rince le quinoa, puis cuis-le à couvert dans deux fois son volume d’eau.', 13],
@@ -853,7 +854,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'taboule-quinoa', title: 'Taboulé de quinoa au citron vert', pitch: 'Un taboulé bien frais, plus nourrissant que l’original.',
-    photo: require('../../assets/images/recettes/taboule-quinoa.jpg'), minutes: 25, servings: 4, price: 1.6, protein: 8, tags: ['salade', 'rapide'],
+    photo: require('../../assets/images/recettes/taboule-quinoa.jpg'), minutes: 25, servings: 4, price: 2, protein: 8, tags: ['salade', 'rapide'],
     ingredients: ['200 g de quinoa', '4 tomates', '1 concombre', '1 oignon rouge', '2 citrons verts', '1 bouquet de menthe', '1/2 bouquet de persil', '3 c. à s. d’huile d’olive', 'Sel et poivre'],
     steps: [
       ['Rince le quinoa, puis cuis-le à couvert dans deux fois son volume d’eau salée.', 13],
@@ -864,7 +865,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bol-quinoa-haricots', title: 'Quinoa, haricots verts et haricots blancs', pitch: 'Deux haricots, un quinoa bien parfumé, et l’assiette est complète.',
-    photo: require('../../assets/images/recettes/bol-quinoa-haricots.jpg'), minutes: 30, servings: 4, price: 1.7, protein: 17, tags: ['plat', 'proteine', 'budget'],
+    photo: require('../../assets/images/recettes/bol-quinoa-haricots.jpg'), minutes: 30, servings: 4, price: 2, protein: 17, tags: ['plat', 'proteine'],
     ingredients: ['250 g de quinoa', '400 g de haricots verts', '1 boîte de haricots blancs', '200 g de sauce tomate', '1 oignon', '2 gousses d’ail', '1 c. à c. de cumin', '3 c. à s. d’huile d’olive', '1/2 bouquet de coriandre', 'Sel'],
     steps: [
       ['Rince le quinoa, puis cuis-le à couvert dans deux fois son volume d’eau salée.', 13],
@@ -876,7 +877,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'burger-pois-chiches', title: 'Burger croustillant de pois chiches', pitch: 'Une galette dorée, une sauce barbecue, et on en redemande.',
-    photo: require('../../assets/images/recettes/burger-pois-chiches.jpg'), minutes: 40, servings: 4, price: 1.9, protein: 18, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/burger-pois-chiches.jpg'), minutes: 40, servings: 4, price: 1.6, protein: 18, tags: ['plat', 'proteine'],
     ingredients: ['2 boîtes de pois chiches', '80 g de chapelure', '1 oignon rouge', '2 gousses d’ail', '1 c. à c. de cumin', '2 c. à s. de farine', '4 pains à burger sans lait', '1 concombre', '6 c. à s. de sauce barbecue sans miel', '4 c. à s. d’huile', 'Sel'],
     steps: [
       'Égoutte et sèche bien les pois chiches. Mixe-les grossièrement avec l’ail, le cumin, la farine, la moitié de l’oignon et du sel.',
@@ -889,7 +890,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'sandwich-arc-en-ciel', title: 'Sandwich de toutes les couleurs', pitch: 'Chaque couche a sa couleur. Coupe-le en deux et prends la photo.',
-    photo: require('../../assets/images/recettes/sandwich-arc-en-ciel.jpg'), minutes: 20, servings: 2, price: 2.2, protein: 13, tags: ['dejeuner', 'rapide'],
+    photo: require('../../assets/images/recettes/sandwich-arc-en-ciel.jpg'), minutes: 20, servings: 2, price: 2, protein: 13, tags: ['dejeuner', 'rapide'],
     ingredients: ['4 tranches de pain', '100 g de houmous', '1/4 de chou rouge', '1 carotte', '1 tomate', '1/2 concombre', '1 betterave cuite', '1 c. à s. de vinaigre de cidre', 'Sel et poivre'],
     steps: [
       'Émince le chou très finement et mélange-le avec le vinaigre et une pincée de sel.',
@@ -901,7 +902,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-poireau', title: 'Velouté vert et toasts à l’ail', pitch: 'Poireau, épinards et tartines frottées à l’ail : simple et réconfortant.',
-    photo: require('../../assets/images/recettes/veloute-poireau.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 7, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-poireau.jpg'), minutes: 35, servings: 4, price: 1.4, protein: 7, tags: ['soupe', 'budget'],
     ingredients: ['3 poireaux', '150 g d’épinards', '2 pommes de terre', '80 cl de bouillon de légumes', '3 gousses d’ail', '8 tranches de baguette', '3 c. à s. d’huile d’olive', '1/2 bouquet de persil', 'Sel et poivre'],
     steps: [
       'Lave les poireaux et émince-les. Coupe les pommes de terre en petits dés.',
@@ -914,7 +915,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-blanc', title: 'Velouté blanc chou-fleur et poireau', pitch: 'Tout doux, tout blanc, avec des croûtons qui craquent.',
-    photo: require('../../assets/images/recettes/veloute-blanc.jpg'), minutes: 35, servings: 4, price: 1.3, protein: 6, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-blanc.jpg'), minutes: 35, servings: 4, price: 1.6, protein: 6, tags: ['soupe'],
     ingredients: ['1 chou-fleur', '2 blancs de poireaux', '70 cl de bouillon de légumes', '20 cl de lait de soja', '3 tranches de pain', '3 c. à s. d’huile d’olive', '1/2 bouquet d’aneth', '1 pincée de muscade', 'Sel et poivre'],
     steps: [
       'Détaille le chou-fleur et émince les blancs de poireaux.',
@@ -940,7 +941,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'gratin-haricots-verts', title: 'Gratin de haricots verts', pitch: 'Une sauce crémeuse aux champignons et un dessus bien croustillant.',
-    photo: require('../../assets/images/recettes/gratin-haricots-verts.jpg'), minutes: 50, servings: 4, price: 1.7, protein: 8, tags: ['plat'],
+    photo: require('../../assets/images/recettes/gratin-haricots-verts.jpg'), minutes: 50, servings: 4, price: 2.1, protein: 8, tags: ['plat'],
     ingredients: ['700 g de haricots verts', '250 g de champignons', '1 oignon', '2 gousses d’ail', '3 c. à s. de farine', '40 cl de lait de soja', '50 g de chapelure', '4 c. à s. d’huile d’olive', '1 pincée de muscade', 'Sel et poivre'],
     steps: [
       'Préchauffe le four à 200 °C.',
@@ -953,7 +954,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'haricots-verts-pimentes', title: 'Haricots verts sautés au piment', pitch: 'Façon restaurant chinois : saisis très fort, encore croquants.',
-    photo: require('../../assets/images/recettes/haricots-verts-pimentes.jpg'), minutes: 15, servings: 4, price: 1.1, protein: 4, tags: ['rapide', 'budget'],
+    photo: require('../../assets/images/recettes/haricots-verts-pimentes.jpg'), minutes: 15, servings: 4, price: 1.4, protein: 4, tags: ['rapide', 'budget'],
     ingredients: ['600 g de haricots verts', '2 piments rouges', '4 gousses d’ail', '1 morceau de gingembre', '2 c. à s. de sauce soja', '1 c. à c. de sucre', '2 c. à s. d’huile'],
     steps: [
       'Équeute les haricots verts, coupe-les en deux et sèche-les bien.',
@@ -964,7 +965,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-betterave', title: 'Smoothie betterave et fruits rouges', pitch: 'Un shoot de couleur, et on ne sent presque pas la betterave.',
-    photo: require('../../assets/images/recettes/smoothie-betterave.jpg'), minutes: 5, servings: 2, price: 1.4, protein: 4, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/smoothie-betterave.jpg'), minutes: 5, servings: 2, price: 1.7, protein: 4, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['1 betterave cuite', '150 g de framboises surgelées', '1 banane', '1 orange', '20 cl de lait d’amande', '4 feuilles de menthe'],
     steps: [
       'Presse l’orange. Coupe la betterave et la banane en morceaux.',
@@ -974,7 +975,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-bowl-fraise', title: 'Smoothie bowl fraise myrtille', pitch: 'Une glace qui se mange au petit-déjeuner.',
-    photo: require('../../assets/images/recettes/smoothie-bowl-fraise.jpg'), minutes: 10, servings: 2, price: 1.9, protein: 6, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/smoothie-bowl-fraise.jpg'), minutes: 10, servings: 2, price: 2.6, protein: 6, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['250 g de fraises surgelées', '1 banane', '10 cl de lait d’avoine', '1 yaourt de soja', '6 fraises', '80 g de myrtilles', '2 c. à s. de quinoa soufflé'],
     steps: [
       'Mixe les fraises surgelées avec la banane, le yaourt et le lait d’avoine. La texture doit rester épaisse.',
@@ -985,7 +986,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'milkshake-fraise', title: 'Milkshake à la fraise', pitch: 'Mousseux et tout rose, comme au diner.',
-    photo: require('../../assets/images/recettes/milkshake-fraise.jpg'), minutes: 5, servings: 2, price: 1.3, protein: 5, tags: ['sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/milkshake-fraise.jpg'), minutes: 5, servings: 2, price: 2.5, protein: 5, tags: ['sucre', 'rapide'],
     ingredients: ['300 g de fraises', '150 g de glace vanille végétale', '25 cl de lait de soja', '1 c. à s. de sirop d’agave'],
     steps: [
       'Garde deux fraises pour le décor et équeute les autres.',
@@ -995,7 +996,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-fraise-chia', title: 'Smoothie fraise, orange et chia', pitch: 'Frais et rassasiant, grâce aux graines de chia.',
-    photo: require('../../assets/images/recettes/smoothie-fraise-chia.jpg'), minutes: 10, servings: 2, price: 1.4, protein: 4, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/smoothie-fraise-chia.jpg'), minutes: 10, servings: 2, price: 2.3, protein: 4, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['300 g de fraises', '2 oranges', '1 banane', '1 c. à s. de graines de chia', '6 feuilles de menthe'],
     steps: [
       'Presse les oranges. Équeute les fraises et garde-en une pour le décor.',
@@ -1032,7 +1033,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'overnight-carotte', title: 'Flocons d’avoine façon carrot cake', pitch: 'Tu le prépares le soir, tu le manges au réveil.',
-    photo: require('../../assets/images/recettes/overnight-carotte.jpg'), minutes: 250, servings: 2, price: 0.9, protein: 10, tags: ['dejeuner', 'sucre', 'budget'],
+    photo: require('../../assets/images/recettes/overnight-carotte.jpg'), minutes: 250, servings: 2, price: 1.2, protein: 10, tags: ['dejeuner', 'sucre', 'budget'],
     ingredients: ['100 g de flocons d’avoine', '1 carotte', '20 cl de lait d’avoine', '1 yaourt de soja', '30 g de noix', '2 c. à s. de raisins secs', '1 c. à s. de sirop d’érable', '1 c. à s. de graines de chia', '1/2 c. à c. de cannelle'],
     steps: [
       'Râpe finement la carotte.',
@@ -1044,7 +1045,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'chia-chocolat-banane', title: 'Pudding chia chocolat banane', pitch: 'Il a l’air d’un dessert, mais il te tient toute la matinée.',
-    photo: require('../../assets/images/recettes/chia-chocolat-banane.jpg'), minutes: 250, servings: 2, price: 1.5, protein: 10, tags: ['dejeuner', 'sucre'],
+    photo: require('../../assets/images/recettes/chia-chocolat-banane.jpg'), minutes: 250, servings: 2, price: 1.6, protein: 10, tags: ['dejeuner', 'sucre'],
     ingredients: ['50 g de graines de chia', '30 cl de lait d’amande', '2 c. à s. de cacao', '1 banane', '2 c. à s. de sirop d’érable', '2 c. à s. de beurre de cacahuète', '1 poignée d’amandes'],
     steps: [
       'Fouette le lait d’amande avec le cacao et le sirop. Ajoute les graines de chia.',
@@ -1056,7 +1057,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'porridge-noix', title: 'Porridge aux noix et sirop d’érable', pitch: 'Chaud, crémeux, et prêt en dix minutes les matins difficiles.',
-    photo: require('../../assets/images/recettes/porridge-noix.jpg'), minutes: 10, servings: 2, price: 0.8, protein: 11, tags: ['dejeuner', 'sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/porridge-noix.jpg'), minutes: 10, servings: 2, price: 1.4, protein: 11, tags: ['dejeuner', 'sucre', 'rapide', 'budget'],
     ingredients: ['100 g de flocons d’avoine', '40 cl de lait de soja', '40 g de noix', '2 c. à s. d’amandes effilées', '1 pomme', '2 c. à s. de sirop d’érable', '1/2 c. à c. de cannelle', '1 pincée de sel'],
     steps: [
       'Râpe la pomme.',
@@ -1067,7 +1068,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bol-avoine-fraise', title: 'Bol d’avoine fraise orange', pitch: 'Le petit-déjeuner des dimanches où on prend le temps.',
-    photo: require('../../assets/images/recettes/bol-avoine-fraise.jpg'), minutes: 15, servings: 2, price: 1.9, protein: 9, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/bol-avoine-fraise.jpg'), minutes: 15, servings: 2, price: 3.1, protein: 9, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['100 g de flocons d’avoine', '40 cl de lait d’avoine', '200 g de fraises', '1 orange', '100 g de framboises', '2 c. à s. de pistaches', '1 c. à s. de sirop d’agave', '4 feuilles de menthe'],
     steps: [
       ['Cuis les flocons d’avoine dans le lait, à feu doux, en remuant.', 7],
@@ -1078,7 +1079,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'cake-orange', title: 'Cake à l’orange et au pavot', pitch: 'Bien parfumé, avec un glaçage qui craque sous la dent.',
-    photo: require('../../assets/images/recettes/cake-orange.jpg'), minutes: 60, servings: 8, price: 0.6, protein: 4, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/cake-orange.jpg'), minutes: 60, servings: 8, price: 0.4, protein: 4, tags: ['sucre', 'budget'],
     ingredients: ['3 oranges', '250 g de farine', '150 g de sucre', '1 sachet de levure chimique', '10 cl d’huile neutre', '2 c. à s. de graines de pavot', '120 g de sucre glace', '1 pincée de sel'],
     steps: [
       'Préchauffe le four à 180 °C. Râpe le zeste de deux oranges, puis presse les trois : il te faut environ 20 cl de jus.',
@@ -1091,7 +1092,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'couronne-orange', title: 'Couronne moelleuse à l’orange', pitch: 'Le grand gâteau à partager, tout simple à réussir.',
-    photo: require('../../assets/images/recettes/couronne-orange.jpg'), minutes: 65, servings: 10, price: 0.6, protein: 4, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/couronne-orange.jpg'), minutes: 65, servings: 10, price: 0.4, protein: 4, tags: ['sucre', 'budget'],
     ingredients: ['350 g de farine', '180 g de sucre', '1 sachet de levure chimique', '3 oranges', '20 cl de yaourt de soja', '12 cl d’huile neutre', '3 c. à s. de confiture d’orange', '2 c. à s. de pistaches', '1 pincée de sel'],
     steps: [
       'Préchauffe le four à 175 °C. Huile bien un moule en couronne et farine-le.',
@@ -1104,7 +1105,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'burrito-tofu', title: 'Burrito au tofu brouillé', pitch: 'Le petit-déjeuner qui se tient dans la main.',
-    photo: require('../../assets/images/recettes/burrito-tofu.jpg'), minutes: 25, servings: 2, price: 2.1, protein: 33, tags: ['dejeuner', 'rapide', 'proteine'],
+    photo: require('../../assets/images/recettes/burrito-tofu.jpg'), minutes: 25, servings: 2, price: 4.4, protein: 33, tags: ['dejeuner', 'rapide', 'proteine'],
     ingredients: ['300 g de tofu ferme', '1 boîte de haricots rouges', '1 poivron', '1 oignon', '80 g d’épinards', '4 tortillas de blé', '1 c. à c. de curcuma', '1 c. à c. de cumin', '2 c. à s. d’huile', '4 c. à s. de sauce tomate pimentée', 'Sel et poivre'],
     steps: [
       ['Fais revenir l’oignon et le poivron en dés dans l’huile.', 6],
@@ -1116,7 +1117,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'burrito-riz', title: 'Burrito riz et haricots rouges', pitch: 'Tout ce qu’il faut dans une seule galette.',
-    photo: require('../../assets/images/recettes/burrito-riz.jpg'), minutes: 30, servings: 4, price: 1.6, protein: 14, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/burrito-riz.jpg'), minutes: 30, servings: 4, price: 1.7, protein: 14, tags: ['plat'],
     ingredients: ['200 g de riz', '1 boîte de haricots rouges', '2 tomates', '1 poivron rouge', '150 g de maïs', '1 oignon', '1 citron vert', '4 tortillas de blé', '2 c. à c. de cumin', '1/2 bouquet de coriandre', '2 c. à s. d’huile', 'Sel'],
     steps: [
       ['Cuis le riz rincé à couvert.', 12],
@@ -1129,7 +1130,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bruschettas', title: 'Bruschettas tomate et avocat', pitch: 'Deux garnitures, un plateau, et l’apéro est réglé.',
-    photo: require('../../assets/images/recettes/bruschettas.jpg'), minutes: 20, servings: 4, price: 1.8, protein: 6, tags: ['dejeuner', 'rapide'],
+    photo: require('../../assets/images/recettes/bruschettas.jpg'), minutes: 20, servings: 4, price: 1.7, protein: 6, tags: ['dejeuner', 'rapide'],
     ingredients: ['12 tranches de baguette', '4 tomates', '2 avocats', '2 gousses d’ail', '1/2 bouquet de basilic', '1/2 citron', '3 c. à s. d’huile d’olive', '1 c. à s. de vinaigre balsamique', 'Sel et poivre'],
     steps: [
       'Coupe les tomates en petits dés. Sale-les et laisse-les s’égoutter.',
@@ -1141,7 +1142,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'coleslaw', title: 'Coleslaw de chou rouge', pitch: 'Croquant et léger, avec une sauce qui n’étouffe pas les légumes.',
-    photo: require('../../assets/images/recettes/coleslaw.jpg'), minutes: 15, servings: 4, price: 0.8, protein: 4, tags: ['salade', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/coleslaw.jpg'), minutes: 15, servings: 4, price: 0.7, protein: 4, tags: ['salade', 'rapide', 'budget'],
     ingredients: ['1/4 de chou rouge', '1/4 de chou blanc', '3 carottes', '1 pomme', '1 yaourt de soja', '1 c. à s. de moutarde', '2 c. à s. de vinaigre de cidre', 'Sel et poivre'],
     steps: [
       'Émince très finement les deux choux. Râpe les carottes et la pomme.',
@@ -1153,7 +1154,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'pizza-rossa', title: 'Pizza rossa au basilic', pitch: 'Sans fromage, comme à Rome : tout est dans la tomate.',
-    photo: require('../../assets/images/recettes/pizza-rossa.jpg'), minutes: 35, servings: 2, price: 1.7, protein: 14, tags: ['plat', 'budget'],
+    photo: require('../../assets/images/recettes/pizza-rossa.jpg'), minutes: 35, servings: 2, price: 2.4, protein: 14, tags: ['plat'],
     ingredients: ['1 pâte à pizza', '300 g de tomates concassées', '1 poivron rouge', '2 gousses d’ail', '2 c. à s. de levure maltée', '1 c. à c. d’origan', '2 c. à s. d’huile d’olive', '1/2 bouquet de basilic', 'Sel'],
     steps: [
       'Préchauffe le four au maximum, avec la plaque à l’intérieur.',
@@ -1165,7 +1166,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'pommes-de-terre-aneth', title: 'Pommes de terre nouvelles à l’aneth', pitch: 'Un filet de citron et beaucoup d’herbes : on n’a pas besoin de plus.',
-    photo: require('../../assets/images/recettes/pommes-de-terre-aneth.jpg'), minutes: 25, servings: 4, price: 0.7, protein: 4, tags: ['rapide', 'budget'],
+    photo: require('../../assets/images/recettes/pommes-de-terre-aneth.jpg'), minutes: 25, servings: 4, price: 1, protein: 4, tags: ['rapide', 'budget'],
     ingredients: ['1 kg de pommes de terre nouvelles', '1 bouquet d’aneth', '3 c. à s. d’huile d’olive', '1/2 citron', 'Fleur de sel et poivre'],
     steps: [
       ['Mets les pommes de terre dans l’eau froide salée, porte à ébullition et laisse cuire.', 18],
@@ -1176,7 +1177,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-pommes-de-terre', title: 'Salade de pommes de terre crémeuse', pitch: 'La salade des pique-niques, avec une sauce au yaourt de soja.',
-    photo: require('../../assets/images/recettes/salade-pommes-de-terre.jpg'), minutes: 35, servings: 4, price: 0.9, protein: 6, tags: ['salade', 'budget'],
+    photo: require('../../assets/images/recettes/salade-pommes-de-terre.jpg'), minutes: 35, servings: 4, price: 1.1, protein: 6, tags: ['salade', 'budget'],
     ingredients: ['800 g de pommes de terre', '1 oignon rouge', '1 botte de radis', '1 yaourt de soja', '2 c. à s. de moutarde', '2 c. à s. de vinaigre de cidre', '4 cornichons', '1/2 bouquet de menthe', 'Sel et poivre'],
     steps: [
       ['Cuis les pommes de terre dans l’eau salée, puis coupe-les en dés.', 20],
@@ -1200,7 +1201,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'lassi-mangue', title: 'Lassi à la mangue', pitch: 'Doux et frais, avec une pointe de citron vert.',
-    photo: require('../../assets/images/recettes/lassi-mangue.jpg'), minutes: 5, servings: 2, price: 1.6, protein: 5, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/lassi-mangue.jpg'), minutes: 5, servings: 2, price: 1.8, protein: 5, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['1 mangue', '250 g de yaourt de soja', '15 cl de lait de soja', '1 c. à s. de sirop d’agave', '1/2 citron vert', '1 pincée de cannelle'],
     steps: [
       'Pèle la mangue et coupe la chair en morceaux.',
@@ -1210,7 +1211,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'pot-mangue-granola', title: 'Pot de mangue, yaourt et granola', pitch: 'Trois couches, cinq minutes, et ça s’emporte partout.',
-    photo: require('../../assets/images/recettes/pot-mangue-granola.jpg'), minutes: 10, servings: 2, price: 1.8, protein: 9, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/pot-mangue-granola.jpg'), minutes: 10, servings: 2, price: 2.1, protein: 9, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['1 mangue', '300 g de yaourt de soja', '80 g de granola', '1 c. à s. de sirop d’érable', '1/2 citron vert'],
     steps: [
       'Pèle la mangue et coupe-la en petits dés.',
@@ -1221,7 +1222,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'riz-gluant-mangue', title: 'Riz gluant coco et mangue', pitch: 'Le dessert des rues de Bangkok\u00A0: tiède, salé, sucré.',
-    photo: require('../../assets/images/recettes/riz-gluant-mangue.jpg'), minutes: 60, servings: 4, price: 1.6, protein: 5, tags: ['sucre'],
+    photo: require('../../assets/images/recettes/riz-gluant-mangue.jpg'), minutes: 60, servings: 4, price: 1.5, protein: 5, tags: ['sucre', 'budget'],
     ingredients: ['250 g de riz gluant', '2 mangues', '25 cl de lait de coco', '60 g de sucre', '1/2 c. à c. de sel'],
     steps: [
       'Rince le riz jusqu’à ce que l’eau soit claire.',
@@ -1234,7 +1235,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'gateau-poires', title: 'Gâteau renversé aux poires', pitch: 'Tu le retournes devant tout le monde, et les poires apparaissent.',
-    photo: require('../../assets/images/recettes/gateau-poires.jpg'), minutes: 65, servings: 8, price: 0.8, protein: 4, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/gateau-poires.jpg'), minutes: 65, servings: 8, price: 0.6, protein: 4, tags: ['sucre', 'budget'],
     ingredients: ['4 poires', '220 g de farine', '140 g de sucre roux', '60 g de margarine végétale', '20 cl de lait d’avoine', '6 cl d’huile neutre', '1 sachet de levure chimique', '1 c. à c. de cannelle', '1 pincée de sel'],
     steps: [
       'Préchauffe le four à 180 °C. Pèle les poires et coupe-les en deux, sans le cœur.',
@@ -1247,7 +1248,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-poire-pecan', title: 'Salade de poire, pécan et cranberries', pitch: 'Du croquant, du sucré, de l’acidulé\u00A0: elle fait toujours son effet.',
-    photo: require('../../assets/images/recettes/salade-poire-pecan.jpg'), minutes: 15, servings: 2, price: 2.8, protein: 5, tags: ['salade', 'rapide'],
+    photo: require('../../assets/images/recettes/salade-poire-pecan.jpg'), minutes: 15, servings: 2, price: 2.5, protein: 5, tags: ['salade', 'rapide'],
     ingredients: ['1 poire', '150 g d’épinards', '40 g de noix de pécan', '30 g de cranberries séchées', '1/2 oignon rouge', '4 radis', '1 citron', '2 c. à s. d’huile d’olive', '1 c. à c. de moutarde', 'Sel et poivre'],
     steps: [
       ['Dore les noix de pécan à sec dans une poêle.', 3],
@@ -1258,7 +1259,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'pates-olives', title: 'Tagliatelles tomate et olives noires', pitch: 'Un placard, une casserole, et le soleil dans l’assiette.',
-    photo: require('../../assets/images/recettes/pates-olives.jpg'), minutes: 25, servings: 4, price: 1.5, protein: 13, tags: ['plat', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/pates-olives.jpg'), minutes: 25, servings: 4, price: 1.6, protein: 13, tags: ['plat', 'rapide'],
     ingredients: ['350 g de tagliatelles sans œufs', '100 g d’olives noires', '400 g de tomates concassées', '1 poivron rouge', '1/2 brocoli', '1 oignon', '2 gousses d’ail', '1 pincée de piment en flocons', '2 c. à s. d’huile d’olive', '1/2 bouquet de persil', 'Sel'],
     steps: [
       'Émince l’oignon et l’ail, coupe le poivron en lanières et le brocoli en tout petits bouquets.',
@@ -1270,7 +1271,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'bolo-soja-olives', title: 'Spaghettis bolo de soja aux olives', pitch: 'Une vraie bolognaise qui mijote, avec 25 g de protéines par assiette.',
-    photo: require('../../assets/images/recettes/bolo-soja-olives.jpg'), minutes: 45, servings: 4, price: 1.5, protein: 25, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/bolo-soja-olives.jpg'), minutes: 45, servings: 4, price: 1.8, protein: 25, tags: ['plat', 'proteine'],
     ingredients: ['350 g de spaghettis', '100 g de protéines de soja', '80 g d’olives vertes', '800 g de tomates concassées', '1 carotte', '1 oignon', '2 gousses d’ail', '2 c. à s. de concentré de tomate', '2 c. à s. de sauce soja', '3 c. à s. d’huile d’olive', '1 c. à c. d’origan', '2 c. à s. de levure maltée', 'Poivre'],
     steps: [
       ['Couvre les protéines de soja d’eau bouillante avec la sauce soja, puis presse-les bien.', 8],
@@ -1283,7 +1284,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'focaccia-olives', title: 'Focaccia aux olives', pitch: 'Dorée dessous, moelleuse dedans. À préparer deux heures avant.',
-    photo: require('../../assets/images/recettes/focaccia-olives.jpg'), minutes: 150, servings: 6, price: 0.6, protein: 8, tags: ['budget'],
+    photo: require('../../assets/images/recettes/focaccia-olives.jpg'), minutes: 150, servings: 6, price: 0.5, protein: 8, tags: ['budget'],
     ingredients: ['500 g de farine', '1 sachet de levure de boulanger', '100 g d’olives vertes et noires', '6 c. à s. d’huile d’olive', '1 tige de romarin', '2 c. à c. de sel', '1 c. à c. de fleur de sel'],
     steps: [
       'Mélange la farine et la levure, puis ajoute 38 cl d’eau tiède, deux cuillères d’huile d’olive et le sel. La pâte doit coller.',
@@ -1296,7 +1297,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-ananas', title: 'Smoothie ananas, mangue et coco', pitch: 'Les vacances dans un bocal, prêtes en cinq minutes.',
-    photo: require('../../assets/images/recettes/smoothie-ananas.jpg'), minutes: 5, servings: 2, price: 2.1, protein: 3, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/smoothie-ananas.jpg'), minutes: 5, servings: 2, price: 2.3, protein: 3, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['1/2 ananas', '1 mangue', '20 cl de lait de coco', '1 citron vert'],
     steps: [
       'Pèle l’ananas et la mangue, puis coupe-les en morceaux. Garde deux tranches d’ananas pour le décor.',
@@ -1306,7 +1307,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'ananas-coco-citron', title: 'Ananas frais, crème coco et citron vert', pitch: 'Un dessert de restaurant qui ne demande aucune cuisson.',
-    photo: require('../../assets/images/recettes/ananas-coco-citron.jpg'), minutes: 10, servings: 4, price: 1.4, protein: 3, tags: ['sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/ananas-coco-citron.jpg'), minutes: 10, servings: 4, price: 1.2, protein: 3, tags: ['sucre', 'rapide', 'budget'],
     ingredients: ['1 ananas', '300 g de yaourt de soja', '10 cl de crème de coco', '2 c. à s. de sirop d’agave', '1 citron vert', '4 feuilles de menthe'],
     steps: [
       'Râpe le zeste du citron vert, puis presse-le.',
@@ -1317,7 +1318,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'ananas-roti', title: 'Ananas rôti au gingembre', pitch: 'Caramélisé sur les bords, juteux au milieu.',
-    photo: require('../../assets/images/recettes/ananas-roti.jpg'), minutes: 25, servings: 4, price: 1.1, protein: 1, tags: ['sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/ananas-roti.jpg'), minutes: 25, servings: 4, price: 1, protein: 1, tags: ['sucre', 'rapide', 'budget'],
     ingredients: ['1 ananas', '1 morceau de gingembre', '3 c. à s. de sirop d’érable', '1 citron vert', '1 c. à s. d’huile de coco', '1 pincée de sel'],
     steps: [
       'Pèle l’ananas, retire le cœur et coupe la chair en gros morceaux. Râpe le gingembre.',
@@ -1329,7 +1330,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-vert-kiwi', title: 'Smoothie vert kiwi, pomme et épinards', pitch: 'On voit le vert, on goûte surtout le kiwi.',
-    photo: require('../../assets/images/recettes/smoothie-vert-kiwi.jpg'), minutes: 5, servings: 2, price: 1.5, protein: 3, tags: ['dejeuner', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/smoothie-vert-kiwi.jpg'), minutes: 5, servings: 2, price: 3, protein: 3, tags: ['dejeuner', 'rapide'],
     ingredients: ['3 kiwis', '1 pomme', '60 g d’épinards', '1/2 concombre', '1 avocat', '1/2 citron', '1/2 bouquet de menthe'],
     steps: [
       'Pèle les kiwis et l’avocat. Coupe la pomme et le concombre en morceaux.',
@@ -1340,7 +1341,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'smoothie-bowl-kiwi', title: 'Smoothie bowl kiwi et banane', pitch: 'Vert, frais et tout crémeux\u00A0: l’avocat remplace la glace.',
-    photo: require('../../assets/images/recettes/smoothie-bowl-kiwi.jpg'), minutes: 10, servings: 2, price: 2.2, protein: 5, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/smoothie-bowl-kiwi.jpg'), minutes: 10, servings: 2, price: 3.2, protein: 5, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['4 kiwis', '2 bananes', '1 avocat', '6 fraises', '10 cl de lait d’avoine', '1 c. à s. de sirop d’agave', '3 c. à s. de noix de coco râpée'],
     steps: [
       'Pèle les kiwis. Coupe un kiwi, une banane et les fraises en rondelles, pour le dessus.',
@@ -1351,7 +1352,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'risotto-fenouil-asperges', title: 'Risotto au fenouil et aux asperges', pitch: 'Un riz doré, des légumes rôtis, et un trait de citron pour finir.',
-    photo: require('../../assets/images/recettes/risotto-fenouil-asperges.jpg'), minutes: 50, servings: 4, price: 2.4, protein: 10, tags: ['plat'],
+    photo: require('../../assets/images/recettes/risotto-fenouil-asperges.jpg'), minutes: 50, servings: 4, price: 1.7, protein: 10, tags: ['plat'],
     ingredients: ['300 g de riz arborio', '1 fenouil', '250 g d’asperges vertes', '1 oignon', '2 c. à s. de concentré de tomate', '1 c. à c. de curcuma', '1 l de bouillon de légumes', '3 c. à s. d’huile d’olive', '1 citron', '2 c. à s. de levure maltée', 'Sel et poivre'],
     steps: [
       'Préchauffe le four à 210 °C. Tranche le fenouil finement, retire le bout dur des asperges et hache l’oignon.',
@@ -1376,7 +1377,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'asperges-petits-pois', title: 'Poêlée d’asperges et petits pois', pitch: 'Tout le printemps dans une assiette, en un quart d’heure.',
-    photo: require('../../assets/images/recettes/asperges-petits-pois.jpg'), minutes: 20, servings: 2, price: 2.9, protein: 10, tags: ['plat', 'rapide'],
+    photo: require('../../assets/images/recettes/asperges-petits-pois.jpg'), minutes: 20, servings: 2, price: 2.7, protein: 10, tags: ['plat', 'rapide'],
     ingredients: ['250 g d’asperges vertes', '200 g de petits pois surgelés', '6 radis', '100 g de tomates cerises', '1 oignon nouveau', '2 c. à s. d’huile d’olive', '1/2 citron', 'Sel et poivre'],
     steps: [
       'Retire le bout dur des asperges. Coupe les radis et les tomates en deux, émince l’oignon.',
@@ -1388,7 +1389,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-fenouil-orange', title: 'Salade de fenouil, orange et grenade', pitch: 'Fraîche, croquante, et belle comme un vitrail.',
-    photo: require('../../assets/images/recettes/salade-fenouil-orange.jpg'), minutes: 15, servings: 4, price: 1.9, protein: 3, tags: ['salade', 'rapide'],
+    photo: require('../../assets/images/recettes/salade-fenouil-orange.jpg'), minutes: 15, servings: 4, price: 1.7, protein: 3, tags: ['salade', 'rapide'],
     ingredients: ['2 fenouils', '4 oranges', '1/2 grenade', '1 oignon rouge', '3 c. à s. d’huile d’olive', '1/2 citron', '1/2 bouquet d’aneth', 'Sel et poivre'],
     steps: [
       'Tranche le fenouil et l’oignon le plus finement possible. Arrose-les du jus du citron.',
@@ -1400,7 +1401,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'veloute-fenouil', title: 'Velouté de fenouil et courgette crue', pitch: 'Très doux, avec un petit nid croquant posé au milieu.',
-    photo: require('../../assets/images/recettes/veloute-fenouil.jpg'), minutes: 35, servings: 4, price: 1.5, protein: 5, tags: ['soupe', 'budget'],
+    photo: require('../../assets/images/recettes/veloute-fenouil.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 5, tags: ['soupe', 'budget'],
     ingredients: ['2 fenouils', '2 pommes de terre', '1 oignon', '80 cl de bouillon de légumes', '15 cl de crème de soja', '1 petite courgette', '2 c. à s. d’huile d’olive', 'Sel et poivre'],
     steps: [
       'Émince le fenouil et l’oignon. Coupe les pommes de terre en petits dés.',
@@ -1413,7 +1414,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'artichauts-rotis', title: 'Artichauts rôtis au citron et au thym', pitch: 'Coupés en deux, dorés à cœur\u00A0: on dirait une fleur.',
-    photo: require('../../assets/images/recettes/artichauts-rotis.jpg'), minutes: 50, servings: 4, price: 2.2, protein: 5, tags: [],
+    photo: require('../../assets/images/recettes/artichauts-rotis.jpg'), minutes: 50, servings: 4, price: 1.4, protein: 5, tags: ['budget'],
     ingredients: ['4 petits artichauts', '2 citrons', '3 gousses d’ail', '4 c. à s. d’huile d’olive', '1 c. à s. de thym', 'Sel et poivre'],
     steps: [
       'Préchauffe le four à 200 °C. Presse un citron et coupe l’autre en rondelles.',
@@ -1426,7 +1427,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'artichauts-vapeur', title: 'Artichauts entiers, sauce moutarde', pitch: 'On effeuille, on trempe, on discute. Le meilleur apéro lent.',
-    photo: require('../../assets/images/recettes/artichauts-vapeur.jpg'), minutes: 50, servings: 2, price: 2.6, protein: 6, tags: [],
+    photo: require('../../assets/images/recettes/artichauts-vapeur.jpg'), minutes: 50, servings: 2, price: 2.3, protein: 6, tags: [],
     ingredients: ['2 artichauts', '1 citron', '2 c. à s. de moutarde', '1 yaourt de soja', '2 c. à s. d’huile d’olive', '1/2 bouquet de ciboulette', 'Sel et poivre'],
     steps: [
       'Casse la tige des artichauts et rince-les bien entre les feuilles. Frotte la base avec la moitié du citron.',
@@ -1437,7 +1438,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'artichauts-ail', title: 'Cœurs d’artichaut à l’ail et pain grillé', pitch: 'Fondants, brillants d’huile d’olive, à saucer jusqu’au bout.',
-    photo: require('../../assets/images/recettes/artichauts-ail.jpg'), minutes: 45, servings: 4, price: 2.4, protein: 7, tags: ['plat'],
+    photo: require('../../assets/images/recettes/artichauts-ail.jpg'), minutes: 45, servings: 4, price: 2.1, protein: 7, tags: ['plat'],
     ingredients: ['6 petits artichauts', '4 gousses d’ail', '1 citron', '6 c. à s. d’huile d’olive', '1/2 bouquet de persil', '8 tranches de pain', 'Sel et poivre'],
     steps: [
       'Retire les feuilles dures des artichauts, coupe-les en quatre et enlève le foin. Garde-les dans de l’eau avec le jus du citron.',
@@ -1450,7 +1451,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'tarte-peches', title: 'Tarte croisillons aux pêches', pitch: 'La tarte des films américains, celle qui refroidit à la fenêtre.',
-    photo: require('../../assets/images/recettes/tarte-peches.jpg'), minutes: 75, servings: 8, price: 1.1, protein: 4, tags: ['sucre', 'budget'],
+    photo: require('../../assets/images/recettes/tarte-peches.jpg'), minutes: 75, servings: 8, price: 0.8, protein: 4, tags: ['sucre', 'budget'],
     ingredients: ['6 pêches', '350 g de farine', '170 g de margarine végétale', '100 g de sucre', '2 c. à s. de fécule de maïs', '1/2 citron', '1 c. à c. de cannelle', '2 c. à s. de lait de soja', '1 pincée de sel'],
     steps: [
       'Frotte la farine, la margarine, le sel et une cuillère de sucre du bout des doigts. Ajoute 6 cuillères d’eau froide et forme une boule.',
@@ -1464,7 +1465,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-peche-polenta', title: 'Salade de pêches et polenta dorée', pitch: 'Le sucré des pêches, le croustillant de la polenta\u00A0: l’été, quoi.',
-    photo: require('../../assets/images/recettes/salade-peche-polenta.jpg'), minutes: 35, servings: 2, price: 2.3, protein: 9, tags: ['salade', 'plat'],
+    photo: require('../../assets/images/recettes/salade-peche-polenta.jpg'), minutes: 35, servings: 2, price: 2.9, protein: 9, tags: ['salade', 'plat'],
     ingredients: ['2 pêches', '120 g de polenta', '1 laitue', '2 tomates', '1 avocat', '1 c. à c. d’origan', '3 c. à s. d’huile d’olive', '1 c. à s. de moutarde', '1 c. à s. de vinaigre de cidre', 'Sel et poivre'],
     steps: [
       ['Verse la polenta en pluie dans 45 cl d’eau bouillante salée, avec l’origan. Remue sans arrêt.', 4],
@@ -1477,7 +1478,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'salade-fruits-raisin', title: 'Salade de fruits au raisin', pitch: 'Bien fraîche, avec son jus au citron vert.',
-    photo: require('../../assets/images/recettes/salade-fruits-raisin.jpg'), minutes: 15, servings: 4, price: 1.9, protein: 2, tags: ['sucre', 'rapide', 'dejeuner'],
+    photo: require('../../assets/images/recettes/salade-fruits-raisin.jpg'), minutes: 15, servings: 4, price: 1.5, protein: 2, tags: ['sucre', 'rapide', 'dejeuner', 'budget'],
     ingredients: ['250 g de raisin blanc', '250 g de fraises', '2 pêches', '1/4 d’ananas', '1 citron vert', '1 c. à s. de sirop d’agave'],
     steps: [
       'Rince le raisin et les fraises. Équeute les fraises et coupe-les en morceaux.',
@@ -1488,7 +1489,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'toasts-raisin', title: 'Mini-toasts crème et raisin', pitch: 'Le goûter qu’on voit partout en Corée, version végétale.',
-    photo: require('../../assets/images/recettes/toasts-raisin.jpg'), minutes: 10, servings: 2, price: 1.7, protein: 7, tags: ['dejeuner', 'sucre', 'rapide'],
+    photo: require('../../assets/images/recettes/toasts-raisin.jpg'), minutes: 10, servings: 2, price: 1.8, protein: 7, tags: ['dejeuner', 'sucre', 'rapide'],
     ingredients: ['4 tranches de pain de mie sans lait', '200 g de raisin blanc', '120 g de fromage frais végétal', '1 c. à s. de sirop d’agave', '2 c. à s. de confiture de fraises', '1 c. à c. de graines de sésame noir'],
     steps: [
       ['Fais griller légèrement le pain, puis coupe chaque tranche en deux carrés.', 2],
@@ -1499,7 +1500,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'brochettes-raisin-caramel', title: 'Brochettes de raisin et fraises caramélisées', pitch: 'Une coque de sucre qui craque comme du verre. Mets le son.',
-    photo: require('../../assets/images/recettes/brochettes-raisin-caramel.jpg'), minutes: 25, servings: 4, price: 1.2, protein: 1, tags: ['sucre', 'rapide', 'budget'],
+    photo: require('../../assets/images/recettes/brochettes-raisin-caramel.jpg'), minutes: 25, servings: 4, price: 0.9, protein: 1, tags: ['sucre', 'rapide', 'budget'],
     ingredients: ['200 g de raisin blanc', '250 g de fraises', '200 g de sucre'],
     steps: [
       'Rince le raisin et les fraises, puis sèche-les parfaitement\u00A0: une goutte d’eau empêche le caramel de tenir.',
@@ -1511,7 +1512,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'tartine-figues', title: 'Tartine figues et pistaches', pitch: 'Une tranche de pain, trois figues, et l’air d’un salon de thé.',
-    photo: require('../../assets/images/recettes/tartine-figues.jpg'), minutes: 10, servings: 2, price: 2.4, protein: 9, tags: ['dejeuner', 'rapide', 'sucre'],
+    photo: require('../../assets/images/recettes/tartine-figues.jpg'), minutes: 10, servings: 2, price: 3.1, protein: 9, tags: ['dejeuner', 'rapide', 'sucre'],
     ingredients: ['6 figues', '2 tranches de pain complet', '100 g de fromage frais végétal', '2 c. à s. de pistaches', '1 c. à s. de sirop d’érable'],
     steps: [
       ['Fais griller le pain.', 3],
@@ -1522,7 +1523,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'toast-figue-banane', title: 'Toast banane, figue et beurre de cacahuète', pitch: 'Moitié banane, moitié figue\u00A0: pas besoin de choisir.',
-    photo: require('../../assets/images/recettes/toast-figue-banane.jpg'), minutes: 10, servings: 2, price: 1.7, protein: 8, tags: ['dejeuner', 'rapide', 'sucre'],
+    photo: require('../../assets/images/recettes/toast-figue-banane.jpg'), minutes: 10, servings: 2, price: 1.2, protein: 8, tags: ['dejeuner', 'rapide', 'sucre', 'budget'],
     ingredients: ['2 figues', '1 banane', '2 tranches de pain', '2 c. à s. de beurre de cacahuète', '1 c. à s. de sirop d’érable', '1 pincée de cannelle'],
     steps: [
       ['Fais griller le pain.', 3],
@@ -1533,7 +1534,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'muesli-figues', title: 'Muesli aux figues fraîches', pitch: 'Cinq minutes, zéro cuisson, et un bol digne d’un hôtel.',
-    photo: require('../../assets/images/recettes/muesli-figues.jpg'), minutes: 5, servings: 2, price: 2, protein: 11, tags: ['dejeuner', 'rapide', 'sucre'],
+    photo: require('../../assets/images/recettes/muesli-figues.jpg'), minutes: 5, servings: 2, price: 2.2, protein: 11, tags: ['dejeuner', 'rapide', 'sucre'],
     ingredients: ['4 figues', '100 g de flocons d’avoine', '30 g de noisettes', '2 c. à s. de graines de courge', '30 cl de lait d’avoine', '1 c. à s. de sirop d’érable'],
     steps: [
       'Coupe les figues en deux et concasse les noisettes.',
@@ -1556,7 +1557,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'brochettes-tempeh', title: 'Brochettes de tempeh, sauce cacahuète', pitch: 'Laquées, collantes, et la sauce disparaît avant elles.',
-    photo: require('../../assets/images/recettes/brochettes-tempeh.jpg'), minutes: 35, servings: 4, price: 2.1, protein: 21, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/brochettes-tempeh.jpg'), minutes: 35, servings: 4, price: 3.4, protein: 21, tags: ['plat', 'proteine'],
     ingredients: ['400 g de tempeh', '4 c. à s. de sauce soja', '2 c. à s. de sirop d’érable', '1 c. à c. de paprika fumé', '2 c. à s. d’huile', '4 c. à s. de beurre de cacahuète', '1 citron vert', '1 c. à s. de graines de sésame', '1/2 bouquet de coriandre'],
     steps: [
       ['Coupe le tempeh en cubes et passe-les à la vapeur\u00A0: ils perdent leur amertume.', 8],
@@ -1569,7 +1570,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'tempeh-citronnelle', title: 'Tempeh doré à la citronnelle', pitch: 'Une recette de rue indonésienne\u00A0: épicée, croustillante, addictive.',
-    photo: require('../../assets/images/recettes/tempeh-citronnelle.jpg'), minutes: 40, servings: 2, price: 2.3, protein: 24, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/tempeh-citronnelle.jpg'), minutes: 40, servings: 2, price: 4.7, protein: 24, tags: ['plat', 'proteine'],
     ingredients: ['300 g de tempeh', '2 tiges de citronnelle', '3 gousses d’ail', '1 c. à c. de curcuma', '1 c. à c. de cumin', '1/2 c. à c. de sel', '4 c. à s. d’huile', '150 g de riz'],
     steps: [
       'Mixe le cœur de la citronnelle avec l’ail, le curcuma, le cumin, le sel et 10 cl d’eau.',
@@ -1582,7 +1583,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'tempeh-mais', title: 'Tempeh, maïs et poêlée de légumes', pitch: 'Trois choses dans une assiette, et elle est vraiment complète.',
-    photo: require('../../assets/images/recettes/tempeh-mais.jpg'), minutes: 35, servings: 2, price: 2.9, protein: 26, tags: ['plat', 'proteine'],
+    photo: require('../../assets/images/recettes/tempeh-mais.jpg'), minutes: 35, servings: 2, price: 5.7, protein: 26, tags: ['plat', 'proteine'],
     ingredients: ['250 g de tempeh', '200 g de maïs', '1 aubergine', '1 poivron rouge', '200 g de tomates concassées', '1 oignon', '2 gousses d’ail', '3 c. à s. d’huile d’olive', '2 c. à s. de sauce soja', '1/2 bouquet de ciboulette', 'Sel et poivre'],
     steps: [
       'Coupe l’aubergine et le poivron en petits dés. Émince l’oignon et l’ail.',
@@ -1595,7 +1596,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'haricots-blancs-tomate', title: 'Haricots blancs à la tomate', pitch: 'Une cocotte rouge à poser au milieu de la table, avec du pain.',
-    photo: require('../../assets/images/recettes/haricots-blancs-tomate.jpg'), minutes: 35, servings: 4, price: 1.2, protein: 13, tags: ['plat', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/haricots-blancs-tomate.jpg'), minutes: 35, servings: 4, price: 1.4, protein: 13, tags: ['plat', 'proteine', 'budget'],
     ingredients: ['2 boîtes de haricots blancs', '800 g de tomates concassées', '1 oignon', '3 gousses d’ail', '1 c. à c. de paprika fumé', '1 c. à c. d’origan', '3 c. à s. d’huile d’olive', '1/2 bouquet de basilic', 'Sel et poivre'],
     steps: [
       'Émince l’oignon et l’ail.',
@@ -1608,7 +1609,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'haricots-blancs-kale', title: 'Ragoût de haricots blancs au chou kale', pitch: 'Crémeux sans crème\u00A0: ce sont les haricots écrasés qui lient tout.',
-    photo: require('../../assets/images/recettes/haricots-blancs-kale.jpg'), minutes: 40, servings: 4, price: 1.4, protein: 14, tags: ['plat', 'soupe', 'budget', 'proteine'],
+    photo: require('../../assets/images/recettes/haricots-blancs-kale.jpg'), minutes: 40, servings: 4, price: 1.4, protein: 14, tags: ['plat', 'soupe', 'proteine', 'budget'],
     ingredients: ['2 boîtes de haricots blancs', '200 g de chou kale', '3 pommes de terre', '1 oignon', '3 gousses d’ail', '70 cl de bouillon de légumes', '2 c. à s. d’huile d’olive', '1 c. à c. de thym', '1/2 citron', 'Sel et poivre'],
     steps: [
       'Coupe les pommes de terre en morceaux. Émince l’oignon et l’ail. Retire les tiges du chou kale et déchire les feuilles.',

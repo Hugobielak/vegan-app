@@ -127,7 +127,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 126 }}>
         <View style={{ height: HERO }}>
           <Animated.View style={[{ width, height: HERO }, photo]}>
-            <RecipePhoto instant recipe={recipe} iconSize={Math.min(width * 0.6, HERO * 0.48)} style={{ flex: 1, paddingBottom: recipe.photo ? 0 : HERO * 0.3 }} />
+            <RecipePhoto instant recipe={recipe} iconSize={Math.min(width * 0.52, HERO * 0.42)} style={{ flex: 1, paddingBottom: recipe.photo ? 0 : HERO * 0.34 }} />
             {recipe.photo ? <PhotoShade from={0.42} /> : null}
           </Animated.View>
           <Appear style={{ position: 'absolute', left: 22, right: 22, bottom: 58, gap: 7 }}>
@@ -161,6 +161,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
                 <IngredientRow key={`${i.name}-${k}`} ingredient={i} first={k === 0} index={k} owned={owned(i)} listed={!owned(i) && recipeItemState(courses, recipe.id, i) === 'a-jour'}
                   onToggle={() => (isStaple(i) ? togglePantry(i.name) : setHave((h) => (h.includes(i.name) ? h.filter((n) => n !== i.name) : [...h, i.name])))} />
               ))}
+              {recipe.price !== null ? <AppText variant="caption" style={{ marginTop: 14 }}>{'Prix par personne\u00A0: moyenne en supermarché en 2026, pour les quantités utilisées.'}</AppText> : null}
             </Animated.View>
           ) : null}
 

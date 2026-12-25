@@ -78,5 +78,6 @@ export const PLANT_WORDS = new Set(
   vitaminas vitamine vitaminen vitamines vitamins volkoren volvic wakame walnusskerne wasser water wax wegla weizenmehl weizenvollkornflocken wheat white
   whole wine wit with woda wortel xanthaangom xanthan xanthane yeast yoduro yuzu zanahorias zeezout zeste zestes zinc zonnebloemolie zout zucchini zwarte
   zwiebeln
-`.trim().split(/\s+/),
+  herbe residu residus sec hydrogenocarbonate hydrogenocarbonates bicarbonate thermophilus bulgaricus streptococcus lactobacillus bifidobacterium bifidus acidophilus casei lactis delbrueckii subsp
+  `.trim().split(/\s+/),
 );

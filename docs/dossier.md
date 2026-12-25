@@ -17,7 +17,7 @@ Pas encore codé : la limite de 30 recettes, le menu de la semaine et les course
 ## Décisions
 
 - V1 simple : ajout manuel de recettes et import depuis le lien d'un site (balises schema.org Recipe). Import TikTok en V1.1 (Partager, légende via oEmbed, IA). Ne jamais télécharger de vidéo.
-- Catalogue maison de 150 recettes en français (prix par personne en euros, protéines, temps).
+- Catalogue maison de 155 recettes en français (prix par personne en euros, protéines, temps).
 - Mascotte : Brocco (`src/components/Brocco.tsx`), images 3D générées par Hugo dans `assets/images/brocco`, humeurs happy, wave, joy, wow, worried, chef.
 
 ## Stack
@@ -54,7 +54,7 @@ Pas encore codé : la limite de 30 recettes, le menu de la semaine et les course
 
 1. Socle et design system (fait).
 2. Supabase, comptes et migrations (fait : `supabase/migrations`, entrée sans compte (connexion anonyme), e-mail facultatif pour la newsletter, profil. Mise en route : `docs/supabase.md`).
-3. Recettes, menu de la semaine, courses. Fait : liste de courses manuelle, rangée par rayon et gardée sur le téléphone (`src/lib/courses.ts`). Fait aussi : 155 recettes de départ (`src/data/catalogue.ts`, prix et protéines estimés), carnet, fiche avec portions, mode cuisine avec minuteurs (`src/lib/cooking.ts`), idées du jour à balayer, envoi des ingrédients vers les courses avec quantités additionnées. Tout est gardé sur le téléphone. Menu de la semaine fait (`src/lib/semaine.ts`, écran `/semaine`), notification de fin de minuteur faite (`src/lib/timerAlerts.ts`). À faire : synchronisation avec les tables Supabase.
+3. Recettes, menu de la semaine, courses. Fait : liste de courses manuelle, rangée par rayon et gardée sur le téléphone (`src/lib/courses.ts`). Fait aussi : 155 recettes de départ (`src/data/catalogue.ts`, prix calculés d'après des relevés en supermarché, voir `docs/prix.md`, protéines estimées), carnet, fiche avec portions, mode cuisine avec minuteurs (`src/lib/cooking.ts`), idées du jour à balayer, envoi des ingrédients vers les courses avec quantités additionnées. Tout est gardé sur le téléphone. Menu de la semaine fait (`src/lib/semaine.ts`, écran `/semaine`), notification de fin de minuteur faite (`src/lib/timerAlerts.ts`). À faire : synchronisation avec les tables Supabase.
 4. Scan vegan (fait : caméra, analyse Open Food Facts dans `src/lib/openFoodFacts.ts`, fiche produit, historique, 10 scans par jour).
 5. Carnet : ajout manuel fait (`src/app/recette/nouvelle.tsx`, ingrédients animaux repérés par `src/lib/veganCheck.ts`). Import par lien d'un site fait (`src/lib/importRecipe.ts`, bloc schema.org de la page ; pas les vidéos).
 6. Onboarding, paywall, publication.
