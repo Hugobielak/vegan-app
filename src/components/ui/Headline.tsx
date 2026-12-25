@@ -19,7 +19,7 @@ type Props = {
 
 /**
  * Titre en deux temps : une amorce fine, puis le mot fort. Quand il change, seul le mot fort bouge.
- * L'iPhone coupe un texte à sa boîte : chaque ligne garde la hauteur entière de sa police (1,15 fois la taille pour Caprasimo, 1,36 pour Nunito),
+ * L'iPhone coupe un texte à sa boîte : chaque ligne garde la hauteur entière de sa police (au moins 1,26 fois la taille),
  * que des marges négatives resserrent.
  */
 export function Headline({ over, lead, strong, tail }: Props) {

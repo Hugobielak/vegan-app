@@ -12,18 +12,24 @@ const styles: Record<Variant, TextStyle> = {
   caption: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.muted },
 };
 
-/** À partir de cette taille, un titre de section prend aussi la police de titre. */
+/** À partir de cette taille, un titre de section est réglé comme un gros titre. */
 const BIG = 23;
 
-/** Les gros titres sont en Caprasimo. Les chiffres qui défilent et les polices choisies à la main restent en Nunito. */
-function headline(variant: Variant, style: TextProps['style']): TextStyle | null {
+/**
+ * Resserre les gros titres selon leur taille. Les chiffres qui défilent et les polices choisies à la main gardent leurs réglages.
+ * L'iPhone coupe un texte à sa boîte, et Nunito demande 1,26 fois la taille pour l'accent de « À » et le bas du « g » :
+ * `room` agrandit donc la boîte sans déplacer ce qui l'entoure, et les lignes d'un même titre restent serrées.
+ */
+function headline(variant: Variant, style: TextProps['style']) {
   if (variant !== 'display' && variant !== 'title' && variant !== 'h2') return null;
   const { fontSize = 0, lineHeight = 0, fontFamily, fontVariant } = StyleSheet.flatten([styles[variant], { fontFamily: undefined }, style]) as TextStyle;
   if (fontFamily || fontVariant || (variant === 'h2' && fontSize < BIG)) return null;
-  // Son dessin est déjà dense : peu de resserrement, et assez de hauteur pour que l'iPhone ne coupe pas l'accent de « À » et « É ».
-  return { fontFamily: fonts.title, letterSpacing: fontSize * -0.018, lineHeight: Math.max(lineHeight, Math.round(fontSize * 1.2)) };
+  const pad = Math.max(0, Math.ceil((fontSize * 1.26 - lineHeight) / 2));
+  const room: TextStyle = { paddingTop: pad, paddingBottom: pad, marginTop: -pad, marginBottom: -pad };
+  return { room, spacing: { letterSpacing: fontSize * -0.04 } satisfies TextStyle };
 }
 
 export function AppText({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
-  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[styles[variant], style, headline(variant, style)]} />;
+  const big = headline(variant, style);
+  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[styles[variant], big?.room, style, big?.spacing]} />;
 }

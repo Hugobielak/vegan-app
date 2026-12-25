@@ -49,7 +49,7 @@ export function MenuStage({ recipes, width, height, foot, moving, settled = fals
       {layer(true)}
       <View style={{ position: 'absolute', top: 20, left: 24 }}>
         <AppText variant="h2" maxFontSizeMultiplier={1} style={{ fontFamily: fonts.regular, fontSize: title * 0.48, lineHeight: title * 0.66, letterSpacing: -0.6 }}>On mange</AppText>
-        <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: title * 1.3, lineHeight: title * 1.56, marginTop: -title * 0.3, paddingRight: 6 }}>{'quoi\u00A0?'}</AppText>
+        <AppText variant="display" maxFontSizeMultiplier={1} style={{ fontSize: title * 1.3, lineHeight: title * 1.64, marginTop: -title * 0.34, paddingRight: 6 }}>{'quoi\u00A0?'}</AppText>
       </View>
     </View>
   );

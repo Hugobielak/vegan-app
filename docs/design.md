@@ -46,8 +46,8 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 
 ## Police des titres
 
-Les gros titres sont en Caprasimo (`fonts.title`), appliquée toute seule par `AppText` : `display`, `title`, et `h2` à partir de 23 points.
-Les textes, les boutons, les petites lignes d’amorce et les chiffres (`fontVariant: ['tabular-nums']`) restent en Nunito.
+Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayée puis retirée à la demande de Hugo ; elle ne sert plus qu'aux captures des stores.
+`AppText` règle seul l'espacement des gros titres et la place que l'iPhone demande autour (`display`, `title`, `h2` à partir de 23 points).
 
 ## L'accueil en 3D et le paywall (`/bienvenue`, `/premium`)
 

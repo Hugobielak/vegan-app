@@ -152,9 +152,9 @@ export const polices = () =>
   Promise.all(
     Object.entries(ressources.polices).map(async ([weight, b64]) => {
       const f = new FontFace(
-        weight === 'titre' ? 'Caprasimo' : 'Nunito3D',
+        'Nunito3D',
         Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)),
-        { weight: weight === 'titre' ? '400' : weight },
+        { weight },
       );
       document.fonts.add(await f.load());
     }),

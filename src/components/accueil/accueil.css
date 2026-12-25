@@ -4,7 +4,6 @@
   --lav: #5a46a0;
   --haut: 0px;
   --bas: 0px;
-  --titre: Caprasimo;
   position: relative;
   color: var(--ink);
   font:
@@ -108,13 +107,12 @@
   transition: transform 0.9s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 #accueil3d h1 {
-  font-family: var(--titre), Nunito3D, sans-serif;
+  font-family: Nunito3D, sans-serif;
   margin: 0;
-  /* Caprasimo n'a qu'une graisse : plus haut, le navigateur la grossirait artificiellement. */
-  font-weight: 400;
+  font-weight: 900;
   font-size: min(10cqw, 5.4cqh);
-  line-height: 1.08;
-  letter-spacing: -0.018em;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 #accueil3d .t {
