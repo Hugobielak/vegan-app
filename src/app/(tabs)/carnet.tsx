@@ -6,6 +6,7 @@ import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
+import { MotionContext } from '@/components/motion';
 import { Object3D } from '@/components/Object3D';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
@@ -100,6 +101,7 @@ export default function Carnet() {
   const [filter, setFilter] = useState<Filter>('tout');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const [away, setAway] = useState(false);
   const [today] = useState(() => new Date());
 
   const deferred = useDeferredValue(query);
@@ -112,7 +114,7 @@ export default function Carnet() {
   const add = () => router.push('/recette/nouvelle');
 
   return (
-    <Screen style={{ gap: 20 }} onNearEnd={shown < list.length ? () => setShown(shown + PAGE) : undefined}>
+    <Screen style={{ gap: 20 }} onAway={setAway} onNearEnd={shown < list.length ? () => setShown(shown + PAGE) : undefined}>
       <Appear style={{ alignItems: 'center', marginTop: -4, marginBottom: 2 }}>
         <Object3D name="cuisine" size={150} />
         <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center', marginTop: -6 }}>Mon carnet</AppText>
@@ -139,7 +141,7 @@ export default function Carnet() {
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
       {!query && ideas.length > 2 ? (
-        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><Ideas ideas={ideas} moving={focused} /></Appear></Animated.View>
+        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><MotionContext.Provider value={focused && !away}><Ideas ideas={ideas} moving={focused && !away} /></MotionContext.Provider></Appear></Animated.View>
       ) : null}
 
       {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} /></Appear></Animated.View> : null}

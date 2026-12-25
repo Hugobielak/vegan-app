@@ -242,7 +242,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
                 </View>
                 <PressableScale accessibilityLabel={swapListed ? `${swap.item} : dans ta liste` : `Ajouter ${swap.item} aux courses`} scaleTo={0.88} onPress={() => !swapListed && addItem(swap.item)}
                   style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: swapListed ? colors.laser : colors.white, alignItems: 'center', justifyContent: 'center' }}>
-                  {swapListed ? <Check size={25} color={colors.green} strokeWidth={3} /> : <Plus size={25} color={colors.green} strokeWidth={3} />}
+                  {swapListed ? <Check size={25} color={colors.onStrong} strokeWidth={3} /> : <Plus size={25} color={colors.onStrong} strokeWidth={3} />}
                 </PressableScale>
               </View>
             </Appear>

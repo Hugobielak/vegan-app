@@ -9,16 +9,18 @@ import { MotionContext } from '@/components/motion';
 import { BORD, MARMITE } from '@/components/recettes/marmiteImages';
 import { colors, radius } from '@/theme/theme';
 
-const HEIGHT = 118;
+const HEIGHT = 104;
 /** La marmite, au format de ses images. */
 const POT = { width: 178, height: (178 * 586) / 918 };
+/** Largeur de la phrase. */
+const TEXT = 196;
 /** Aliment, centre en part de la largeur de la marmite, taille. */
 const CREW: [FoodId, number, number][] = [['tomate', 0.35, 46], ['avocat', 0.51, 52], ['carotte', 0.66, 50]];
 
 /** De l'accueil au mélangeur : les aliments sautillent dans la marmite, l'un après l'autre. */
 export function MixEntry() {
-  // Sur un petit téléphone, la marmite laisse la place au mot.
-  const k = useWindowDimensions().width < 360 ? 0.8 : 1;
+  // La phrase tient sur une ligne : la marmite prend la place qui reste à côté, sans toucher les bords.
+  const k = Math.min(0.76, (useWindowDimensions().width - 40 - 18 - TEXT - 8 - 12) / POT.width);
   const visible = useContext(MotionContext);
   const reduced = useReducedMotion();
   const t = useSharedValue(0);
@@ -31,10 +33,10 @@ export function MixEntry() {
   }, [moving, t]);
   return (
     <PressableScale accessibilityLabel="Mélanger mes aliments pour trouver une recette" scaleTo={0.98} onPress={() => router.push('/melange')}
-      style={{ height: HEIGHT, borderRadius: radius.lg, backgroundColor: colors.matcha, overflow: 'hidden', justifyContent: 'center', paddingLeft: 18, paddingRight: POT.width * k - 10 }}>
+      style={{ height: HEIGHT, borderRadius: radius.lg, backgroundColor: colors.matcha, overflow: 'hidden', justifyContent: 'center', paddingLeft: 18, paddingRight: POT.width * k + 18 }}>
       <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 24, lineHeight: 30 }}>Mélanger</AppText>
-      <AppText variant="caption" style={{ color: colors.ink, opacity: 0.8 }}>Tes aliments deviennent un plat.</AppText>
-      <View pointerEvents="none" style={{ position: 'absolute', right: -8, bottom: -14, ...POT, transformOrigin: 'bottom right', transform: [{ scale: k }] }}>
+      <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.ink, opacity: 0.8 }}>Tes aliments deviennent un plat.</AppText>
+      <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: (HEIGHT - POT.height) / 2, ...POT, transformOrigin: 'right', transform: [{ scale: k }] }}>
         <Image source={MARMITE} style={{ position: 'absolute', ...POT }} contentFit="fill" accessible={false} />
         {CREW.map(([id, x, size], i) => <Hop key={id} id={id} left={x * POT.width - size / 2} size={size} index={i} t={t} />)}
         <Image source={BORD} style={{ position: 'absolute', ...POT }} contentFit="fill" accessible={false} />
