@@ -19,7 +19,7 @@ function ItemRow({ item, first }: { item: CourseItem; first: boolean }) {
     on.set(withTiming(item.checked ? 1 : 0, { duration: 180 }));
   }, [item.checked, on]);
   const box = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.get(), [0, 1], [colors.white, colors.green]),
+    backgroundColor: interpolateColor(on.get(), [0, 1], [colors.surface, colors.greenBg]),
     borderColor: interpolateColor(on.get(), [0, 1], [colors.faint, colors.green]),
     transform: [{ scale: pop.get() }],
   }));
@@ -112,8 +112,8 @@ export default function Courses() {
           <TextField ref={input} value={text} onChangeText={setText} placeholder="Tofu 200 g, 2 citrons…" accessibilityLabel="Ajouter un article"
             returnKeyType="done" submitBehavior="submit" onSubmitEditing={submit} style={{ height: 62, borderRadius: 24, paddingRight: 70 }} />
           <PressableScale accessibilityLabel="Ajouter à la liste" onPress={submit} haptic={false} scaleTo={0.9}
-            style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Plus size={23} color={colors.white} strokeWidth={2.6} />
+            style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+            <Plus size={23} color={colors.onStrong} strokeWidth={2.6} />
           </PressableScale>
         </View>
         {items.length < 4 && ideas.length ? (

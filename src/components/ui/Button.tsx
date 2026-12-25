@@ -8,13 +8,13 @@ type Props = Omit<PressableProps, 'style'> & { label: string; icon?: LucideIcon;
 
 export function Button({ label, icon: Icon, variant = 'primary', style, ...rest }: Props) {
   const primary = variant === 'primary';
-  const fg = primary ? colors.white : colors.ink;
+  const fg = primary ? colors.onStrong : colors.ink;
   return (
     <PressableScale
       {...rest}
       style={[
         { height: 58, borderRadius: 21, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-          backgroundColor: primary ? colors.ink : colors.surface },
+          backgroundColor: primary ? colors.strong : colors.surface },
         shadow,
         style,
       ]}>

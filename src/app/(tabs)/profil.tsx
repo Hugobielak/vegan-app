@@ -79,7 +79,7 @@ export default function Profil() {
             <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${isNew(b) ? 'à découvrir' : b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => (isNew(b) ? reveal() : setDetail(b))} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
               <Medal id={b.id} won={b.earned || isNew(b)} size={84} />
               {isNew(b) ? (
-                <View style={{ position: 'absolute', top: 0, right: 8, height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: colors.green }}>
+                <View style={{ position: 'absolute', top: 0, right: 8, height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: colors.greenBg }}>
                   <AppText variant="caption" style={{ color: colors.white }}>À ouvrir</AppText>
                 </View>
               ) : null}

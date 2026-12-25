@@ -358,8 +358,8 @@ function LinkField({ onImport }: { onImport: (found: Imported) => Promise<void> 
           style={{ height: 62, borderRadius: 24, paddingLeft: 50, paddingRight: 68 }} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 21 }}><Link size={20} color={colors.muted} strokeWidth={2.5} /></View>
         <PressableScale accessibilityLabel="Importer la recette" onPress={go} disabled={busy} scaleTo={0.9}
-          style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-          {busy ? <ActivityIndicator color={colors.white} /> : <ArrowRight size={22} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} />}
+          style={{ position: 'absolute', right: 7, top: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.strong : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {busy ? <ActivityIndicator color={colors.onStrong} /> : <ArrowRight size={22} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.6} />}
         </PressableScale>
       </View>
       {problem ? <Animated.View entering={FadeInDown.duration(200)} accessibilityLiveRegion="assertive"><AppText variant="label" style={{ color: colors.roseInk, lineHeight: 20 }}>{PROBLEMS[problem]}</AppText></Animated.View> : null}
@@ -429,8 +429,8 @@ function Lines({ items, text, setText, onChange, render, placeholder, label, num
           onChangeText={(t) => (t.includes('\n') ? commit(t) : setText(t))} onSubmitEditing={() => text.trim() && commit(text)}
           style={{ height: undefined, minHeight: 62, maxHeight: 170, borderRadius: 24, paddingTop: 19, paddingBottom: 17, paddingRight: 68, lineHeight: 22 }} />
         <PressableScale accessibilityLabel={editing === null ? `Ajouter : ${label}` : 'Valider la correction'} haptic={false} onPress={() => commit(text)} scaleTo={0.9}
-          style={{ position: 'absolute', right: 7, bottom: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: 'center', justifyContent: 'center' }}>
-          {editing === null ? <Plus size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.white : colors.muted} strokeWidth={2.8} />}
+          style={{ position: 'absolute', right: 7, bottom: 7, width: 48, height: 48, borderRadius: 18, backgroundColor: text.trim() ? colors.strong : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          {editing === null ? <Plus size={23} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.6} /> : <Check size={23} color={text.trim() ? colors.onStrong : colors.muted} strokeWidth={2.8} />}
         </PressableScale>
       </View>
     </View>

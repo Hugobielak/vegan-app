@@ -19,9 +19,9 @@ export function Broth({ stage, clock, foods, blend }: Props) {
   const side = rx * 2;
   const n = foods.length;
   // Avant le mélange, le bouillon prend un quart de la couleur des aliments ; à la fin, il l'a entièrement.
-  const calm = useSharedValue<string>(colors.butter);
+  const calm = useSharedValue<string>(colors.broth);
   useEffect(() => {
-    calm.set(withTiming(interpolateColor(0.25, [0, 1], [colors.butter, blend]) as string, { duration: 600 }));
+    calm.set(withTiming(interpolateColor(0.25, [0, 1], [colors.broth, blend]) as string, { duration: 600 }));
   }, [blend, calm]);
   const base = useAnimatedStyle(() => {
     const done = clock.mix.get() > 0 ? ramp(clock.mix.get(), 1.1, 2.4) : 0;

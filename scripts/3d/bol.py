@@ -14,11 +14,11 @@ cam.location=T+Vector((0,-math.cos(el),math.sin(el)))*D; cam.rotation_euler=(T-c
 c.shift_y=.016; c.dof.use_dof=True; c.dof.focus_distance=D-.6; c.dof.aperture_fstop=.9
 LEVEL=.80; R=1.185
 if what!='cuillere':
-    wall=pl('#F6D08C'); pr=[(-9,0),(1.9,0)]+[(1.9+.9*math.sin(t),.9-.9*math.cos(t)) for t in[i*math.pi/2/14 for i in range(1,15)]]+[(2.8,9)]
+    wall=pl('#235640'); pr=[(-9,0),(1.9,0)]+[(1.9+.9*math.sin(t),.9-.9*math.cos(t)) for t in[i*math.pi/2/14 for i in range(1,15)]]+[(2.8,9)]
     n=len(pr); vs=[(x,y,z) for x in(-9,9) for y,z in pr]; me=bpy.data.meshes.new('cyc'); me.from_pydata(vs,[],[(j,j+1,n+j+1,n+j) for j in range(n-1)]); link(bpy.data.objects.new('cyc',me),wall)
     def disc(x,y,r,h,m):
         lathe([(0,-.02),(r,-.02),(r,h-.07),(r-.02,h-.025),(r-.07,h),(0,h)],m,None,(x,y,0),seg=128).modifiers.clear()
-    disc(0,0,1.98,.2,pl('#FFF6E6')); top=.2
+    disc(0,0,1.98,.2,pl('#4F9166')); top=.2
     pot=mat('#9088E4',.16,.0,20,.06,coat=1); inn=mat('#FFF3DC',.2,0,20,.12,coat=.9); brass=mat('#E9B765',.22,0,metal=1,sss=0)
     p=empty((0,0,top))
     lathe([(0,0),(1.0,0),(1.17,.07),(1.27,.26),(1.31,.7),(1.315,1.04),(1.34,1.08),(1.335,1.13),(1.29,1.155),(1.245,1.135),(1.235,1.06)],pot,p,seg=160)
@@ -26,7 +26,7 @@ if what!='cuillere':
     for sx in(-1,1):
         tube([(sx*1.235,-.35,.84),(sx*1.27,-.36,.84),(sx*1.55,-.36,.88),(sx*1.7,-.1,.9),(sx*1.7,.1,.9),(sx*1.55,.36,.88),(sx*1.27,.36,.84),(sx*1.235,.35,.84)],.098,pot,p,res=12)
 if what=='decor':
-    disc(2.12,1.25,.55,.8,pl('#F2A58E')); ball((2.12,1.25,1.1),.3,pl('#FFF6E6')); ball((-2.05,1.2,.3),.3,pl('#F2A58E'))
+    disc(2.12,1.25,.55,.8,pl('#37744F')); ball((2.12,1.25,1.1),.3,pl('#F0A65A')); ball((-2.05,1.2,.3),.3,pl('#B5DD7C'))
 if what in('calme','tourbillon'):
     # Surface à trois bras : un tiers de tour suffit pour boucler.
     N,A,F=(12,.030,0) if what=='calme' else (20,.085,.34)

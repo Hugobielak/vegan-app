@@ -33,7 +33,7 @@ const smooth = (k: number) => {
 /** Le blanc du riz ou de l'ail se voit en traînées, mais ne délave pas le mélange. */
 const PALE = new Set<FoodId>(['ail', 'riz', 'tofu', 'coco', 'chou-fleur']);
 /** Couleur moyenne de ce qui a été versé. */
-const mixed = (foods: FoodId[]) => foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.butter as string);
+const mixed = (foods: FoodId[]) => foods.reduce((mix, id, i) => interpolateColor(1 / (i + 1), [0, 1], [mix, FOODS[id].tint]) as string, colors.broth as string);
 const blend = (foods: FoodId[]) => mixed(foods.some((f) => !PALE.has(f)) ? foods.filter((f) => !PALE.has(f)) : foods);
 
 type Props = {

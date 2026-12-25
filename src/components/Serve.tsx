@@ -25,7 +25,7 @@ const POSE: ImageSource = require('../../assets/images/brocco/cloche.webp');
 /** Cadre des images de la cloche, ligne de sol, et centre de l'assiette une fois la cloche levée. */
 const FRAME = { ratio: 600 / 504, floor: 0.9375, plate: { x: 0.54, y: 0.76 } };
 
-const FLOOD: Record<ScanVerdict, string> = { vegan: colors.green, non_vegan: colors.roseInk, vegetarien: colors.honey, inconnu: colors.lavInk };
+const FLOOD: Record<ScanVerdict, string> = { vegan: colors.greenBg, non_vegan: colors.roseBg, vegetarien: colors.honey, inconnu: colors.lavBg };
 /** Le visage de Brocco une fois le verdict tombé. Vide : il garde la cloche en l'air, ravi si c'est vegan, dégoûté sinon. */
 const AFTER: Record<ScanVerdict, BroccoMood | null> = { vegan: null, non_vegan: null, vegetarien: 'worried', inconnu: 'wow' };
 
@@ -184,7 +184,7 @@ export function Serve({ served, print, seal, onBack, onDone }: Props) {
           )}
           {served && landed ? (
             <Animated.View entering={ZoomIn.springify().damping(13).stiffness(210)} style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 14 + heroHeight + 18 }}>
-              <VerdictTitle center title={served.title} size={wordSize} width={width - 40} color={served.verdict === 'vegetarien' ? colors.ink : colors.white} />
+              <VerdictTitle center title={served.title} size={wordSize} width={width - 40} color={served.verdict === 'vegetarien' ? colors.onStrong : colors.white} />
             </Animated.View>
           ) : null}
         </Animated.View>
@@ -203,8 +203,8 @@ function Spotlight({ width, height, floor }: { width: number; height: number; fl
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
-        <RadialGradient id="halo" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={colors.lavInk} stopOpacity={0.95} /><Stop offset="1" stopColor={colors.lavInk} stopOpacity={0} /></RadialGradient>
-        <RadialGradient id="piste" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={colors.lav} stopOpacity={0.42} /><Stop offset="1" stopColor={colors.lav} stopOpacity={0} /></RadialGradient>
+        <RadialGradient id="halo" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={colors.greenBg} stopOpacity={0.95} /><Stop offset="1" stopColor={colors.greenBg} stopOpacity={0} /></RadialGradient>
+        <RadialGradient id="piste" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor={colors.green} stopOpacity={0.3} /><Stop offset="1" stopColor={colors.green} stopOpacity={0} /></RadialGradient>
       </Defs>
       <Ellipse cx={width / 2} cy={floor - width * 0.5} rx={width * 0.95} ry={width * 1.02} fill="url(#halo)" />
       <Ellipse cx={width / 2} cy={floor - 4} rx={width * 0.56} ry={width * 0.13} fill="url(#piste)" />

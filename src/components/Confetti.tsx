@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { colors } from '@/theme/theme';
 
-const PALETTE = [colors.green, colors.laser, colors.butterInk, colors.lavInk, colors.white, colors.rose];
+const PALETTE = [colors.green, colors.laser, colors.butterInk, colors.lavInk, colors.white, colors.roseInk];
 // Trajectoires fixes, réparties en éventail : même rendu à chaque fois, sans hasard pendant le rendu.
 const PIECES = Array.from({ length: 26 }, (_, i) => {
   const spread = ((i * 47) % 100) / 100;

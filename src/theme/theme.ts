@@ -1,35 +1,45 @@
-/** Design system « B+ » : doux, pastel, Nunito. Voir docs/dossier.md. */
+/** « Potager de nuit » : vert forêt, crème et citron vert, Nunito. Jamais de blanc pur. Voir docs/design.md. */
 export const colors = {
-  bg: '#FBF7F2',
-  surface: '#FFFFFF',
-  ink: '#2A2633',
-  muted: '#67626F',
-  faint: '#8F8A97',
-  line: '#EFEAE3',
-  butter: '#FFEBC1',
-  butterInk: '#8A6100',
-  honey: '#F0A94B',
-  matcha: '#DCEFD0',
-  green: '#2F6B45',
-  lav: '#ECE6FA',
-  lavInk: '#5A46A0',
-  rose: '#FCE3DE',
-  roseInk: '#9A3B2E',
+  bg: '#0C1712',
+  surface: '#17271F',
+  // Le texte
+  ink: '#F3EEDC',
+  muted: '#A3B5A6',
+  faint: '#7C9082',
+  line: '#20342A',
+  hairline: 'rgba(214, 240, 214, 0.10)',
+  // L'action principale : fond citron vert, texte vert très sombre (aussi pour tout texte posé sur un fond clair)
+  strong: '#BDEB72',
+  onStrong: '#10210F',
+  // Paires de couleurs : fond sombre, puis la même en clair pour le texte
+  butter: '#3A2F14',
+  butterInk: '#F2C265',
+  matcha: '#24482F',
+  green: '#A9E26B',
+  lav: '#26324A',
+  lavInk: '#B9CDFF',
+  rose: '#43241F',
+  roseInk: '#FF9C86',
+  honey: '#F2B457',
+  // Aplats francs, sous un texte crème
+  greenBg: '#2E7347',
+  lavBg: '#4C4391',
+  roseBg: '#8E372B',
   // Écran caméra
-  camera: '#16131C',
-  scrim: 'rgba(22, 19, 28, 0.55)',
-  shade: 'rgba(22, 19, 28, 0.32)',
-  glass: 'rgba(255, 255, 255, 0.18)',
-  laser: '#B7E07A',
-  white: '#FFFFFF',
-  // Voiles posés sur les pastels et sur les photos
-  veil: 'rgba(255, 255, 255, 0.72)',
-  veilSoft: 'rgba(255, 255, 255, 0.34)',
-  bar: 'rgba(255, 255, 255, 0.97)',
+  camera: '#0B110E',
+  scrim: 'rgba(3, 8, 5, 0.7)',
+  shade: 'rgba(3, 8, 5, 0.32)',
+  glass: 'rgba(255, 244, 226, 0.16)',
+  laser: '#C4EE7C',
+  /** Le clair le plus clair de l'app : textes sur photo, bords des tirages. */
+  white: '#FFF4E2',
+  /** Le bouillon avant d'y mettre des aliments. */
+  broth: '#FFEBC1',
+  // Voile posé sur les photos
+  bar: 'rgba(12, 23, 18, 0.86)',
   clear: 'transparent',
   // Dégradé posé en bas des grandes photos, pour lire le texte
-  photoShade: '#17120F',
-  hairline: 'rgba(42, 38, 51, 0.09)',
+  photoShade: '#0B0F0A',
 } as const;
 
 export const fonts = {
@@ -44,16 +54,16 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
 /** Ombre des objets « posés » : photos, tirages, grandes cartes. */
 export const lift = {
-  shadowColor: '#4A3522',
-  shadowOpacity: 0.2,
+  shadowColor: '#000000',
+  shadowOpacity: 0.36,
   shadowRadius: 26,
   shadowOffset: { width: 0, height: 16 },
   elevation: 9,
 } as const;
 
 export const shadow = {
-  shadowColor: '#2A2633',
-  shadowOpacity: 0.08,
+  shadowColor: '#000000',
+  shadowOpacity: 0.18,
   shadowRadius: 18,
   shadowOffset: { width: 0, height: 8 },
   elevation: 3,

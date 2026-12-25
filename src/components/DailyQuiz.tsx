@@ -24,7 +24,7 @@ export function DailyQuiz() {
       <PressableScale accessibilityLabel={`Défi du jour. ${text}`} onPress={() => setOpen(true)} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60 }}>
         <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
           {played ? (
-            <Animated.View entering={ZoomIn.springify().damping(springs.pop.damping).stiffness(springs.pop.stiffness)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View entering={ZoomIn.springify().damping(springs.pop.damping).stiffness(springs.pop.stiffness)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.greenBg, alignItems: 'center', justifyContent: 'center' }}>
               <Check size={18} color={colors.white} strokeWidth={3.4} />
             </Animated.View>
           ) : <Object3D name="question" size={68} />}
@@ -62,7 +62,7 @@ function Question({ onClose }: { onClose: () => void }) {
         <View style={{ marginTop: -110 }}><Object3D name="question" size={190} /></View>
         <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 34, lineHeight: 38 }}>{quiz.name}, vegan ou pas{'\u00A0'}?</AppText>
         <View style={{ flexDirection: 'row', alignSelf: 'stretch', gap: 10, marginTop: 28 }}>
-          {([[true, 'Vegan', colors.green], [false, 'Pas vegan', colors.ink]] as const).map(([value, label, bg]) => (
+          {([[true, 'Vegan', colors.greenBg], [false, 'Pas vegan', colors.roseBg]] as const).map(([value, label, bg]) => (
             <PressableScale key={label} haptic={false} onPress={() => play(value)} style={{ flex: 1, height: 62, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
               <AppText variant="label" style={{ fontSize: 16.5, lineHeight: 22, color: colors.white }}>{label}</AppText>
             </PressableScale>

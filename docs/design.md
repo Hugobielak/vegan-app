@@ -2,10 +2,18 @@
 
 Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un modèle tout fait.
 
+## Potager de nuit (choix de Hugo, 25 décembre)
+
+- Toute l'app est vert forêt (`bg`, `surface`), le texte est crème (`ink`), l'action principale est citron vert (`strong`, texte `onStrong`). Jamais de blanc pur, jamais de fond crème.
+- `green`, `roseInk`, `butterInk` et `lavInk` sont des couleurs de texte claires. Pour un aplat sous un texte crème : `greenBg`, `roseBg`, `lavBg`.
+- Le décor de l'accueil suit l'heure (`src/lib/daylight.ts`) : jour, coucher de soleil pendant deux heures, nuit. Le coucher dépend du mois. Sur un décor clair, le titre passe en `onStrong`.
+- Les décors du verdict et les médailles d'argile sont assombris par `scripts/3d/nuit.py` à partir des rendus clairs ; le mélangeur est rendu directement dans ces couleurs (`bol.py`).
+- L'accueil de premier lancement et le paywall gardent leurs propres couleurs.
+
 ## Simple avant tout (demande de Hugo, 25 décembre)
 
 - Un écran répond à une seule question. Ce qui sert rarement est à un toucher, pas à l'écran : `Fold` pour un détail (liste d'ingrédients d'un produit), `Segmented` pour deux parties qui ne se lisent pas ensemble (ingrédients ou préparation), `Sheet` pour un geste court (défi du jour, photo).
-- L'accueil tient sur un écran : scanner, le dîner du jour, le défi du jour. La série et les médailles passent par le bouton de profil, le reste a son onglet.
+- L'accueil : scanner, le dîner du jour, « Mélanger », le défi du jour, puis les derniers produits tout en bas (demande de Hugo). La série et les médailles passent par le bouton de profil.
 - Brocco vit dehors : sur l'accueil, il est debout sur sa colline devant le soleil (`scripts/3d/jardin.py`). Le décor contient déjà son ombre, calculée à sa taille : ne pas le déplacer ni l'agrandir seul.
 - Les réglages ont leur page (`/reglages`). Le profil montre seulement les progrès.
 - Une grille n'a pas d'ombre : la photo suffit, et le défilement reste fluide.
@@ -16,9 +24,9 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 
 1. Un seul moment fort par écran : un décor 3D (`Scene`), une grande photo ou un objet 3D (`Object3D`, `Medal`). Le reste est calme.
 2. Un seul titre `display` par écran, aligné à gauche. Sur un décor (accueil, mélangeur), c'est un `Headline` : une amorce fine, puis le mot fort. Les titres de section font 17 à 21 px.
-3. Le contenu est posé sur le fond crème et séparé par des filets (`colors.hairline`) et du vide (24 à 30 px). Une carte blanche ne sert que pour ce qui se touche.
-4. Interdit : l'icône fine dans un carré pastel, la rangée de tuiles pastel, la pastille de couleur pour une simple information. Une information s'écrit en texte.
-5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau blanc.
+3. Le contenu est posé sur le fond et séparé par des filets (`colors.hairline`) et du vide (24 à 30 px). Une carte (`surface`) ne sert que pour ce qui se touche.
+4. Interdit : l'icône fine dans un carré de couleur, la rangée de tuiles, la pastille de couleur pour une simple information. Une information s'écrit en texte.
+5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau.
 6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit.
 7. Mouvement : 220 à 420 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
 8. Ombre `lift` pour la seule action principale d'un écran, `shadow` pour les boutons et les champs.

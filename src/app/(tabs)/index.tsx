@@ -8,32 +8,35 @@ import { Appear, AppText, Headline, PressableScale } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { Brocco } from '@/components/Brocco';
 import { DailyQuiz } from '@/components/DailyQuiz';
+import { MixEntry } from '@/components/melange/MixEntry';
 import { MotionContext } from '@/components/motion';
 import { Object3D } from '@/components/Object3D';
 import { PhotoShade } from '@/components/PhotoShade';
+import { ProductShelf } from '@/components/ProductShelf';
 import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { Scene, useSceneSize } from '@/components/Scene';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
+import { daylightAt, useNow } from '@/lib/daylight';
 import { isFresh, useCooking } from '@/lib/cooking';
 import { streakOf, useHabits, weekOf } from '@/lib/habits';
 import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
 import { useSemaine, weekAhead } from '@/lib/semaine';
-import { useScanSync } from '@/lib/scans';
+import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
 
-/** Place prise sous le décor par la barre de scan, le défi et les espaces. */
-const REST = 134;
+/** Assez basse pour que « Mélanger » se devine dessous. */
+const PHOTO = 176;
 
-/** L'accueil tient sur un écran : scanner, le dîner de ce soir, le défi du jour. Le reste a son onglet. */
+/** L'accueil : scanner, le dîner de ce soir, mélanger, le défi du jour, et tout en bas les derniers produits. */
 export default function Home() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const scene = useSceneSize();
   const { profile } = useAuth();
   const { days } = useHabits();
   useScanSync();
+  const scans = uniqueByProduct(useScans()).slice(0, 8);
   const carnet = useCarnet();
   const menu = useSemaine();
   const cooking = useCooking();
@@ -41,7 +44,8 @@ export default function Home() {
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
 
-  const now = new Date();
+  const now = useNow();
+  const light = daylightAt(now);
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
@@ -52,17 +56,15 @@ export default function Home() {
   const brocco = Math.min(210, scene.width * 0.47);
   // Le point du décor où tombe son ombre (scripts/3d/jardin.py).
   const feet = scene.at(0.5, 0.8);
-  // La photo prend la place qui reste, pour que tout se voie sans défiler.
-  const photo = Math.min(300, Math.max(176, height - scene.height - TAB_BAR_HEIGHT - insets.bottom - REST));
 
   return (
     <MotionContext.Provider value={focused}>
-      {focused ? <StatusBar style="dark" /> : null}
+      {focused ? <StatusBar style={light === 'nuit' ? 'light' : 'dark'} /> : null}
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 12 }}>
-          <Scene name={evening ? 'soir' : 'jour'} scroll={scroll}>
+          <Scene name={light} scroll={scroll}>
             <Animated.View entering={FadeInUp.duration(420)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 140 }}>
-              <Headline lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} />
+              <Headline lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} color={light === 'nuit' ? colors.ink : colors.onStrong} />
             </Animated.View>
             <Me streak={streak} name={name} fresh={fresh.length} top={insets.top + 14} />
             <Animated.View entering={FadeIn.delay(100).duration(420)} style={{ position: 'absolute', left: feet.x - brocco / 2, top: feet.y - brocco * 1.2 * 0.94 }}>
@@ -72,8 +74,13 @@ export default function Home() {
 
           <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 20 }}>
             <Appear index={1} style={{ marginTop: -30 }}><ScanBar /></Appear>
-            {tonight ? <Appear index={2} style={{ marginTop: 18 }}><Tonight recipe={tonight} height={photo} when={inProgress ? 'Tu en étais là' : evening ? 'Ce soir' : 'Aujourd’hui'} resume={!!inProgress} /></Appear> : null}
-            <Appear index={3} style={{ marginTop: 12 }}><DailyQuiz /></Appear>
+            {tonight ? <Appear index={2} style={{ marginTop: 18 }}><Tonight recipe={tonight} height={PHOTO} when={inProgress ? 'Tu en étais là' : evening ? 'Ce soir' : 'Aujourd’hui'} resume={!!inProgress} /></Appear> : null}
+            <Appear index={3} style={{ marginTop: 14 }}><MixEntry /></Appear>
+            <Appear index={4} style={{ marginTop: 12 }}><DailyQuiz /></Appear>
+            <Appear index={5} style={{ marginTop: 20, gap: 4 }}>
+              <AppText variant="h2" accessibilityRole="header">Tes derniers produits</AppText>
+              {scans.length ? <ProductShelf scans={scans} /> : <AppText variant="caption" style={{ paddingBottom: 12 }}>Scanne un paquet : il s’affichera ici, avec son verdict.</AppText>}
+            </Appear>
           </View>
         </Animated.ScrollView>
       </View>
@@ -93,7 +100,7 @@ function Me({ streak, name, fresh, top }: { streak: number; name: string | null;
         </View>
       ) : null}
       {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 19, lineHeight: 26 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={20} color={colors.ink} strokeWidth={2.4} />}
-      {fresh ? <Animated.View entering={ZoomIn.delay(500).duration(260)} style={{ position: 'absolute', top: -1, right: 3, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.green }} /> : null}
+      {fresh ? <Animated.View entering={ZoomIn.delay(500).duration(260)} style={{ position: 'absolute', top: -1, right: 3, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.strong }} /> : null}
     </PressableScale>
   );
 }
@@ -103,13 +110,13 @@ function ScanBar() {
   const small = useWindowDimensions().width < 360;
   return (
     <PressableScale accessibilityLabel="Scanner un produit" onPress={() => router.navigate('/scan')} scaleTo={0.975}
-      style={[{ height: 80, borderRadius: 28, backgroundColor: colors.ink, paddingLeft: small ? 98 : 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
+      style={[{ height: 80, borderRadius: 28, backgroundColor: colors.strong, paddingLeft: small ? 98 : 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
       <View style={{ position: 'absolute', left: -4, bottom: 0 }}><Object3D name="scan" size={116} /></View>
       <View style={{ flex: 1 }}>
-        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: small ? 15.5 : 19, lineHeight: 25, color: colors.white }}>Scanner un produit</AppText>
-        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.white, opacity: 0.66 }}>{small ? 'Vegan ou pas\u00A0?' : 'Vegan ou pas, tout de suite'}</AppText>
+        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: small ? 15.5 : 19, lineHeight: 25, color: colors.onStrong }}>Scanner un produit</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onStrong, opacity: 0.66 }}>{small ? 'Vegan ou pas\u00A0?' : 'Vegan ou pas, tout de suite'}</AppText>
       </View>
-      <ArrowRight size={22} color={colors.white} strokeWidth={2.4} />
+      <ArrowRight size={22} color={colors.onStrong} strokeWidth={2.4} />
     </PressableScale>
   );
 }

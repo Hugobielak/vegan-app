@@ -45,7 +45,7 @@ function RootStack() {
 
   return (
     <BadgeMoment>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!onboarded}>
           <Stack.Screen name="bienvenue" options={{ animation: 'fade' }} />

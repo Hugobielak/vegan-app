@@ -4,9 +4,8 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarPlus, Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
-import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
-  Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
+  Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
 } from 'react-native-reanimated';
 import { Appear, AppText, Button, IconButton, PressableScale, Segmented, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
@@ -107,11 +106,6 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
     ],
   }));
   const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [HERO - 130, HERO - 80], [0, 1], Extrapolation.CLAMP) }));
-  // L'heure et la batterie restent lisibles : blanches sur la photo, noires ensuite.
-  const [past, setPast] = useState(false);
-  useAnimatedReaction(() => y.get() > HERO - 100, (now_, before) => {
-    if (now_ !== before) scheduleOnRN(setPast, now_);
-  });
 
   const kind = [
     recipe.ingredients.length ? (!vegan ? 'À véganiser' : recipe.source === 'catalogue' ? null : 'Rien d’animal repéré') : null,
@@ -129,7 +123,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {focused ? <StatusBar style={past || !recipe.photo ? 'dark' : 'light'} /> : null}
+      {focused ? <StatusBar style="light" /> : null}
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 126 }}>
         <View style={{ height: HERO }}>
           <Animated.View style={[{ width, height: HERO }, photo]}>
@@ -235,7 +229,7 @@ function IngredientRow({ ingredient, first, index, owned, listed, onToggle }: { 
     on.set(withTiming(owned ? 1 : 0, { duration: 180 }));
   }, [on, owned]);
   const box = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.get(), [0, 1], [colors.white, colors.green]),
+    backgroundColor: interpolateColor(on.get(), [0, 1], [colors.surface, colors.greenBg]),
     borderColor: interpolateColor(on.get(), [0, 1], [colors.faint, colors.green]),
     transform: [{ scale: pop.get() }],
   }));

@@ -9,7 +9,7 @@ import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { remaining, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
-import { colors, fonts, springs } from '@/theme/theme';
+import { colors, fonts, shadow, springs } from '@/theme/theme';
 
 export const TAB_BAR_HEIGHT = 72;
 const GLIDER = 26;
@@ -36,7 +36,7 @@ function TabItem({ label, icon: Icon, focused, badge, onPress, onPlace }: { labe
           <Icon size={21} color={c} strokeWidth={focused ? 2.3 : 1.9} />
         </Animated.View>
         {badge > 0 ? (
-          <View style={{ position: 'absolute', top: -3, right: 1, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ position: 'absolute', top: -3, right: 1, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.greenBg, alignItems: 'center', justifyContent: 'center' }}>
             <AppText maxFontSizeMultiplier={1} style={{ fontSize: 10, lineHeight: 13, color: colors.white, fontFamily: fonts.black }}>{badge > 99 ? '99' : badge}</AppText>
           </View>
         ) : null}
@@ -57,7 +57,7 @@ function Glider({ x }: { x: number | undefined }) {
     seen.set(withTiming(1, { duration: 200 }));
   }, [at, seen, x]);
   const style = useAnimatedStyle(() => ({ opacity: seen.get(), transform: [{ translateX: at.get() - GLIDER / 2 }] }));
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: GLIDER, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: colors.green }, style]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: GLIDER, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: colors.strong }, style]} />;
 }
 
 /** Barre d'onglets B+ : 4 onglets + bouton Scanner central noir. « Mélanger » ouvre un plein écran ; le profil s'ouvre depuis l'accueil. */
@@ -85,9 +85,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         if (route.name === 'scan') {
           return (
             <PressableScale key={route.key} onPress={go} accessibilityLabel="Scanner un produit" scaleTo={0.9} style={{ marginTop: -22 }}>
-              <View style={{ width: 60, height: 60, borderRadius: 22, backgroundColor: colors.ink,
-                alignItems: 'center', justifyContent: 'center', shadowColor: colors.ink, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-                <tab.icon size={26} color={focused ? colors.laser : colors.white} strokeWidth={2.1} />
+              <View style={{ width: 60, height: 60, borderRadius: 22, backgroundColor: colors.strong,
+                alignItems: 'center', justifyContent: 'center', ...shadow }}>
+                <tab.icon size={26} color={colors.onStrong} strokeWidth={2.1} />
               </View>
             </PressableScale>
           );

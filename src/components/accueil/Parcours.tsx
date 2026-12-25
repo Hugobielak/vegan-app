@@ -70,7 +70,7 @@ export function Parcours({ depart, onFin }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.honey }}>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <Accueil3D
         depart={depart}
         paywall={depart === 'duo'}

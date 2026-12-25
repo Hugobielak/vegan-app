@@ -31,17 +31,17 @@ const EMPTY: Partial<Record<Filter, { title: string; text: string }>> = {
 
 function Resume({ recipe, step }: { recipe: Recipe; step: number }) {
   return (
-    <Animated.View entering={FadeInDown.duration(380)} exiting={FadeOut.duration(150)} layout={layout} style={[{ flexDirection: 'row', alignItems: 'center', height: 84, borderRadius: 30, backgroundColor: colors.ink }, lift]}>
+    <Animated.View entering={FadeInDown.duration(380)} exiting={FadeOut.duration(150)} layout={layout} style={[{ flexDirection: 'row', alignItems: 'center', height: 84, borderRadius: 30, backgroundColor: colors.strong }, lift]}>
       <PressableScale accessibilityLabel={`Reprendre ${recipe.title}`} onPress={() => router.push({ pathname: '/cuisine/[id]', params: { id: recipe.id } })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 10 }}>
         <RecipePhoto recipe={recipe} iconSize={56} style={{ width: 64, height: 64, borderRadius: 22 }} />
         <View style={{ flex: 1 }}>
-          <AppText variant="h2" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, color: colors.white }}>{recipe.title}</AppText>
-          <AppText variant="caption" style={{ color: colors.white, opacity: 0.66 }}>Étape {Math.min(step + 1, recipe.steps.length)} sur {recipe.steps.length}</AppText>
+          <AppText variant="h2" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, color: colors.onStrong }}>{recipe.title}</AppText>
+          <AppText variant="caption" style={{ color: colors.onStrong, opacity: 0.66 }}>Étape {Math.min(step + 1, recipe.steps.length)} sur {recipe.steps.length}</AppText>
         </View>
-        <Play size={20} color={colors.white} fill={colors.white} />
+        <Play size={20} color={colors.onStrong} fill={colors.onStrong} />
       </PressableScale>
       <PressableScale accessibilityLabel="Arrêter cette recette" onPress={stopCooking} style={{ width: 52, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-        <X size={18} color={colors.white} opacity={0.5} strokeWidth={2.6} />
+        <X size={18} color={colors.onStrong} opacity={0.5} strokeWidth={2.6} />
       </PressableScale>
     </Animated.View>
   );
@@ -56,9 +56,9 @@ function Ideas({ ideas, moving }: { ideas: Recipe[]; moving: boolean }) {
     <PressableScale accessibilityLabel={`On mange quoi\u00A0? Ouvrir les ${ideas.length} idées du jour`} onPress={() => router.push('/idees')} scaleTo={0.97} style={[{ height: tall, borderRadius: 32, backgroundColor: colors.honey }]}>
       <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden' }}>
         <MenuStage recipes={ideas} width={wide} height={tall} foot={74} moving={moving} />
-        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, height: 54, borderRadius: 22, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
-          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17, color: colors.white }}>{ideas.length} idées pour ce soir</AppText>
-          <ArrowRight size={21} color={colors.white} strokeWidth={2.5} />
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, height: 54, borderRadius: 22, backgroundColor: colors.strong, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
+          <AppText variant="h2" numberOfLines={1} style={{ flex: 1, fontSize: 17, color: colors.onStrong }}>{ideas.length} idées pour ce soir</AppText>
+          <ArrowRight size={21} color={colors.onStrong} strokeWidth={2.5} />
         </View>
       </View>
     </PressableScale>
@@ -77,7 +77,7 @@ function Dishes({ shots, carnet }: { shots: (Cooked & { photo: string })[]; carn
           const title = findRecipe(carnet, s.id)?.title ?? '';
           return (
             <PressableScale key={s.at} accessibilityLabel={`${title}, cuisiné le ${day(s.at)}`} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: s.id } })}
-              style={[{ width: 148, padding: 8, paddingBottom: 12, borderRadius: 24, backgroundColor: colors.white, gap: 8, transform: [{ rotate: TURNS[i % TURNS.length] }] }, lift]}>
+              style={[{ width: 148, padding: 8, paddingBottom: 12, borderRadius: 24, backgroundColor: colors.surface, gap: 8, transform: [{ rotate: TURNS[i % TURNS.length] }] }, lift]}>
               <Image source={photoSource(s.photo)} style={{ width: 132, height: 132, borderRadius: 17, backgroundColor: colors.line }} contentFit="cover" transition={200} />
               <View style={{ paddingHorizontal: 5 }}>
                 <AppText variant="label" numberOfLines={1}>{title}</AppText>
@@ -92,7 +92,6 @@ function Dishes({ shots, carnet }: { shots: (Cooked & { photo: string })[]; carn
 }
 
 export default function Carnet() {
-  const small = useWindowDimensions().width < 360;
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
@@ -114,10 +113,10 @@ export default function Carnet() {
 
   return (
     <Screen style={{ gap: 20 }} onNearEnd={shown < list.length ? () => setShown(shown + PAGE) : undefined}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: -8 }}>
-        <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontSize: small ? 34 : 42, lineHeight: small ? 40 : 46 }}>Mon carnet</AppText>
-        <View style={{ marginRight: -22, marginVertical: -8 }}><Object3D name="cuisine" size={small ? 100 : 126} /></View>
-      </View>
+      <Appear style={{ alignItems: 'center', marginTop: -4, marginBottom: 2 }}>
+        <Object3D name="cuisine" size={150} />
+        <AppText variant="display" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center', marginTop: -6 }}>Mon carnet</AppText>
+      </Appear>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
@@ -132,8 +131,8 @@ export default function Carnet() {
             </Animated.View>
           ) : null}
         </View>
-        <PressableScale accessibilityLabel="Ajouter une recette" onPress={add} scaleTo={0.92} style={{ width: 54, height: 54, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={23} color={colors.white} strokeWidth={2.6} />
+        <PressableScale accessibilityLabel="Ajouter une recette" onPress={add} scaleTo={0.92} style={{ width: 54, height: 54, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+          <Plus size={23} color={colors.onStrong} strokeWidth={2.6} />
         </PressableScale>
       </View>
 

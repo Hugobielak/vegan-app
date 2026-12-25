@@ -234,7 +234,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
 
           {swap ? (
             <Appear index={6}>
-              <View style={[{ borderRadius: 28, backgroundColor: colors.green, padding: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+              <View style={[{ borderRadius: 28, backgroundColor: colors.greenBg, padding: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
                 <View style={{ flex: 1, gap: 3 }}>
                   <AppText variant="label" style={{ color: colors.laser }}>À la place</AppText>
                   <AppText variant="title" style={{ fontSize: 22, lineHeight: 27, color: colors.white }}>{swap.item}</AppText>
@@ -345,7 +345,7 @@ function Dot({ delay }: { delay: number }) {
     t.set(withDelay(delay, withRepeat(withTiming(1, { duration: 420, easing: Easing.inOut(Easing.quad) }), -1, true)));
   }, [delay, t]);
   const style = useAnimatedStyle(() => ({ opacity: 0.35 + t.get() * 0.65, transform: [{ translateY: -t.get() * 7 }] }));
-  return <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }, style]} />;
+  return <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.greenBg }, style]} />;
 }
 
 function LoadingDots() {

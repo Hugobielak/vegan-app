@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { colors, springs } from '@/theme/theme';
 
-export function ProgressBar({ value, track = colors.veil, label }: { value: number; track?: string; label?: string }) {
+export function ProgressBar({ value, track = colors.line, label }: { value: number; track?: string; label?: string }) {
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(withSpring(value, springs.soft));
