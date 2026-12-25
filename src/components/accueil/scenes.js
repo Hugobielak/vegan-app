@@ -134,7 +134,7 @@ S.profil = {
 };
 
 /* ===== Le foyer : une vraie assiette par personne ===== */
-const ASSIETTES = ['bowl-quinoa-avocat', 'dal-courge', 'veloute-courge', 'borsch', 'veloute-tomate', 'haricots-blancs-tomate'];
+const ASSIETTES = ['arc-en-ciel', 'tahini', 'mexicain', 'veloute-tomate', 'bowl-quinoa-avocat', 'patate-douce'];
 const table = () => `<div class="table">${ASSIETTES.map((a) => `<img src="${as(a)}" alt="">`).join('')}</div><div class="compteur"><button id="moins" aria-label="Une personne de moins">−</button><strong id="n" aria-live="polite"></strong><button id="plus" aria-label="Une personne de plus">+</button></div>`;
 function tablee() {
   const im = qa('.table img'), t = q('.table'), et = im.map(() => ({ x: 0, y: 0, s: 0, vx: 0, vy: 0, vs: 0 }));
@@ -344,7 +344,7 @@ S.cartes = {
 };
 
 /* L'ouverture : « Vegan. » en géant, et les plats qui passent devant. */
-const VITRINE = [[null, '#2F7D4B'], ['bowl-quinoa-avocat', '#D14B36'], ['dal-courge', '#6E58BF'], ['veloute-courge', '#2B77AB']];
+const VITRINE = [[null, '#2F7D4B'], ['arc-en-ciel', '#D14B36'], ['tahini', '#6E58BF'], ['mexicain', '#2B77AB']];
 S.ouvre = {
   html: () => `<div class="ciel"></div><h1 class="geant" aria-label="Vegan.">${[...'Vegan.'].map((l) => `<i aria-hidden="true">${l}</i>`).join('')}</h1><h1 class="suite">Et vraiment bon.</h1><div class="plateau"><div class="rond"></div><div class="sol"></div><div class="burger">${[4, 3, 2, 1].map((n) => `<img src="${as('b' + n)}" alt="">`).join('')}</div>${VITRINE.slice(1).map(([a]) => `<div class="assiette"><img src="${as(a)}" alt=""></div>`).join('')}</div><div class="bas"><p>${app.recettes} recettes faciles, et un scan qui te dit si c’est vegan.</p></div>`,
   entre() {
@@ -442,7 +442,7 @@ S.ouvre = {
 S.compare = {
   html: () => {
     const a = rep.budget, b = parDiner(), d = a - b, ok = d > 0.3;
-    return `<div class="toi"><span>${rep.nom ? `${rep.nom}, ton repas` : 'Ton repas'}</span><strong>${eur(a)}</strong></div><div class="lever"><div class="butte"></div><div class="soleil"><img src="${as('bowl-quinoa-avocat')}" alt=""></div>${ok ? `<div class="tampon">−${Math.round(d / a * 100)}${NB}%</div>` : ''}<div class="chez"><span>Un dîner Vegato, en moyenne</span><strong>${eur(b)}</strong><p>${ok ? `<b>${eur(d)}</b> gardés à chaque repas` : 'Tu gères déjà. On t’aide à varier.'}</p></div></div><p class="note">Par personne. Prix de nos recettes estimé en magasin.</p>`;
+    return `<div class="toi"><span>${rep.nom ? `${rep.nom}, ton repas` : 'Ton repas'}</span><strong>${eur(a)}</strong></div><div class="lever"><div class="butte"></div><div class="soleil"><img src="${as('tahini')}" alt=""></div>${ok ? `<div class="tampon">−${Math.round(d / a * 100)}${NB}%</div>` : ''}<div class="chez"><span>Un dîner Vegato, en moyenne</span><strong>${eur(b)}</strong><p>${ok ? `<b>${eur(d)}</b> gardés à chaque repas` : 'Tu gères déjà. On t’aide à varier.'}</p></div></div><p class="note">Par personne. Prix de nos recettes estimé en magasin.</p>`;
   },
   entre() {
     fond(null);
@@ -527,7 +527,7 @@ const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 
 S.annee = {
   html: () => {
     const e = gainEuros(), c = gainCO2(), n = DINERS * SEMAINES;
-    return `<div class="colline"></div><div class="bocal"><i></i><img src="${as('bocal-arriere')}" alt=""><img class="saute" src="${as('b-joie')}" alt=""><div class="pieces"></div><img src="${as('bocal-avant')}" alt=""></div>${e ? `<div class="pastille g"><b data-v="${n}"></b>dîners choisis</div>` : ''}${c ? `<div class="pastille d"><b data-v="${c}" data-u="kg"></b>de CO₂ évités</div>` : ''}<div class="an"><div class="mois12"><span aria-hidden="true"></span><u><i></i></u></div><p class="intro">${e ? 'En un an, tu peux garder' : 'En un an, c’est'}</p><strong class="somme${e >= 10000 ? ' long' : ''}" data-v="${e || n}" data-u="${e ? '€' : ''}"></strong><p class="par">${e ? `soit <b>${rond(e / 12)}${NB}€ par mois</b>${rep.table > 1 ? `, à ${rep.table}` : ''}` : 'dîners déjà choisis'}</p></div><p class="note">Estimation pour ${DINERS} dîners par semaine, selon tes réponses.${c ? ` CO₂${NB}: Oxford, 2023.` : ''}</p>`;
+    return `<div class="rayons"></div><div class="halo"></div><div class="colline"></div><div class="bocal"><i></i><img src="${as('bocal-arriere')}" alt=""><img class="saute" src="${as('b-joie')}" alt=""><div class="pieces"></div><u></u><img src="${as('bocal-avant')}" alt="">${e ? `<div class="etiquette"><span>${rep.nom ? 'La cagnotte' : 'Ma'}</span><b>${rep.nom ? (/^[aeiouyhàâéèêëîïôöùûü]/i.test(rep.nom) ? 'd’' : 'de ') + rep.nom : 'cagnotte'}</b></div>` : ''}${[[18, 40], [80, 32], [30, 74], [72, 66]].map(([x, y]) => `<em style="left:${x}%;top:${y}%"></em>`).join('')}</div><div class="an"><div class="mois12"><span aria-hidden="true"></span><u><i></i></u></div><p class="intro">${e ? 'En un an, tu peux garder' : 'En un an, c’est'}</p><strong class="somme${e >= 10000 ? ' long' : ''}" data-v="${e || n}" data-u="${e ? '€' : ''}"></strong><p class="par">${e ? `soit <b>${rond(e / 12)}${NB}€ par mois</b>${rep.table > 1 ? `, à ${rep.table}` : ''}` : 'dîners déjà choisis'}</p></div><div class="faits">${e ? `<div class="fait"><b data-v="${n}"></b>dîners déjà choisis</div>` : ''}${c ? `<div class="fait"><b data-v="${c}" data-u="kg"></b>de CO₂ évités</div>` : ''}</div><p class="note">Estimation pour ${DINERS} dîners par semaine, selon tes réponses.${c ? ` CO₂${NB}: Oxford, 2023.` : ''}</p>`;
   },
   entre() {
     fond(null);
@@ -541,16 +541,16 @@ S.annee = {
     anime(bo, [{ opacity: 0, transform: 'translate(-50%,-60cqh)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: 0.55 }, { opacity: 1, transform: 'translate(-50%,0) scale(1.07,.92)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.75, 0.5, 'cubic-bezier(.5,0,.6,1)');
     apres(0.95, () => app.vibre('fort'));
     // Les pièces sortent de la somme et tombent dans le bocal ; si le repas coûte déjà peu, ce sont des assiettes.
-    const haut0 = q('.an').offsetTop + som.offsetTop + som.offsetHeight * 0.55 - bo.offsetTop, or = gainEuros() > 0, R = L * 0.098, N = 40, b = [];
+    const haut0 = q('.an').offsetTop + som.offsetTop + som.offsetHeight * 0.55 - bo.offsetTop, or = gainEuros() > 0, R = L * 0.093, N = 58, b = [];
     for (let i = 0; i < N; i++) {
-      const m = document.createElement('img');
-      m.src = as(or ? `piece-${(i * 5 + (i >> 2)) % 6}` : SERVICE[i % SERVICE.length]); m.alt = '';
+      const m = document.createElement(or ? 'i' : 'img');
+      if (!or) { m.src = as(SERVICE[i % SERVICE.length]); m.alt = ''; }
       tas.append(m);
-      const w = R * 2 * (or ? 1.36 : 1);
-      m.style.cssText = `width:${w}px;height:${w}px;margin:${-w / 2}px;visibility:hidden`;
-      b.push({ m, x: L * (0.32 + 0.36 * ((i * 0.618) % 1)), y: haut0, vx: (i % 2 ? -1 : 1) * 30, vy: -60, a: (i * 67) % 50 - 25, la: false, t: t0 + 0.05 + (i / N) * (D - 0.7), pose: false });
+      const w = R * 2 * (or ? 1.28 : 1);
+      m.style.cssText = `width:${w}px;height:${w}px;margin:${-w / 2}px;visibility:hidden${or ? `;background:url(${as('pieces')}) 0 0/800% 100%` : ''}`;
+      b.push({ m, x: L * (0.32 + 0.36 * ((i * 0.618) % 1)), y: haut0, vx: (i % 2 ? -1 : 1) * 30, vy: -60, a: (i * 67) % 70 - 35, tour: i * 3 % 8, face: [7, 1, 2, 6, 7, 1, 5, 6][i % 8], la: false, t: t0 + 0.05 + (i / N) * (D - 0.65), pose: false });
     }
-    const comptes = [som, ...qa('.pastille b')], ventre = 0.93, fondB = H * 0.955, coin = L * 0.24;
+    const comptes = [som, ...qa('.fait b')], ventre = 0.91, fondB = H * 0.885, coin = L * 0.22;
     let mois = -1, repos = 0, dedans = false;
     // Brocco plonge dedans quand l'année est finie.
     const plonge = t0 - T + D + 0.05;
@@ -566,7 +566,11 @@ S.annee = {
       const r = cadre(bo), t = cadre(tel);
       miettes(r.left - t.left + r.width / 2, r.top - t.top, 36, ['#FFD675', '#fff', '#F7B21E', '#8FCB5B'], 1.5);
     });
-    qa('.pastille').forEach((e, i) => { anime(e, [{ opacity: 0, transform: 'scale(2.4) rotate(-30deg)' }, { opacity: 1, transform: `rotate(${i ? 8 : -8}deg)` }], 0.34, plonge + 0.65 + i * 0.16, 'cubic-bezier(.5,0,.2,1)'); apres(plonge + 0.99 + i * 0.16, () => app.vibre('doux')); });
+    qa('.fait').forEach((e, i) => { monte(e, plonge + 0.6 + i * 0.12, 34); });
+    if (q('.etiquette')) { anime(q('.etiquette'), [{ opacity: 0, transform: 'translate(-50%,0) scale(2) rotate(-16deg)' }, { opacity: 1, transform: 'translate(-50%,0) rotate(-3deg)' }], 0.34, plonge + 0.75, 'cubic-bezier(.5,0,.2,1)'); apres(plonge + 1.09, () => app.vibre('doux')); }
+    anime(q('.halo'), [{ opacity: 0.35, transform: 'translate(-50%,-50%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], D, 1);
+    anime(q('.rayons'), [{ opacity: 0 }, { opacity: 1 }], 0.8, plonge + 0.3);
+    qa('.bocal em').forEach((e) => (e.style.opacity = 0));
     apres(plonge + 0.9, () => { bouton('Continuer'); monte(cta(), 0, 30); });
     chaque((dt) => {
       const k = clamp((T - t0) / D), n = Math.min(11, Math.floor(k * 12));
@@ -574,6 +578,11 @@ S.annee = {
       if (n !== mois) { mois = n; const e = q('.mois12 span'); e.textContent = MOIS[n]; anime(e, [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'none' }], 0.2); }
       if (k < 1 || !repos) comptes.forEach((e) => (e.textContent = f(e)(+e.dataset.v * (REDUIT ? 1 : k))));
       if (k === 1) repos += dt;
+      if (k === 1) {
+        q('.rayons').style.rotate = `${T * 5}deg`;
+        qa('.bocal em').forEach((e, i) => { const v = Math.max(0, Math.sin(T * 2.1 + i * 1.7)) ** 6; e.style.opacity = v; e.style.transform = `translate(-50%,-50%) scale(${v}) rotate(${T * 40}deg)`; });
+      }
+      q('.bocal > u').style.opacity = k;
       if (dedans) lui.style.translate = `0 ${Math.sin(T * 3.4) * 3}px`;
       if (repos > 5) return;
       const h = Math.min(dt, 0.034) / 4;
@@ -582,14 +591,14 @@ S.annee = {
           if (!o.la) { if (T < o.t) continue; o.la = true; o.m.style.visibility = ''; }
           o.vy += 2600 * h; o.x += o.vx * h; o.y += o.vy * h;
           // Le bocal : un col étroit, un ventre large, un fond arrondi.
-          const mi = o.y < H * 0.12 ? 0.15 : 1 - ventre, bas = clamp((o.y - (fondB - coin)) / coin), g = L * mi + R + coin * 0.75 * bas * bas;
+          const mi = o.y < H * 0.14 ? 0.16 : 1 - ventre, bas = clamp((o.y - (fondB - coin)) / coin), g = L * mi + R + coin * 0.95 * bas * bas;
           if (o.x < g) { o.x = g; o.vx = Math.abs(o.vx) * 0.25; } else if (o.x > L - g) { o.x = L - g; o.vx = -Math.abs(o.vx) * 0.25; }
           if (o.y > fondB - R) { o.y = fondB - R; if (o.vy > 300 && !o.pose) { o.pose = true; app.vibre('doux'); } o.vy *= -0.18; o.vx *= 0.9; }
         }
         for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
           const A = b[i], B = b[j];
           if (!A.la || !B.la) continue;
-          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, z = R * 1.62 - d;
+          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, z = R * 1.4 - d;
           if (z <= 0) continue;
           const nx = dx / d, ny = dy / d, v = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
           A.x -= nx * z * 0.45; A.y -= ny * z * 0.45; B.x += nx * z * 0.45; B.y += ny * z * 0.45;
@@ -597,7 +606,10 @@ S.annee = {
         }
       }
       const frein = Math.exp(-dt * (repos > 1.6 ? 5 : 0.6));
-      for (const o of b) if (o.la) { o.vx *= frein; if (repos > 1.6) o.vy *= frein; o.a += o.vx * dt * 0.9; o.m.style.transform = `translate(${o.x}px,${o.y}px) rotate(${o.a}deg) scale(${clamp((T - o.t) / 0.16)})`; }
+      for (const o of b) if (o.la) { o.vx *= frein; if (repos > 1.6) o.vy *= frein; o.a += o.vx * dt * 0.9;
+        // En l'air, la pièce tourne sur elle-même ; posée, elle garde une face.
+        if (or) { const f = !o.pose && T - o.t < 0.62 ? Math.floor(o.tour + (T - o.t) * 22) % 8 : o.face; if (f !== o.f) { o.f = f; o.m.style.backgroundPositionX = `${f * 100 / 7}%`; } }
+        o.m.style.transform = `translate(${o.x}px,${o.y}px) rotate(${o.a}deg) scale(${clamp((T - o.t) / 0.16)})`; }
     });
   },
 };
@@ -622,7 +634,7 @@ S.brocco = {
 };
 
 /* Le prix d'un repas : une réglette, et autant de vraies assiettes que ce prix en paie chez nous. */
-const SERVICE = ['bowl-quinoa-avocat', 'veloute-tomate', 'dal-courge', 'borsch', 'veloute-courge', 'haricots-blancs-tomate', 'houmous'];
+const SERVICE = ['arc-en-ciel', 'veloute-tomate', 'tahini', 'mexicain', 'bowl-quinoa-avocat', 'patate-douce', 'pois-chiches-avocat'];
 const MINI = 2, MAXI = 15, PX = 26;
 S.repas = {
   html: () => `${tete(`Un repas te coûte<br>combien${NB}?`)}<div class="nappe"></div><div class="col"><div class="combien"><strong id="b1"></strong><span>par personne, en moyenne</span></div><div class="cadran"><input id="cur" type="range" min="${MINI}" max="${MAXI}" step="0.5" aria-label="Prix d’un repas par personne"><div class="graduations">${Array.from({ length: (MAXI - MINI) * 2 + 1 }, (_, i) => `<i class="${i % 2 ? '' : 'g'}" style="left:${i * PX / 2}px"></i>`).join('')}</div><u></u></div><div class="font" aria-live="polite"><strong></strong><span></span></div><div class="service">${Array.from({ length: 12 }, (_, i) => `<img src="${as(SERVICE[i % SERVICE.length])}" alt="">`).join('')}</div><p class="note">Un dîner chez nous${NB}: <b>${eur(parDiner())}</b> en moyenne</p></div>`,
