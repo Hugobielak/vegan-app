@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<!-- Texte des bannières, posé sur les décors de banniere.py. Assemblé par banniere.js. -->
+<style>
+  @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
+  * { margin: 0; } body { position: relative; overflow: hidden; } img { display: block; width: 100vw; height: 100vh; }
+  h1 { position: absolute; font: 900 100px/.98 Gabarito; letter-spacing: -.022em; color: #FFFFFF; white-space: nowrap; }
+</style>
+<body><script>
+  // Position et taille du titre, en pixels de l'image finale. Zones sûres d'Apple : en-tête 1646 × 661 à (1097, 493), recherche 2168 × 1030 à (836, 765).
+  const scene = new URLSearchParams(location.search).get('scene');
+  const [x, y, taille] = { entete: [1112, 562, 178], recherche: [850, 935, 232], play: [150, 262, 164] }[scene];
+  document.body.innerHTML = `<img src="/decor/${scene}.png"><h1 style="left:${x}px;top:${y}px;font-size:${taille}px">Scanne.<br>Mélange.<br>Régale-toi.</h1>`;
+  Promise.all([document.fonts.load('900 90px Gabarito'), document.images[0].decode()]).then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
+</script>
