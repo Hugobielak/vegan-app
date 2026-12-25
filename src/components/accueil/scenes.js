@@ -1,2052 +1,832 @@
-import * as M from './moteur.js';
-import {
-  THREE,
-  V3,
-  T,
-  N,
-  TAU,
-  clamp,
-  lerp,
-  doux,
-  ramp,
-  rebond,
-  elan,
-  tel,
-  taille,
-  SORTES,
-  objet,
-  accessoire,
-  assemble,
-  regarde,
-  vise,
-  ambiance,
-  apres,
-  chaque,
-  gouttes,
-  anime,
-  monte,
-  titre,
-  compte,
-  trouve,
-  uB,
-} from './moteur.js';
-import { melanges as MARIAGES } from './recettes.json';
-import joie from '@/assets/images/brocco/anim-joie.webp';
-import repos from '@/assets/images/brocco/anim-repos.webp';
-import salut from '@/assets/images/brocco/anim-salut.webp';
-import tomate from '@/assets/images/aliments/tomate.webp';
-import sac from '@/assets/images/objets/courses.webp';
-import marmite from '@/assets/images/objets/cuisine.webp';
-import assiette from '@/assets/images/objets/plat.webp';
-import lait from '@/assets/images/objets/scan.webp';
+import { anime, apres, chaque, clamp, compte, lerp, monte, oublie, polices, REDUIT, RESSORT, surgit, T, titre, tourne } from './moteur';
+import { objets, photos } from './ressources.json';
 
-/** Ce que l'app fournit : prix, marges de l'écran et actions. Rempli par `demarre`. */
-let app = {};
-/** Les dîners du catalogue, donnés par l'app : { id, t (titre), m (minutes), p (prix), g (protéines), x (aliments qu'on peut écarter) }. */
+/** L'accueil et le paywall : un écran par `S.nom`, dessinés en HTML et animés par `moteur.js`. */
+const NB = '\u00A0', image = (b64) => `data:image/webp;base64,${b64}`, ph = (id) => image(photos[id]), as = (nom) => image(objets[nom]);
+const eur = (n) => n.toFixed(2).replace('.', ',') + NB + '€', rond = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, NB);
+let app, rep, tel, el, ordre, dernier = [195, 760], verrou = -1, actuel;
+const q = (s) => el.querySelector(s), qa = (s) => [...el.querySelectorAll(s)];
+/** Alimentation, kg de CO2 par jour : Scarborough et al., Nature Food, 2023. */
+const CO2 = { vegan: 2.47, vege: 4.16, parfois: 5.37, souvent: 10.24 };
+const SEMAINES = 52, DINERS = 5;
 const plat = (id) => app.plats.find((p) => p.id === id);
-/** « chou-fleur » ne se coupe pas en deux lignes. */
-const entier = (titre_) => titre_.replace(/\S+-\S+/g, '<span style="white-space:nowrap">$&</span>');
-const src = (image) => image?.uri ?? image;
-const NB = '\u00A0';
-const eur = (n) => n.toFixed(2).replace('.', ',') + NB + '€';
-const page = trouve('#page'),
-  haut = trouve('#haut');
-/** Les réponses, gardées pendant le parcours : elles changent la semaine proposée et le paywall. */
-const rep = { plat: null, prix: 0, mois: false, raison: null, frein: null, table: 2, minutes: 30, evite: [], menu: [] };
-const SCENES = {},
-  ORDRE = [];
-const def = (id, nom, o) => {
-  SCENES[id] = { id, nom, ...o };
-  ORDRE.push(id);
-};
-let el = null;
-const q = (s) => el.querySelector(s);
-const P = {}; // accessoires
-
-/** L'ordre des écrans. La démo qui répond au frein passe en premier ; un membre Premium ne revoit pas le paywall. */
-const parcours = () => {
-  let o = ORDRE;
-  if (rep.frein === 'idees') o = o.map((x) => ({ scan: 'mixer', mixer: 'scan' })[x] ?? x);
-  if (app.premium) o = o.filter((x) => !['duo', 'essai', 'prix'].includes(x));
-  return o;
-};
-const PAS = 7.5; // l'écart entre deux lieux
-
-/** Change d'écran : la caméra roule jusqu'au lieu suivant, la tomate saute devant, et le texte suit le mouvement. */
-let verrou = -1;
-function va(id) {
-  if (T < verrou) return;
-  verrou = T + 0.45;
-  const s = SCENES[id],
-    vieux = el,
-    passe = M.etat.scene,
-    ordre = parcours(),
-    n = ordre.indexOf(id);
-  M.sens.x = passe && n < ordre.indexOf(passe.id) ? -1 : 1;
-  if (vieux) {
-    vieux.style.pointerEvents = 'none';
-    vieux.inert = true;
-    // Le nouveau bouton est déjà là, au même endroit.
-    vieux.querySelectorAll('.go').forEach((b) => (b.style.visibility = 'hidden'));
-    anime(
-      vieux,
-      [
-        { opacity: 1, transform: 'none' },
-        { opacity: 0, transform: `translateX(${-90 * M.sens.x}px)` },
-      ],
-      0.34,
-      0,
-      'cubic-bezier(.5,0,.8,.4)',
-    ).onfinish = () => vieux.remove();
-  }
-  M.oublie();
-  el = document.createElement('section');
-  el.className = s.nuit ? 'nuit' : '';
-  el.innerHTML = s.html();
-  page.append(el);
-  M.etat.scene = s;
-  s.t0 = T;
-  // Ce qu'on garde fait le voyage avec nous ; le reste reste sur place, et s'efface une fois hors du cadre.
-  for (const k in P) {
-    if (k === 'tom') continue;
-    if (passe && (s.garde || []).includes(k)) P[k].emporte();
-    else P[k].va(0, passe ? 1 : 0);
-  }
-  M.voyage(n * PAS, passe ? 1.25 : 0.01);
-  haut.hidden = n < 1 || n === ordre.length - 1;
-  haut.classList.toggle('nuit', !!s.nuit);
-  haut.querySelector('i').style.transform = `scaleX(${n / (ordre.length - 2)})`;
-  M.eclat.but = 0;
-  M.orbite.a = 0;
-  M.soleil.intensity = 2.5;
-  M.lueur.intensity = 0;
-  M.monde.environmentIntensity = 0.62;
-  ambiance(s.ciel, passe ? 1.1 : 0.01, false);
-  s.entre(passe);
-}
-/** Le bouton du bas ne bouge pas d'un écran à l'autre : c'est le décor qui défile. */
-const suite = (texte = 'Continuer') => `<div class="b"><button class="go" data-va>${texte}</button></div>`;
-const suivant = () => {
-  const o = parcours();
-  va(o[o.indexOf(M.etat.scene.id) + 1]);
-};
-const liens = (r = 0) =>
-  el.querySelectorAll('[data-va]').forEach((b) => {
-    b.onclick = suivant;
-    if (r) monte(b, r);
-  });
-
-/* ===== Le fil rouge : la tomate de l'ouverture traverse tout le parcours ===== */
-const tom = {
-  x: new V3(),
-  de: new V3(),
-  vers: null,
-  lieu: 0,
-  t: 0,
-  d: 1,
-  h: 1,
-  n: 1,
-  s: 0,
-  s0: 0,
-  s1: 0,
-  bond: 0,
-  choc: -9,
-  tours: 0,
-  fin: null,
-  libre: null,
-  repos: 0,
-};
-/**
- * Saute jusqu'à `vers` : une position du lieu actuel [x, y, z], ou une fonction qui la donne, si le support bouge.
- * `n` rebonds, `h` hauteur, `r` attente. Elle retombe toujours sur ses pieds.
- */
-function saute(vers, { s = 0.32, d = 0.6, h = 1.1, n = 1, r = 0, fin } = {}) {
-  Object.assign(tom, {
-    vers: typeof vers === 'function' ? vers : () => vers,
-    lieu: M.lieu.x,
-    t: T + r,
-    d: M.REDUIT ? 0.01 : d,
-    h,
-    n,
-    s0: tom.s,
-    s1: s,
-    bond: 0,
-    fin,
-    libre: null,
-    repos: T + r + d + 3.2,
-  });
-  tom.de.copy(tom.x);
-}
-/** Elle arrive avec nous sur un nouvel écran. */
-const arrive = (vers, o = {}) => saute(vers, { d: 1.2, n: 2, h: 1.25, ...o });
-const _t = new V3();
-function vitTomate() {
-  const o = P.tom.o,
-    c = o.children[0];
-  if (tom.libre) {
-    const [x, y, z, s, a, b] = tom.libre();
-    tom.x.set(x + M.lieu.x, y, z);
-    tom.s = s;
-    c.rotation.set(a, b, 0);
-    c.scale.setScalar(s);
-    c.position.y = 0;
-    o.position.copy(tom.x);
-    return;
-  }
-  if (!tom.vers) return;
-  const k = clamp((T - tom.t) / tom.d),
-    but = tom.vers();
-  _t.set(but[0] + tom.lieu, but[1], but[2]);
-  const m = k * tom.n,
-    f = k >= 1 ? 0 : m % 1,
-    e = k * k * (3 - 2 * k),
-    dx = _t.x - tom.de.x;
-  if (k > 0) {
-    tom.x.lerpVectors(tom.de, _t, k >= 1 ? 1 : e);
-    tom.x.y = lerp(tom.de.y, _t.y, k >= 1 ? 1 : clamp(e * 1.1)) + 4 * f * (1 - f) * tom.h * (1 - 0.35 * Math.floor(m));
-    tom.s = lerp(tom.s0, tom.s1, e);
-  }
-  if (Math.floor(m) > tom.bond) {
-    tom.bond = Math.floor(m);
-    tom.choc = T;
-    if (k >= 1) {
-      const fin = tom.fin;
-      tom.fin = null;
-      fin?.();
-    }
-  }
-  // Tant qu'on ne touche à rien, un petit saut de temps en temps : elle attend.
-  let saut = 0;
-  if (k >= 1 && !M.REDUIT) {
-    if (T > tom.repos + 0.45) {
-      tom.repos = T + 3.4;
-      tom.choc = T;
-    } else if (T > tom.repos) {
-      const g = (T - tom.repos) / 0.45;
-      saut = 4 * g * (1 - g) * 0.45;
-    }
-  }
-  const u = T - tom.choc,
-    y = 1 - 0.3 * Math.exp(-u * 8) * Math.cos(u * 20) + (k < 1 && k > 0 ? 0.1 * Math.abs(1 - 2 * f) : 0),
-    s = Math.max(0.0001, tom.s * (but[3] ?? 1));
-  c.scale.set(s / Math.sqrt(y), s * y, s / Math.sqrt(y));
-  c.position.y = s * 0.8 * y;
-  c.rotation.set(
-    0.12 * Math.sin(T * 1.3),
-    0.5 * Math.sin(T * 0.6),
-    k < 1 ? -Math.sign(dx || 1) * TAU * Math.max(1, Math.round(Math.abs(dx) / 3)) * e : (but[4] ?? 0.08 * Math.sin(T * 1.7)),
-  );
-  o.position.copy(tom.x);
-  o.position.y += saut;
-}
-/** Un petit bond sur place, pour répondre à un geste. */
-const bondit = () => {
-  if (T > tom.t + tom.d) tom.repos = T;
-};
-
-const ecrit = (r = 0.45) => {
-  titre(q('h1'), r);
-  el.querySelectorAll('.t p').forEach((p, i) => monte(p, r + 0.4 + i * 0.12));
-};
-/**
- * Cale l'œuvre entre le haut de l'écran et le texte, sans jamais passer dessous.
- * `ratio` : hauteur de l'œuvre rapportée à la largeur de l'écran, vue depuis `p`.
- */
-const cadre = (p, c, ratio, { min = 1, temps } = {}) => {
-  const tete = q('.tete'),
-    y0 = tete ? tete.offsetTop + tete.offsetHeight + 8 : app.marges.haut + (haut.hidden ? 26 : 50),
-    y1 = [...el.querySelectorAll('.t:not(.tete), .b')].reduce((m, x) => Math.min(m, x.offsetTop), taille.H) - 10,
-    k = Math.max(min, (ratio * taille.W) / (y1 - y0));
-  vise(
-    p.map((x, i) => c[i] + (x - c[i]) * k),
-    c,
-    (y0 + y1) / 2,
-    temps,
-  );
-};
-/** Aucun aliment en scène : l'objet principal est seul. */
-const seul = () => M.efface();
-/** Un studio clair, à peine teinté : c'est l'objet qui porte la couleur. */
-const studio = (haut_, bas, ombre = '#7d5a34') => ({ haut: haut_, bas, halo: '#FFFEFB', x: 0.5, y: 0.46, r: 0.42, op: 0.17, ombre });
-const v = new V3(),
-  Q = new THREE.Quaternion(),
-  E = new THREE.Euler();
-
-/* ===== 1. Ouverture : une tomate tombe, la sauce jaillit, le temps se fige et la caméra tourne autour ===== */
-const T1 = 1.15; // l'impact
-/** Les aliments en suspension, en couronnes au-dessus de la sauce : [sorte, rayon, hauteur, angle, taille]. */
-const ENVOL = new Map(
-  [
-    ['avocat', 'citron', 'brocoli', 'poivron'].map((f, i) => [f, 1.9, 3.3, i / 4 - 0.02, 0.58]),
-    ['orange', 'epinards', 'aubergine'].map((f, i) => [f, 1.35, 4.6, (i + 0.1) / 3, 0.58]),
-  ]
-    .flat()
-    .map((x) => [SORTES.indexOf(x[0]) * 7, x]),
-);
-const envol = (film) => (i, t, b) => {
-  const x = ENVOL.get(i),
-    u = film ? t - T1 : 9;
-  if (!x || u < 0) {
-    b.p.set(0, 0.9, 0);
-    b.s = 0;
-    return;
-  }
-  // Ils partent vite, puis tout ralentit : l'essentiel du trajet en un éclair, la fin en flottant.
-  const [, ray, h, place, taille_] = x,
-    e = film ? 0.86 * (1 - Math.exp(-u * 5.5)) + 0.14 * doux(u / 3.2) : 1,
-    a = place * TAU + t * 0.1,
-    flotte = Math.sin(t * 0.9 + i) * 0.05;
-  b.p.set(Math.cos(a) * ray * e, lerp(0.9, h, e) + flotte, Math.sin(a) * ray * e);
-  const tour = film ? (1 - Math.exp(-u * 2.4)) * 5 : 0;
-  b.tourne(0.25 + tour + Math.sin(t * 0.5 + i) * 0.14, i + tour * 0.6 + t * 0.22, 0.2 * Math.sin(i * 3) + Math.sin(t * 0.6 + i * 2) * 0.1);
-  b.s = taille_ * clamp(u * 9);
-};
-def('ouverture', 'L’éclat', {
-  ciel: { haut: '#FFDDB8', bas: '#FFF3E2', halo: '#FFFDF6', x: 0.5, y: 0.36, r: 0.42, op: 0.18, ombre: '#a8541c' },
-  html: () =>
-    `<div class="t"><h1>Mange vegan, sans te prendre la tête.</h1><p>Tes courses vérifiées, tes dîners trouvés.</p></div>${suite('Commencer')}`,
-  entre(passe) {
-    const film = !passe && !M.REDUIT,
-      d = film ? T1 : 0,
-      t0 = T;
-    const large = (temps) => cadre([0, 5.4, 13.2], [0, 2.75, 0], 1.2, { min: 0.84, temps });
-    P.sauce.k = 1;
-    P.sauce.va(1);
-    // La tomate tombe, fait jaillir la sauce, puis flotte tout en haut. Elle nous accompagnera jusqu'à la fin.
-    const vole = () => {
-      const u = T - t0 - d;
-      if (u < 0) return [0, lerp(5.2, 0.9, clamp(1 + u / T1) ** 1.7), 0, 0.44, (T - t0) * 2.2, (T - t0) * 1.4];
-      const e = film ? 0.86 * (1 - Math.exp(-u * 5.5)) + 0.14 * doux(u / 3.2) : 1;
-      return [0.1 * e, lerp(0.9, 5.75, e) + Math.sin(T * 0.9) * 0.05, 0, lerp(0.44, 0.62, clamp(u * 3)), 0.25 + Math.sin(T * 0.5) * 0.14, T * 0.3];
-    };
-    if (passe) arrive([0.1, 5.3, 0], { s: 0.62, h: 0.6, n: 1, fin: () => (tom.libre = vole) });
-    else tom.libre = vole;
-    if (film) {
-      ambiance({ haut: '#170812', bas: '#3A0F1E', halo: '#8A2B1C', x: 0.5, y: 0.42, r: 0.3, op: 0.5, ombre: '#0a0207' }, 0.01);
-      regarde([0, 3.4, 6.4], [0, 1.5, 0], 0.06, 0.01);
-      apres(0.02, () => regarde([0, 2.6, 5.2], [0, 1.0, 0], 0.06, T1));
-      apres(T1, () => {
-        app.vibre('fort');
-        M.eclat.onde = T;
-        ambiance(this.ciel, 0.3);
-        large(1.9);
-        for (let k = 0; k < 3; k++) gouttes(0, 0.8, 0, ['#F08A24', '#FFB23E', '#FFD27A'], 28, 1.1 + k * 0.4);
-      });
-    } else large(passe ? 1.7 : 0.01);
-    assemble(envol(film), film ? { retard: () => 0, temps: 0.001, courbe: 0 } : { retard: () => 0, temps: 1.4, courbe: 0.8 });
-    const [bol, gerbe] = P.sauce.o.children[0].children;
-    chaque(() => {
-      const u = T - t0 - d,
-        e = film ? 1 - Math.exp(-Math.max(0, u) * 7) * Math.cos(Math.max(0, u) * 9) : doux((T - t0) / 0.9);
-      gerbe.visible = e > 0.01;
-      gerbe.scale.set(lerp(0.55, 1, clamp(e)), Math.max(0.01, e * (1 + 0.018 * Math.sin(T * 1.1))), lerp(0.55, 1, clamp(e)));
-      gerbe.rotation.y = bol.rotation.y = T * 0.1;
-      // Le temps se fige : la caméra fait presque un demi-tour, de plus en plus lentement.
-      if (film) M.orbite.a = 2.5 * Math.exp(-Math.max(0, u) * 1.25);
-    });
-    // Le texte attend l'éclat sur l'horloge de la scène : il n'arrive jamais avant, même si le téléphone est lent.
-    const texte = () => {
-      el.classList.remove('attend');
-      ecrit(film ? 0.75 : 0.45);
-      liens(film ? 1.35 : 0);
-    };
-    if (film) {
-      el.classList.add('attend');
-      apres(d, texte);
-    } else texte();
-  },
-  tic(t) {
-    const nuit = !M.REDUIT && t < T1 && M.orbite.a > 2.4;
-    M.soleil.intensity = nuit ? 0.9 : lerp(M.soleil.intensity, 2.5, 0.2);
-    M.monde.environmentIntensity = nuit ? 0.34 : lerp(M.monde.environmentIntensity, 0.62, 0.2);
-  },
-});
-
-/* ===== Des estrades : chaque choix est un objet posé sur son socle, le bouton suit l'objet à l'écran ===== */
-const CLAIR = new THREE.Color('#FFF9F0');
-/**
- * `choix` : [accessoire, taille, hauteur, couleur du socle choisi]. `etat(i)` : 1 choisi, 0 neutre, -1 écarté.
- * Tout passe par des ressorts : on peut toucher vite, rien ne saute.
- */
-function estrades(choix, places, rayon, etat, boutons, base = 0) {
-  const vit = choix.map(() => ({ h: 0, v: 0, k: 1, c: 0, tour: 0 }));
-  choix.forEach(([nom], i) => {
-    P[nom].k = 0;
-    P[nom].va(1, 0.35 + i * 0.07);
-    P['e' + (base + i)].k = 0;
-    P['e' + (base + i)].va(1, 0.2 + i * 0.07);
-    monte(boutons[i].firstElementChild, 0.6 + i * 0.07);
-  });
-  return (dt) => {
-    choix.forEach(([nom, taille_, haut_, couleur], i) => {
-      const [x, z] = places[i],
-        s = vit[i],
-        e = etat(i),
-        o = P[nom].o,
-        d = P['e' + (base + i)].o,
-        vise_ = e > 0 ? 0.62 : e < 0 ? 0.06 : 0.3,
-        pas = Math.min(dt, 0.033);
-      s.v += ((vise_ - s.h) * 150 - s.v * 15) * pas;
-      s.h += s.v * pas;
-      s.k = lerp(s.k, e > 0 ? 1.2 : e < 0 ? 0.001 : 1, 1 - Math.exp(-dt * 9));
-      s.c = lerp(s.c, e > 0 ? 1 : 0, 1 - Math.exp(-dt * 8));
-      s.tour += dt * (0.35 + 1.5 * s.c);
-      d.position.set(x, s.h, z);
-      d.children[0].scale.set(rayon, 1, rayon);
-      d.children[0].material.color.lerpColors(CLAIR, w3.set(couleur), s.c);
-      o.position.set(x, s.h + haut_ * s.k + 0.04 * Math.sin(T * 1.5 + i * 1.7), z);
-      o.rotation.y = Math.sin(s.tour) * (0.45 + 0.25 * s.c);
-      o.children[0].scale.setScalar(Math.max(0.001, taille_ * s.k));
-      // Vu de haut, l'objet se penche en arrière pour montrer sa face.
-      o.children[0].rotation.x = PENCHE[nom] ?? -0.6;
-      // Le nom reste collé au pied du socle.
-      const bord = (dx, dy, dz) => {
-          v.set(x + dx + M.lieu.x, dy, z + dz).project(M.cam);
-          return [((v.x + 1) / 2) * taille.W, ((1 - v.y) / 2) * taille.H];
-        },
-        bas = bord(0, 0, rayon),
-        milieu = bord(0, s.h, 0)[0],
-        cote = bord(rayon, 0, 0),
-        cime = bord(0, 0.3 + haut_ * 2, 0),
-        large = Math.max(84, (cote[0] - milieu) * 2.05);
-      Object.assign(boutons[i].style, {
-        width: large + 'px',
-        height: bas[1] - cime[1] + 40 + 'px',
-        transform: `translate(${milieu - large / 2}px,${cime[1]}px)`,
-      });
-    });
-  };
-}
-const w3 = new THREE.Color(),
-  PENCHE = { 'f-etiquettes': -0.25, 'f-idees': 0, 'f-temps': -0.7, 'r-planete': 0, 'r-budget': 0, 'r-animaux': -0.72 };
-
-/* ===== 2. Ce qui compte : quatre objets, un seul choix ===== */
-const RAISONS = [
-  ['sante', 'Ma santé', 'r-sante', 0.9, 0.86, '#BBD98A', 'On te montre d’abord les plats riches en protéines.'],
-  ['planete', 'La planète', 'r-planete', 0.6, 0.86, '#9CCBEC', `−75${'\u00A0'}% de gaz à effet de serre face à un régime très carné. (Oxford, 2023)`],
-  ['animaux', 'Les animaux', 'r-animaux', 0.64, 0.62, '#FFD66B', 'Aucun animal dans tes assiettes, et des courses vérifiées.'],
-  ['budget', 'Mon budget', 'r-budget', 0.8, 0.4, '#F6BE6A', 'On te montre d’abord les plats les moins chers.'],
-];
-/** Une question à choix unique : la tomate rejoint l'objet touché, et le bouton s'allume. */
-function question(cle, liste, places, base, vue) {
-  seul();
-  cadre(...vue);
-  arrive(places.length > 3 ? [0, 0, -0.05] : [-1.45, 0, 1.7], { s: 0.3 });
-  const bs = [...el.querySelectorAll('.pose')],
-    ok = q('.go'),
-    dessus = (i) => () => [places[i][0] * 0.55, P['e' + (base + i)].o.position.y, places[i][1] + 0.62];
-  chaque(
-    estrades(
-      liste.map((x) => x.slice(2, 6)),
-      places,
-      1.14,
-      (i) => (rep[cle] === liste[i][0] ? 1 : 0),
-      bs,
-      base,
-    ),
-  );
-  ecrit(0.2);
-  liens();
-  ok.disabled = !rep[cle];
-  const pose = (i, d) => {
-    bs.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
-    q('#aide').textContent = liste[i][6];
-    saute(dessus(i), { s: 0.3, d: d ? 1.2 : 0.5, n: d ? 2 : 1, h: d ? 1.25 : 1.5, fin: () => app.vibre('fort') });
-    if (d) return;
-    monte(q('#aide'), 0, 0.4);
-    app.vibre('doux');
-    ok.disabled = false;
-    gouttes(places[i][0], 1.3, places[i][1], [liste[i][5], '#fff'], 16, 0.8);
-  };
-  bs.forEach((b, i) => {
-    b.onclick = () => {
-      if (rep[cle] === liste[i][0]) return;
-      rep[cle] = liste[i][0];
-      pose(i);
-    };
-  });
-  const deja = liste.findIndex((x) => x[0] === rep[cle]);
-  if (deja >= 0) pose(deja, true);
-}
-const poses = (liste) => liste.map(([id, nom]) => `<button class="pose" data-r="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('');
-def('but', 'Ta raison', {
-  ciel: studio('#FFD9C6', '#FFF3EA', '#9a5a3a'),
-  html: () =>
-    `<div class="t tete"><h1>Qu’est-ce qui compte pour toi${NB}?</h1><p id="aide">Touche ta première raison.</p></div>${poses(RAISONS)}${suite()}`,
-  entre() {
-    question(
-      'raison',
-      RAISONS,
-      [
-        [-1.3, -1.95],
-        [1.3, -1.95],
-        [-1.3, 1.85],
-        [1.3, 1.85],
-      ],
-      0,
-      [[0, 11.4, 7.6], [0, 0.35, 0.1], 1.42, { min: 0.86 }],
-    );
-  },
-});
-
-/* ===== 3. Ce qui bloque : la suite y répond tout de suite ===== */
-const FREINS = [
-  ['etiquettes', 'Les étiquettes', 'f-etiquettes', 0.7, 0.06, '#C9BCF3', 'Tu scannes, on lit l’étiquette pour toi. Regarde.'],
-  ['idees', 'Quoi cuisiner', 'f-idees', 0.64, 0.04, '#FFCF7A', 'Dis ce que tu as, on trouve le dîner. Regarde.'],
-  ['temps', 'Le manque de temps', 'f-temps', 0.8, 0.86, '#A9D3F1', 'On choisit des dîners qui tiennent dans ta soirée.'],
-];
-def('frein', 'Ton frein', {
-  ciel: studio('#D9E4F5', '#F4F8FE', '#4a5a86'),
-  html: () => `<div class="t tete"><h1>Et qu’est-ce qui te freine${NB}?</h1><p id="aide">On s’en occupe.</p></div>${poses(FREINS)}${suite()}`,
-  entre() {
-    question(
-      'frein',
-      FREINS,
-      [
-        [-1.4, -1.8],
-        [1.4, -1.8],
-        [0, 1.9],
-      ],
-      6,
-      [[0, 11.4, 7.6], [0, 0.35, 0.1], 1.42, { min: 0.86 }],
-    );
-  },
-});
-
-/* ===== 3. Scanner : un produit, un socle, une réponse ===== */
-const PRODUITS = [
-  [null, 'Tomate', 1],
-  ['carton', 'Boisson à l’avoine', 1],
-  ['boite', 'Biscuits', 0, 'contient du lait'],
-  ['conserve', 'Pois chiches', 1],
-  ['sachet', 'Bonbons', 0, 'contient de la gélatine'],
-  ['bocal', 'Pâte à tartiner', 1],
-];
-/** Un seul socle, au centre, dans le ton de l'écran. */
-const socle = (h, rayon, couleur) => {
-  const [a, b] = P.socles.o.children;
-  P.socles.va(1, 0.1);
-  P.socles.matiere.color.set(couleur);
-  a.visible = true;
-  b.visible = false;
-  a.position.set(0, h, 0);
-  a.scale.set(rayon / SOCLES[0][1], 1, rayon / SOCLES[0][1]);
-};
-def('scan', 'Le scan', {
-  ciel: studio('#DCD3F6', '#F4F0FE', '#4a3a86'),
-  html: () =>
-    `<div class="t tete"><h1>Vegan ou pas${NB}? Scanne.</h1><p>La réponse tout de suite. Gratuit, sans limite.</p></div><div class="t pied"><p class="verdict" id="mot"></p></div>${suite()}`,
-  entre() {
-    cadre([0, 4.0, 11.6], [0, 1.95, 0], 0.95, { min: 0.84 });
-    seul();
-    socle(0.5, 1.5, '#CFC3F2');
-    ecrit(0.2);
-    liens();
-    // La première à passer au scan, c'est elle.
-    arrive([0, 0.5, 0.1], { s: 0.78 });
-    const mot = q('#mot');
-    let n = -1,
-      vu = 0;
-    const cycle = 3.3,
-      d0 = 0.75;
-    chaque(() => {
-      const t = T - SCENES.scan.t0 - d0;
-      if (t < 0) return;
-      const i = Math.floor(t / cycle),
-        s = t % cycle,
-        [nom, dit, oui, pourquoi] = PRODUITS[i % PRODUITS.length],
-        o = nom && P[nom].o;
-      if (i !== n) {
-        const avant = n >= 0 && PRODUITS[n % PRODUITS.length][0];
-        if (avant) P[avant].va(0);
-        n = i;
-        vu = 0;
-        anime(mot, [{ opacity: getComputedStyle(mot).opacity }, { opacity: 0 }], 0.25);
-        if (!nom) {
-          if (i) saute([0, 0.5, 0.1], { s: 0.78, h: 1.6 });
-        } else if (i % PRODUITS.length === 1) saute([-1.36, 0, 1.45], { s: 0.4, h: 1.5 });
-      }
-      if (nom && o.userData.n !== i) {
-        o.userData.n = i;
-        o.position.set(0, 2.2, 0.1);
-        o.userData.k ??= o.children[0].scale.x * 1.16;
-        P[nom].k = 0;
-        P[nom].va(1);
-      }
-      // Il se pose en tournant sur le socle, puis s'efface en remontant.
-      const part = ramp(s, 2.75, 3.25);
-      if (nom) {
-        o.position.set(0, 0.56 + (1 - elan(clamp(s / 0.8))) * 1.6 + part * 1.2, 0.1);
-        o.children[0].scale.setScalar(o.userData.k * (1 - part));
-        o.rotation.y = lerp(-4.6, -0.3, 1 - (1 - clamp(s / 1.3)) ** 3) + Math.sin(s * 1.6) * 0.07 + part * 1.4;
-      }
-      const l = P.laser.o;
-      P.laser.but = s > 0.75 && s < 1.5 ? 1 : 0;
-      l.position.y = 0.7 + 2.4 * (0.5 - 0.5 * Math.cos((s - 0.75) * 8.4));
-      if (s > 1.42 && !vu) {
-        vu = 1;
-        const c = P[oui ? 'oui' : 'non'];
-        c.va(1);
-        c.v = 6;
-        c.o.position.set(nom ? 0.86 : 0.8, nom ? 3.05 : 1.95, 0.95);
-        if (nom && oui) bondit();
-        app.vibre('doux');
-        gouttes(0.86, nom ? 3 : 2, 1, oui ? ['#8FE08F', '#fff', '#F6BE3E'] : ['#FF8A7A', '#fff'], oui ? 26 : 10, 0.9);
-        mot.className = oui ? 'verdict bon' : 'verdict';
-        mot.textContent = oui ? `${dit}${NB}: vegan` : `${dit}${NB}: ${pourquoi}`;
-        anime(
-          mot,
-          [
-            { opacity: 0, transform: 'translateY(12px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          0.45,
-        );
-      }
-      for (const c of ['oui', 'non']) {
-        const a = P[c];
-        a.o.rotation.y = -0.15 + (1 - clamp(a.k)) * 3 + Math.sin(T * 1.7) * 0.18;
-        if (s > 2.7 || (s < 1.4 && a.but)) a.va(0);
-      }
-    });
-  },
-});
-
-/* ===== 4. Mélanger : trois aliments, un dîner ===== */
-const CHOIX = [
-  ['pois-chiches', 'Pois chiches', '#EBC57E'],
-  ['coco', 'Lait de coco', '#FFFDF6'],
-  ['epinards', 'Épinards', '#5FA651'],
-  ['riz', 'Riz', '#FBF6EA'],
-  ['patate-douce', 'Patate douce', '#E07A56'],
-];
-def('mixer', 'La marmite', {
-  ciel: studio('#FFE3A8', '#FFF7E4', '#8a5a14'),
-  html: () =>
-    `<div class="t tete"><h1>Qu’as-tu dans ton frigo${NB}?</h1><p id="aide">La tomate est déjà dedans. Ajoute deux aliments.</p></div><div id="frigo">${CHOIX.map(([f, n]) => `<button data-f="${f}"><span>${n}</span></button>`).join('')}</div>`,
-  entre() {
-    vise([0, 10.4, 7.4], [0, 0.5, 0.1], (q('.tete').offsetTop + q('.tete').offsetHeight + q('#frigo').offsetTop) / 2 + 4);
-    P.marmite.o.position.set(0, 0, 0);
-    P.marmite.va(1);
-    P.bouillon.va(1, 0.2);
-    seul();
-    uB.w.value = 0;
-    uB.m.value = 0;
-    for (const c of ['c0', 'c1', 'c2']) uB[c].value.set('#FFEBC1');
-    ecrit(0.2);
-    const bs = [...el.querySelectorAll('#frigo button')],
-      ROUGE = '#E8503C',
-      pris = [{ f: 'tomate', c: ROUGE, rang: 0 }];
-    let mel = 0;
-    // Où flotte l'aliment de ce rang : il tourne avec le bouillon, puis fond dedans.
-    const flotte = (rang) => {
-      const an = (rang * TAU) / 3 + 0.6 - uB.ph.value * 0.9,
-        av = mel ? ramp(T - mel, 0.35 + rang * 0.22, 1 + rang * 0.22) : 0,
-        r_ = 0.62 * (1 - av);
-      return [Math.cos(an) * r_, 0.98 - av * 0.55 + Math.sin(T * 2 + rang) * 0.025, Math.sin(an) * r_, 1 - av];
-    };
-    arrive(
-      () => {
-        const p = flotte(0);
-        p[1] -= 0.3;
-        return p;
-      },
-      {
-        s: 0.42,
-        h: 1.7,
-        fin: () => {
-          app.vibre('fort');
-          uB.c0.value.set(ROUGE);
-          gouttes(tom.x.x - M.lieu.x, 1, tom.x.z, [ROUGE, '#fff'], 18, 1);
-        },
-      },
-    );
-    const objs = CHOIX.map(([f, , c], i) => {
-      const a = P['c-' + f];
-      a.k = 0;
-      a.va(1, 0.35 + i * 0.06);
-      monte(bs[i], 0.4 + i * 0.06);
-      return { a, f, c, b: bs[i], t: 0, i };
-    });
-    objs.forEach((o) => {
-      o.b.onclick = () => {
-        if (pris.length > 2 || o.t) return;
-        app.vibre('doux');
-        o.t = T;
-        o.b.disabled = true;
-        o.de = o.a.o.position.clone();
-        o.e0 = o.a.o.children[0].scale.x;
-        pris.push(o);
-        o.rang = pris.length - 1;
-        dit(['', 'Encore un.', 'Et on mélange.'][o.rang]);
-        apres(0.8, () => {
-          uB['c' + o.rang].value.set(o.c);
-          gouttes(o.a.o.position.x, 1, o.a.o.position.z, [o.c, '#fff'], 12, 0.8);
-        });
-        if (pris.length === 3) apres(1.15, cuit);
-      };
-    });
-    const dit = (s) => {
-      q('#aide').textContent = s;
-      monte(q('#aide'), 0, 0.4);
-    };
-    let grille = null;
-    const cible = new V3();
-    chaque((dt) => {
-      if (!grille)
-        grille = objs.map((o) => {
-          // La place finale du bouton, sans son animation d'entrée.
-          let x = o.b.offsetWidth / 2,
-            y = o.b.offsetHeight * 0.3;
-          for (let p = o.b; p && p !== tel; p = p.offsetParent) {
-            x += p.offsetLeft;
-            y += p.offsetTop;
-          }
-          return [x / taille.W, y / taille.H, o.b.offsetHeight];
-        });
-      objs.forEach((o) => {
-        const m = o.a.o.children[0],
-          [x, y, h] = grille[o.i];
-        // Posé à l'écran, à distance fixe de la caméra : il reste sous son nom.
-        cible
-          .set(x * 2 - 1, 1 - y * 2, 0.5)
-          .unproject(M.cam)
-          .sub(M.cam.position)
-          .normalize()
-          .multiplyScalar(9)
-          .add(M.cam.position);
-        cible.x -= M.lieu.x;
-        const e = (h * 0.265 * 2 * 9 * Math.tan((M.cam.fov * Math.PI) / 360)) / taille.H;
-        if (!o.t) {
-          o.a.o.position.copy(cible);
-          m.scale.setScalar(e);
-          m.quaternion
-            .copy(M.cam.quaternion)
-            .multiply(
-              Q.setFromEuler(E.set(0.42 + Math.sin(T * 0.8 + o.i) * 0.06, Math.sin(T * 0.9 + o.i) * 0.4, Math.sin(T * 0.7 + o.i * 2) * 0.07)),
-            );
-          o.q = o.q || new THREE.Quaternion();
-          o.q.copy(m.quaternion);
-          m.castShadow = false;
-          return;
-        }
-        m.castShadow = true;
-        const k = clamp((T - o.t) / 0.85),
-          [fx, fy, fz, reste] = flotte(o.rang),
-          av = 1 - reste;
-        v.set(fx, fy, fz);
-        const kk = doux(k);
-        o.a.o.position.lerpVectors(o.de, v, kk);
-        o.a.o.position.y += Math.sin(Math.PI * kk) * 1.5;
-        m.scale.setScalar(lerp(o.e0, 0.4, kk) * (1 - av));
-        o.r = (o.r || 0) + dt * (0.8 + uB.w.value * 6);
-        m.quaternion.copy(o.q).slerp(Q.setFromEuler(E.set(0.15, o.r, 0.1)), kk);
-      });
-      if (mel) {
-        const t = T - mel;
-        uB.w.value = ramp(t, 0, 0.7) * (1 - ramp(t, 1.9, 2.7));
-        uB.m.value = ramp(t, 0.9, 2.1);
-        const la = ramp(t, 0, 0.4) * (1 - ramp(t, 1.5, 1.95)),
-          a = -uB.ph.value * 1.1;
-        P.cuillere.o.position.set(Math.cos(a) * 0.55, 0.75 + (1 - la) * 3, Math.sin(a) * 0.55);
-        P.cuillere.o.rotation.set(Math.sin(a) * 0.28, 0, -Math.cos(a) * 0.28);
-      }
-    });
-    const cuit = () => {
-      mel = T;
-      const f = pris.map((o) => new THREE.Color(o.c));
-      const vifs = f.filter((c, i) => !['coco', 'riz'].includes(pris[i].f)),
-        l = vifs.length ? vifs : f;
-      uB.fin.value.setRGB(0, 0, 0);
-      l.forEach((c) => uB.fin.value.add(c));
-      uB.fin.value.multiplyScalar(1 / l.length);
-      const base = ['tomate', ...CHOIX.map((c) => c[0])],
-        [id, manque] =
-          MARIAGES[
-            pris
-              .map((o) => o.f)
-              .sort((a, b) => base.indexOf(a) - base.indexOf(b))
-              .join('+')
-          ],
-        p = plat(id);
-      rep.plat = id;
-      plats(0, id);
-      objs.forEach((o) => {
-        if (!o.t) o.a.va(0);
-      });
-      anime(q('#frigo'), [{ opacity: 1 }, { opacity: 0 }], 0.3);
-      q('#frigo').inert = true;
-      vise([0, 8.2, 6], [0, 0.7, 0], taille.H * 0.52, 1.1);
-      P.cuillere.k = 1;
-      P.cuillere.va(1);
-      apres(1.95, () => P.cuillere.va(0));
-      apres(2.05, () => {
-        const a = P.plat0,
-          t0 = T;
-        a.k = 0.1;
-        a.va(1);
-        a.v = 3;
-        app.vibre('succes');
-        gouttes(0, 1.1, 0, pris.map((o) => o.c).concat('#fff'), 40, 1.25);
-        pris.forEach((o) => o.a?.va(0));
-        // Elle ressort de la marmite, fière d'elle.
-        tom.s = 0.05;
-        saute([-1.22, 0, 1.75], { s: 0.38, h: 2.2, d: 0.85, r: 0.1 });
-        chaque(() => {
-          const t = T - t0;
-          a.o.position.set(0, lerp(0.8, 2.15, rebond(t, 5, 3.4)) + Math.sin(t * 1.5) * 0.05, 0.1);
-          a.o.rotation.set(0.42, 0, 0);
-          a.o.children[0].rotation.y = (1 - Math.min(1, rebond(t, 0.6, 2.4))) * 7 + Math.sin(t * 0.6) * 0.1;
-          a.o.children[0].scale.setScalar(1.3);
-        });
-        const nom = {
-          tomate: 'de la tomate',
-          'pois-chiches': 'des pois chiches',
-          coco: 'du lait de coco',
-          epinards: 'des épinards',
-          riz: 'du riz',
-          'patate-douce': 'de la patate douce',
-        };
-        q('.tete').innerHTML = '<h1>Ton dîner est trouvé.</h1>';
-        titre(q('.tete h1'));
-        q('#frigo').remove();
-        el.insertAdjacentHTML(
-          'beforeend',
-          `<div class="t" id="res"><h2>${entier(p.t)}</h2><p>${p.m} min, environ ${eur(p.p)} par personne.${manque.length ? ` Tu peux y ajouter ${nom[manque[0]]}.` : ''}</p></div>${suite()}`,
-        );
-        cadre([0, 7.8, 10.6], [0, 1.45, 0], 0.86, { min: 0.8, temps: 1.3 });
-        monte(q('#res h2'), 0.35);
-        monte(q('#res p'), 0.7);
-        liens(0.6);
-      });
-    };
-  },
-});
-
-/* ===== Le menu : cinq dîners du catalogue, choisis avec les réponses ===== */
-const BOL_CONNU =
-  /curry|korma|chili|tikka|mijote|pois-chiches-tomate|haricots-blancs-tomate|aloo|penne|fusilli|farfalle|nouilles|spaghetti|bolo|dal|soupe|veloute|^riz|risotto|semoule|couscous|quinoa/;
-const convient = (p, m = rep.minutes) => p.m <= m && !p.x.some((x) => rep.evite.includes(x));
-const combien = () => app.plats.filter((p) => convient(p)).length;
-/** Cinq dîners variés. S'il n'y en a pas assez dans le temps voulu, les plus rapides complètent. */
+const passe = (p, o = rep) => !o.regime.some((x) => p.r.includes(x));
+/** Toutes les recettes permises, dîners ou non : c'est le nombre annoncé dans l'app. */
+const recettesPour = () => app.regimes.filter((l) => !rep.regime.some((x) => l.includes(x))).length;
+const dansLeTemps = (p, o = rep) => p.m <= o.minutes;
+const bons = (o = rep) => app.plats.filter((p) => passe(p, o) && dansLeTemps(p, o));
+/** Les photos les plus appétissantes passent devant, à envie égale ; la meilleure ouvre la semaine. */
+const BEAUX = ['burger-pois-chiches', 'pizza-rossa', 'nouilles-tofu', 'dal-courge', 'spaghettis-tomate', 'penne-courge', 'mijote-petits-pois', 'veloute-courge', 'curry-pois-chiches', 'penne-lentilles', 'veloute-tomate', 'nouilles-piment', 'chili-patate-douce', 'pates-olives', 'brochettes-tempeh', 'spaghettis-pesto-petits-pois', 'borsch', 'tofu-pak-choi', 'soupe-petits-pois-brocoli', 'veloute-brocoli', 'bolo-soja-olives', 'wok-chou-fleur', 'tacos-pois-chiches', 'bowl-proteine'];
+const beau = (p) => { const i = BEAUX.indexOf(p.id); return i < 0 ? 99 : i; };
+/** Cinq dîners : le régime est toujours respecté ; s'il en manque dans le temps voulu, les plus rapides complètent. */
 function semaine() {
-  const note = (p) => (rep.raison === 'sante' ? -p.g : rep.raison === 'budget' ? p.p * 10 : (app.plats.indexOf(p) * 37) % 72),
-    bons = app.plats.filter((p) => BOL_CONNU.test(p.id) && !p.x.some((x) => rep.evite.includes(x))),
-    dans = bons.filter((p) => p.m <= rep.minutes).sort((a, b) => note(a) - note(b)),
-    reste = bons.filter((p) => p.m > rep.minutes).sort((a, b) => a.m - b.m),
-    menu = [],
-    vus = {};
-  const soir = plat(rep.plat);
-  if (soir && convient(soir)) menu.push(soir);
-  // D'abord un plat de chaque sorte, puis on complète.
-  for (const tour of [1, 2, 9])
-    for (const p of dans) {
-      const b = bolDe(p.id);
-      if (menu.length < 5 && !menu.includes(p) && (vus[b] || 0) < tour) {
-        menu.push(p);
-        vus[b] = (vus[b] || 0) + 1;
-      }
-    }
-  return menu
-    .concat(reste)
-    .slice(0, 5)
-    .map((p) => p.id);
+  const note = (p) => (rep.aime.includes(p.id) ? -100 : 0) - (rep.envies.includes(p.c) ? 10 : 0) - (beau(p) < 99 ? 14 - beau(p) * 0.2 : 0) + (rep.non.includes(p.id) ? 100 : 0) + (app.plats.indexOf(p) * 37 % 70) / 70,
+    ok = bons().sort((a, b) => note(a) - note(b)), menu = [], vus = {};
+  for (const max of [1, 2, 5]) for (const p of ok) if (menu.length < DINERS && !menu.includes(p) && (vus[p.c] || 0) < max) { menu.push(p); vus[p.c] = (vus[p.c] || 0) + 1; }
+  for (const p of app.plats.filter((p) => passe(p)).sort((a, b) => a.m - b.m)) if (menu.length < DINERS && !menu.includes(p)) menu.push(p);
+  const envie = (p) => (rep.aime.includes(p.id) || rep.envies.includes(p.c) ? 0 : 200) + beau(p), un = menu.slice().sort((a, b) => envie(a) - envie(b))[0];
+  return [un, ...menu.filter((p) => p !== un)];
 }
-/** Le dîner de ce soir est le premier de la semaine : la fin et le menu disent la même chose. */
-const ceSoir = () => rep.menu[0] ?? semaine()[0];
+const moyenne = (l, k = 'p') => l.reduce((s, p) => s + p[k], 0) / l.length;
+const parDiner = () => moyenne(bons().length ? bons() : app.plats.filter((p) => passe(p)));
+const gainEuros = () => Math.max(0, Math.round((rep.budget - parDiner()) * DINERS * SEMAINES * rep.table / 10) * 10);
+/** Un dîner compte pour un tiers de la journée. */
+const gainCO2 = () => Math.round(((CO2[rep.profil] - CO2.vegan) / 3) * DINERS * SEMAINES / 10) * 10;
+const propre = (s) => s.replace(/[<>&"]/g, '').trim().slice(0, 16);
 
-/* ===== 5. À table : un bol par personne ===== */
-def('table', 'La table', {
-  ciel: studio('#CFE6C9', '#F3FAEE', '#3f6a3a'),
-  garde: ['plat0'],
-  html: () =>
-    `<div class="t tete"><h1>Vous êtes combien à table${NB}?</h1><p>Les quantités et les courses s’adaptent.</p></div><div class="t pied compteur"><button id="moins" aria-label="Une personne de moins">−</button><strong id="n" aria-live="polite"></strong><button id="plus" aria-label="Une personne de plus">+</button></div>${suite()}`,
+/* ---------- Décor : la photo suivante s'ouvre depuis l'endroit touché ---------- */
+function fond(id, { op = 1, d = 0.95 } = {}) {
+  const f = tel.querySelector('#fond');
+  tel.style.setProperty('--photo', op);
+  if (f.dataset.id === id) return;
+  f.dataset.id = id || '';
+  const vieux = [...f.children], n = document.createElement('div');
+  if (id) n.innerHTML = `<img src="${ph(id)}" alt="">`;
+  n.style.background = { ouvre: '#2F7D4B', compare: '#D14B36', annee: '#2F7D4B' }[actuel.id] || getComputedStyle(tel).getPropertyValue('--fd');
+  f.append(n);
+  const [x, y] = dernier;
+  anime(n, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], d, 0, 'cubic-bezier(.6,0,.2,1)').onfinish = () => vieux.forEach((v) => v.remove());
+  if (id) anime(n.firstChild, [{ transform: 'scale(1.28)' }, { transform: 'scale(1.04)' }], 7, 0, 'cubic-bezier(.1,.7,.2,1)');
+}
+const cta = () => tel.querySelector('#cta');
+function bouton(t, { eteint = false, lien } = {}) {
+  const b = cta(), s = b.firstElementChild;
+  b.hidden = !t;
+  if (t && s.textContent !== t) { s.textContent = t; anime(s, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 0.4); }
+  b.disabled = eteint;
+  const l = tel.querySelector('#lien');
+  l.hidden = !lien; l.textContent = lien || '';
+}
+function miettes(x, y, n, c, force = 1) {
+  if (REDUIT) return;
+  for (let i = 0; i < n; i++) {
+    const m = document.createElement('b'), a = Math.random() * Math.PI * 2, r = (60 + Math.random() * 130) * force, t = 4 + Math.random() * 7;
+    m.className = 'miette';
+    m.style.cssText = `left:${x}px;top:${y}px;width:${t}px;height:${t}px;background:${c[i % c.length]}`;
+    tel.append(m);
+    const dx = Math.cos(a) * r, dy = Math.sin(a) * r * 0.7 - 50 * force;
+    anime(m, [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(200deg)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: `translate(${dx * 1.25}px,${dy + 190}px) rotate(420deg)`, opacity: 0 }], 0.9 + Math.random() * 0.5, 0, 'cubic-bezier(.1,.8,.3,1)').onfinish = () => m.remove();
+  }
+}
+
+/* Repère de l'écran. */
+const cadre = (e) => e.getBoundingClientRect(), doigtX = (e) => e.clientX, doigtY = (e) => e.clientY;
+
+/* ---------- Navigation ---------- */
+const S = {}, SOMBRES = ['ouvre', 'compare', 'annee', 'fin'];
+function va(id, retour) {
+  if (T < verrou) return;
+  verrou = T + 0.35;
+  const vieux = el, s = S[id], n = ordre.indexOf(id), k = retour ? -1 : 1;
+  if (vieux) {
+    vieux.inert = true;
+    actuel.sort?.(vieux);
+    anime(vieux, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-70 * k}px)` }], 0.32, actuel.traine || 0, 'cubic-bezier(.5,0,.9,.4)').onfinish = () => vieux.remove();
+  }
+  oublie();
+  actuel = { id, ...s };
+  el = document.createElement('section');
+  const clair = !SOMBRES.includes(id);
+  tel.dataset.t = clair ? 'clair' : 'sombre';
+  void app.teinte(clair ? 'clair' : 'sombre');
+  el.className = `e-${id} ${clair ? 'v2' : 'v1'}`;
+  el.innerHTML = s.html();
+  tel.querySelector('#pages').append(el);
+  const h = tel.querySelector('#haut');
+  h.hidden = id === 'ouvre' || id === 'fin';
+  h.querySelector('i').style.transform = `scaleX(${app.depart === 'paywall' ? (n + 1) / ordre.length : n / (ordre.length - 2)})`;
+  tel.dataset.e = id;
+  bouton('Continuer');
+  s.entre();
+}
+const suivant = () => va(ordre[ordre.indexOf(actuel.id) + 1]);
+const tete = (t, p = '') => `<div class="tete"><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
+const entete = (r = 0.15) => { titre(q('h1'), r); monte(q('.tete p'), r + 0.25, 16); };
+
+/* ===== Choix en lignes ===== */
+const lignes = (l) => `<div class="lignes">${l.map(([k, n, d]) => `<button data-k="${k}" aria-pressed="false"><span>${n}</span><small>${d || ''}</small><em>✓</em></button>`).join('')}</div>`;
+function choix(cle, apresChoix) {
+  const bs = qa('.lignes button'), dit = () => { bs.forEach((b) => b.setAttribute('aria-pressed', String(rep[cle]) === b.dataset.k)); bouton('Continuer', { eteint: !rep[cle] }); };
+  bs.forEach((b, i) => {
+    monte(b, 0.3 + i * 0.07, 40);
+    b.onclick = () => { rep[cle] = isNaN(b.dataset.k) ? b.dataset.k : +b.dataset.k; app.vibre('doux'); dit(); anime(b, [{ transform: 'scale(.96)' }, { transform: 'none' }], 0.45, 0, RESSORT); apresChoix?.(); };
+  });
+  dit();
+}
+S.profil = {
+  html: () => `${tete('En ce moment,<br>tu manges…')}${lignes([['vegan', 'Déjà vegan'], ['vege', 'Végétarien'], ['parfois', 'De la viande, parfois'], ['souvent', 'De la viande tous les jours']])}<div class="planete" hidden><div class="barre"><b>Toi</b><i><u></u></i><strong></strong></div><div class="barre v"><b>Vegan</b><i><u></u></i><strong>2,5${NB}kg</strong></div><p></p></div>`,
   entre() {
-    seul();
-    cadre([0, 9.4, 9.2], [0, 0.55, 0], 1.02);
-    arrive(() => [0, 0.5, rep.table > 1 ? 0 : -1.4], { s: 0.4 });
-    const RONDE = ['curry-pois-chiches', 'veloute-courge', 'nouilles-tofu', 'penne-lentilles', 'riz-saute', 'chili-patate-douce'],
-      tab = P.table;
-    tab.k = 0;
-    tab.va(1);
-    RONDE.forEach((id, i) => {
-      plats(i, i ? id : (rep.plat ?? id));
-      if (i) P['plat' + i].k = 0;
-    });
-    const place = RONDE.map(() => ({ a: 0, r: 0 }));
-    let tour = 0,
-      but = 0;
-    const met = (n, d) => {
-      const plus = n > rep.table;
-      rep.table = n;
-      q('#n').textContent = n;
-      q('#moins').disabled = n < 2;
-      q('#plus').disabled = n > 5;
-      RONDE.forEach((_, i) => {
-        P['plat' + i].va(i < n ? 1 : 0, d && i ? 0.35 + i * 0.1 : 0);
-        // Un nouveau bol naît à sa place, il ne traverse pas la table.
-        if (i === n - 1 && plus) Object.assign(place[i], { a: (i / n) * TAU, r: n > 1 ? 1.5 : 0.35 });
-      });
-      if (d) return;
-      but += 0.5;
-      saute(() => [0, 0.5, rep.table > 1 ? 0 : -1.4], { s: 0.4, d: 0.45, h: 0.9 });
-      app.vibre('doux');
-      anime(q('#n'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], 0.45);
+    fond(null);
+    entete();
+    const pl = q('.planete'), dit = () => {
+      const c = CO2[rep.profil], neuf = pl.hidden;
+      pl.hidden = false;
+      if (neuf) monte(pl, 0, 30);
+      const [a, b] = pl.querySelectorAll('u');
+      a.style.transform = `scaleX(${c / CO2.souvent})`;
+      b.style.transform = `scaleX(${CO2.vegan / CO2.souvent})`;
+      compte(pl.querySelector('strong'), 0, c, 0.8, (x) => x.toFixed(1).replace('.', ',') + NB + 'kg');
+      pl.querySelector('p').innerHTML = rep.profil === 'vegan' ? `Tu es déjà ${Math.floor((1 - CO2.vegan / CO2.souvent) * 100)}${NB}% sous un régime très carné. <small>CO₂ par jour, Oxford, 2023</small>` : `Vegan, c’est <b>${Math.floor((1 - CO2.vegan / c) * 100)}${NB}% de CO₂ en moins</b> dans l’assiette. <small>CO₂ par jour, Oxford, 2023</small>`;
     };
-    RONDE.forEach((_, i) => Object.assign(place[i], { a: (i / rep.table) * TAU, r: rep.table > 1 ? 1.5 : 0.35 }));
-    met(rep.table, true);
-    q('#moins').onclick = () => met(Math.max(1, rep.table - 1));
-    q('#plus').onclick = () => met(Math.min(6, rep.table + 1));
-    chaque((dt) => {
-      const e = 1 - Math.exp(-dt * 7),
-        n = rep.table,
-        t = [1.6, 1.12, 1.12, 1.02, 0.9, 0.8][n - 1];
-      tour = lerp(tour, but, 1 - Math.exp(-dt * 4));
-      tab.o.rotation.y = tour + T * 0.05;
-      place.forEach((p, i) => {
-        if (i < n) {
-          p.a = lerp(p.a, (i / n) * TAU, e);
-          p.r = lerp(p.r, n > 1 ? (n > 4 ? 1.62 : n > 2 ? 1.45 : 1.42) : 0.35, e);
-          p.t = lerp(p.t ?? t, t, e);
-        }
-        const a = p.a + tab.o.rotation.y + Math.PI / 2,
-          b = P['plat' + i].o;
-        b.position.set(Math.cos(a) * p.r, 0.55 + 0.33 * (p.t ?? t), Math.sin(a) * p.r);
-        b.rotation.set(0, 0, 0);
-        b.children[0].rotation.y = T * 0.12 + i;
-        b.children[0].scale.setScalar((p.t ?? t) * 0.86);
-      });
-    });
-    ecrit(0.2);
-    monte(q('.compteur'), 0.6);
-    liens(0.8);
+    if (rep.profil) apres(0.6, dit);
+    choix('profil', dit);
   },
-});
+};
 
-/* ===== 6. Ton temps : un cadran autour du bol ===== */
-const T0 = 20,
-  T9 = 60;
-def('temps', 'Le cadran', {
-  ciel: studio('#C9DFF4', '#F1F8FE', '#33567c'),
-  garde: ['plat0'],
-  html: () =>
-    `<div class="t tete"><h1>Combien de temps pour cuisiner${NB}?</h1></div><div class="t pied"><div class="gros"><b id="min"></b><small>${NB}min</small></div><p id="dispo" aria-live="polite"></p><div class="regle"><input id="duree" type="range" min="${T0}" max="${T9}" step="1" aria-label="Minutes pour cuisiner"><div class="rail"><b></b></div><div class="bille"></div></div></div>${suite()}`,
-  entre() {
-    seul();
-    cadre([0, 9.6, 8.2], [0, 0.5, 0], 1.0, { min: 1.02 });
-    plats(0, rep.plat ?? 'curry-pois-chiches');
-    P.plat0.va(1);
-    P.cadran.k = 0;
-    P.cadran.va(1, 0.1);
-    const c = q('#duree'),
-      rail = q('.regle'),
-      dit = () => {
-        q('#min').textContent = rep.minutes;
-        const n = combien();
-        q('#dispo').innerHTML = `<b>${n}</b> dîners prêts à temps`;
-        c.setAttribute('aria-valuetext', `${rep.minutes} minutes`);
-      };
-    let u = rep.minutes;
-    c.value = rep.minutes;
-    dit();
-    c.oninput = () => {
-      const m = Math.round(+c.value / 5) * 5;
-      if (m === rep.minutes) return;
-      rep.minutes = m;
-      app.vibre('doux');
-      dit();
-    };
-    c.onchange = () => {
-      c.value = rep.minutes;
-    };
-    c.onkeydown = (e) => {
-      const s = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key];
-      if (!s) return;
-      e.preventDefault();
-      c.value = clamp(rep.minutes + s, T0, T9);
-      c.oninput();
-    };
-    const [arc, perle] = P.cadran.o.children;
-    let k = 0;
-    perle.visible = false;
-    // C'est elle qui roule sur le cadran.
-    arrive(
-      () => {
-        const a = -Math.PI / 2 + k * TAU;
-        return [Math.cos(a) * 2.15, 0.12, Math.sin(a) * 2.15, 1, -k * TAU * 2];
-      },
-      { s: 0.36 },
-    );
-    chaque((dt) => {
-      u = lerp(u, +c.value, 1 - Math.exp(-dt * 16));
-      k = lerp(k, u / 60, 1 - Math.exp(-dt * 9));
-      arc.geometry.setDrawRange(0, Math.round(k * ARC) * 6 * 14);
-      const x = (u - T0) / (T9 - T0),
-        l = rail.offsetWidth - 52;
-      q('.bille').style.transform = `translateX(${x * l}px)`;
-      q('.rail b').style.transform = `translateX(${(x - 1) * l}px)`;
-      const b = P.plat0.o;
-      b.position.set(0, 0.55 + 0.03 * Math.sin(T * 1.4), 0);
-      b.rotation.set(0.06, 0, 0);
-      b.children[0].rotation.y = T * 0.16;
-      b.children[0].scale.setScalar(1.34);
+/* ===== Le foyer : une vraie assiette par personne ===== */
+const ASSIETTES = ['bowl-quinoa-avocat', 'dal-courge', 'veloute-courge', 'borsch', 'veloute-tomate', 'haricots-blancs-tomate'];
+const table = () => `<div class="table">${ASSIETTES.map((a) => `<img src="${as(a)}" alt="">`).join('')}</div><div class="compteur"><button id="moins" aria-label="Une personne de moins">−</button><strong id="n" aria-live="polite"></strong><button id="plus" aria-label="Une personne de plus">+</button></div>`;
+function tablee() {
+  const im = qa('.table img'), t = q('.table'), et = im.map(() => ({ x: 0, y: 0, s: 0, vx: 0, vy: 0, vs: 0 }));
+  const met = (n, d) => {
+    rep.table = n;
+    q('#n').textContent = n;
+    q('#moins').disabled = n < 2;
+    q('#plus').disabled = n > 5;
+    if (!d) { app.vibre('doux'); anime(q('#n'), [{ transform: 'scale(1.5)' }, { transform: 'none' }], 0.45, 0, RESSORT); }
+  };
+  met(rep.table, true);
+  q('#moins').onclick = () => met(Math.max(1, rep.table - 1));
+  q('#plus').onclick = () => met(Math.min(6, rep.table + 1));
+  monte(q('.compteur'), 0.45);
+  let tour = 0;
+  chaque((dt) => {
+    const n = rep.table, L = Math.min(t.clientWidth, t.clientHeight * 1.05), h = Math.min(dt, 0.03);
+    tour += dt;
+    im.forEach((e, i) => {
+      const s = et[i], a = Math.sin(tour * 0.5) * 0.22 + (i / n) * 6.283 - (n === 2 ? 3.3 : 1.57), r = i < n && n > 1 ? L * [0, 0, 0.25, 0.27, 0.3, 0.325, 0.34][n] : 0, k = i < n ? [0, 0.86, 0.5, 0.45, 0.4, 0.36, 0.325][n] : 0;
+      const bx = Math.cos(a) * r, by = Math.sin(a) * r;
+      s.vx += ((bx - s.x) * 90 - s.vx * 14) * h; s.x += s.vx * h;
+      s.vy += ((by - s.y) * 90 - s.vy * 14) * h; s.y += s.vy * h;
+      s.vs += ((k - s.s) * 140 - s.vs * 15) * h; s.s += s.vs * h;
+      e.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px) scale(${Math.max(0, s.s * L / 380)}) rotate(${-T * 7 + i * 40}deg)`;
     });
-    ecrit(0.2);
-    monte(q('.gros'), 0.45);
-    monte(rail, 0.65);
-    liens(0.8);
-  },
-});
+  });
+}
 
-/* ===== 7. Tes goûts : ce que tu n'aimes pas s'en va ===== */
-const GOUTS = [
-  ['champignon', 'Champignon'],
-  ['aubergine', 'Aubergine'],
-  ['avocat', 'Avocat'],
-  ['epinards', 'Épinards'],
-  ['poivron', 'Poivron'],
-  ['brocoli', 'Brocoli'],
-];
-def('gouts', 'Tes goûts', {
-  ciel: studio('#F7D3DC', '#FFF3F5', '#8a3f55'),
-  html: () =>
-    `<div class="t tete"><h1>Un truc que tu n’aimes pas${NB}?</h1><p id="aide" aria-live="polite">Touche-le, il disparaît de tes idées.</p></div>${GOUTS.map(([id, nom]) => `<button class="pose" data-g="${id}" aria-pressed="false"><span>${nom}</span></button>`).join('')}${suite('J’aime tout')}`,
+S.regime = {
+  html: () => `${tete(`Un régime<br>particulier${NB}?`, `<b class="nb"></b> recettes pour toi`)}${lignes([['', 'Non, je mange de tout'], ['gluten', 'Sans gluten'], ['soja', 'Sans soja'], ['noix', 'Sans fruits à coque']])}<p class="note">En cas d’allergie, vérifie toujours les étiquettes.</p>`,
   entre() {
-    seul();
-    cadre([0, 12.2, 6], [0, 0.3, 0.1], 1.6, { min: 0.8 });
-    arrive([0, 0, 0], { s: 0.3 });
-    const bs = [...el.querySelectorAll('.pose')],
-      chasse = new Set(rep.evite),
-      ou = (i) => [(i % 2 ? 1 : -1) * 1.24, (((i / 2) | 0) - 1) * 2.72];
-    chaque(
-      estrades(
-        GOUTS.map(([id]) => ['g-' + id, 0.62, 0.58, '#FFF9F0']),
-        GOUTS.map((_, i) => ou(i)),
-        0.86,
-        (i) => (chasse.has(GOUTS[i][0]) ? -1 : 0),
-        bs,
-      ),
-    );
+    fond(null);
+    entete();
+    const bs = qa('.lignes button');
+    let n = 0;
     const dit = () => {
-      bs.forEach((b, i) => b.setAttribute('aria-pressed', rep.evite.includes(GOUTS[i][0])));
-      q('.go').textContent = rep.evite.length ? 'Voir ma semaine' : 'J’aime tout';
-      if (rep.evite.length) q('#aide').innerHTML = `Encore <b>${combien()} dîners</b> à ton goût.`;
-      else q('#aide').textContent = 'Touche-le, il disparaît de tes idées.';
+      bs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.k ? rep.regime.includes(b.dataset.k) : rep.sans));
+      const m = recettesPour();
+      compte(q('.nb'), n, m, 0.6);
+      n = m;
+      bouton('Continuer', { eteint: !rep.sans && !rep.regime.length });
     };
     bs.forEach((b, i) => {
+      monte(b, 0.3 + i * 0.07, 40);
       b.onclick = () => {
-        const id = GOUTS[i][0],
-          [x, z] = ou(i);
-        if (rep.evite.includes(id)) {
-          rep.evite = rep.evite.filter((y) => y !== id);
-          chasse.delete(id);
-          saute([0, 0, z], { s: 0.3, d: 0.45 });
-        } else {
-          // La tomate prend sa place.
-          rep.evite = [...rep.evite, id];
-          rep.evite.slice(0, -1).forEach((y) => chasse.add(y));
-          saute(() => [x, P['e' + i].o.position.y, z], {
-            s: 0.4,
-            d: 0.42,
-            h: 1.7,
-            fin: () => {
-              if (!rep.evite.includes(id)) return;
-              chasse.add(id);
-              app.vibre('fort');
-              gouttes(x, 0.9, z, ['#fff', '#F2A9B8'], 18, 0.9);
-            },
-          });
-        }
+        const k = b.dataset.k;
+        if (!k) { rep.sans = true; rep.regime = []; } else { rep.regime = rep.regime.includes(k) ? rep.regime.filter((x) => x !== k) : [...rep.regime, k]; rep.sans = false; }
         app.vibre('doux');
+        anime(b, [{ transform: 'scale(.96)' }, { transform: 'none' }], 0.45, 0, RESSORT);
         dit();
       };
     });
-    ecrit(0.2);
+    monte(q('.note'), 0.7);
     dit();
-    liens(0.8);
   },
-});
+};
 
-/* ===== 8. Ta semaine : la révélation ===== */
-const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'],
-  LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-def('menu', 'Ta semaine', {
-  ciel: studio('#FFDFA9', '#FFF7E8', '#8a5a1e'),
-  html: () =>
-    `<div class="t tete"><h1></h1><p id="regle"></p></div><div class="t pied"><h2 id="plat"></h2><p id="detail"></p><div class="jours">${JOURS.map((j, i) => `<button data-j="${i}" aria-label="${LONGS[i]}">${j}</button>`).join('')}</div></div>${suite('Je veux cette semaine')}`,
+/* ===== Le vrai tri, montré ===== */
+const auMur = () => { rep.menu = semaine(); let trop = app.plats.length - 70; return app.plats.slice().reverse().filter((p) => rep.menu.includes(p) || trop-- <= 0); };
+S.tri = {
+  html: () => `<div class="mur">${auMur().sort((a, b) => (app.plats.indexOf(a) * 37) % 70 - (app.plats.indexOf(b) * 37) % 70).map((p) => `<img data-i="${p.id}" src="${ph(p.id)}" alt="">`).join('')}</div><div class="centre"><strong id="tot"></strong><p id="etape" aria-live="polite"></p></div>`,
   entre() {
+    fond(null);
+    bouton('');
     rep.menu = semaine();
-    const cinq = rep.menu.map(plat),
-      tient = cinq.every((p) => p.m <= rep.minutes),
-      moy = (c) => cinq.reduce((s, p) => s + p[c], 0) / 5,
-      sans = rep.evite.map((x) => GOUTS.find((g) => g[0] === x)[1].toLowerCase());
-    q('#regle').textContent =
-      `Pour ${rep.table}${tient ? `, en ${rep.minutes}${NB}min maximum` : ''}${sans.length ? `, sans ${sans.length > 1 ? sans.slice(0, -1).join(', ') + ' ni ' + sans.at(-1) : sans[0]}` : ''}. ` +
-      (rep.raison === 'budget' || rep.raison === 'planete'
-        ? `${eur(moy('p'))} par personne en moyenne.`
-        : rep.raison === 'sante'
-          ? `${Math.round(moy('g'))}${NB}g de protéines par part en moyenne.`
-          : `100${NB}% végétal.`);
-    q('h1').textContent = 'Ta semaine est prête.';
-    seul();
-    cadre([0, 5.6, 11.4], [0, 1.0, 0], 0.9, { min: 0.76 });
-    arrive([-1.2, 0, 1.15], { s: 0.32 });
-    q('h1').textContent = `${app.plats.length} dîners…`;
-    let jour = 0,
-      tour = -4.1,
-      auto = T + 5.4,
-      n0 = app.plats.length;
-    rep.menu.forEach((id, i) => {
-      plats(i, id);
-      P['plat' + i].k = 0;
-      P['plat' + i].va(1, 0.65 + i * 0.06);
-    });
-    const dit = (n, premier) => {
-      jour = n;
-      if (!premier) bondit();
-      const p = cinq[n];
-      q('#plat').innerHTML = entier(p.t);
-      q('#detail').textContent = `${p.m} min, environ ${eur(p.p)} par personne`;
-      for (const x of ['#plat', '#detail']) monte(q(x), premier ? 1.7 : 0, 0.45);
-      el.querySelectorAll('.jours button').forEach((b, i) => {
-        b.classList.toggle('ici', i === n);
-        b.setAttribute('aria-pressed', i === n);
-      });
-    };
-    // Le vrai tri, montré : tous les dîners, puis ceux qui conviennent, puis cinq.
-    const bons = combien();
-    apres(0.45, () =>
-      compte(
-        (x) => {
-          const r = Math.round(x);
-          if (r !== n0) q('h1').textContent = `${(n0 = r)} dîners à ton goût…`;
-        },
-        app.plats.length,
-        Math.max(bons, 5),
-        0.8,
-      ),
-    );
-    apres(1.65, () => {
-      q('h1').textContent = 'Ta semaine est prête.';
-      titre(q('h1'));
-      monte(q('#regle'), 0.25);
+    const im = qa('.mur img'), tot = q('#tot'), dit = (n0, n, t) => { compte(tot, n0, n, 0.5); q('#etape').textContent = t; monte(q('#etape'), 0, 14, 0.4); };
+    im.forEach((x, i) => anime(x, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], 0.5, 0.05 + ((i * 7) % 40) * 0.012));
+    const tombe = (f) => im.filter((x) => !x.dataset.x && !f(plat(x.dataset.i))).forEach((x, i) => { x.dataset.x = 1; anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(90px) rotate(${i % 2 ? 20 : -20}deg) scale(.6)` }], 0.55, (i % 12) * 0.025, 'cubic-bezier(.5,0,.9,.5)'); });
+    const r = app.plats.filter((p) => passe(p)).length, m = bons().length;
+    let t = 1.1;
+    const tout = recettesPour();
+    dit(0, tout, rep.regime.length ? 'recettes pour ton régime' : 'recettes dans l’app');
+    apres(t, () => { tombe((p) => passe(p)); app.vibre('doux'); dit(tout, r, 'sont des dîners'); });
+    t += 0.95;
+    if (m < r) { apres(t, () => { tombe((p) => (passe(p) && dansLeTemps(p)) || rep.menu.includes(p)); app.vibre('doux'); dit(r, m, 'tiennent dans ta soirée'); }); t += 0.95; }
+    apres(t, () => {
+      tombe((p) => rep.menu.includes(p));
       app.vibre('succes');
-      gouttes(0, 1.6, 0.8, ['#fff', '#8FCB5B', '#F4A24C', '#F6BE3E'], 34, 1.2);
-      bondit();
+      dit(m, DINERS, 'pour ta semaine');
+      // Les cinq élus se rangent sous le compte.
+      const b = cadre(tel), L = b.width * 0.172, bas = cadre(q('#etape')).bottom - b.top + 22 + L * 0.7;
+      rep.menu.forEach((p, i) => {
+        const x = im.find((e) => e.dataset.i === p.id), r = cadre(x), k = L / r.width;
+        x.style.zIndex = 3; x.style.position = 'relative';
+        anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${b.width * (0.5 + (i - 2) * 0.186) - (r.left - b.left + r.width / 2)}px,${bas - (r.top - b.top + r.height / 2)}px) scale(${k}) rotate(${(i - 2) * 3}deg)` }], 0.75, 0.1 + i * 0.05);
+      });
     });
-    anime(q('h1'), [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.1);
-    anime(q('#regle'), [{ opacity: 0 }, { opacity: 0 }], 0.1);
-    dit(0, true);
-    monte(q('.jours'), 2);
-    liens(1.9);
-    el.querySelectorAll('.jours button').forEach((b) => {
-      b.onclick = () => {
-        app.vibre('doux');
-        dit(+b.dataset.j);
-        auto = T + 7;
-      };
+    apres(t + 1.55, () => { verrou = -1; suivant(); });
+  },
+};
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const resume = () => `Pour ${rep.table}, ${rep.menu.every((p) => p.m <= rep.minutes) && rep.minutes < 60 ? `${rep.minutes}${NB}min max, ` : ''}${eur(moyenne(rep.menu))} par personne`;
+
+const DATES = [['Aujourd’hui', `Tout est ouvert. Tu paies 0${NB}€.`], ['Dans 5 jours', ''], ['Dans 7 jours', 'L’abonnement commence, sauf si tu annules avant.']];
+const dates = () => `<ol class="dates"><u><b></b></u>${DATES.map(([a, b], i) => `<li><i>${['✓', '5', '7'][i]}</i><span><b>${a}</b><em>${b}</em></span>${i === 1 && app.rappels ? '<button id="rappel" role="switch" aria-label="Me prévenir avant la fin"><i></i></button>' : ''}</li>`).join('')}</ol>`;
+function frise(r = 0.4) {
+  const l = qa('.dates li'), b = q('#rappel');
+  l.forEach((x, i) => { monte(x, r + i * 0.35, 24); anime(x.firstChild, [{ transform: 'scale(0)' }, { transform: 'none' }], 0.5, r + 0.1 + i * 0.35, RESSORT); });
+  anime(q('.dates u b'), [{ transform: 'scaleY(0)' }, { transform: 'none' }], 1.1, r + 0.1, 'ease-out');
+  const dit = (k) => (l[1].querySelector('em').textContent = k);
+  dit(!b ? 'Encore 2 jours pour changer d’avis.' : rep.rappel ? 'On te prévient sur ton téléphone.' : 'Un rappel, si tu le veux.');
+  if (!b) return;
+  b.setAttribute('aria-checked', rep.rappel);
+  b.onclick = async () => {
+    const veut = !rep.rappel;
+    rep.rappel = await app.rappel(veut).catch(() => false);
+    if (!b.isConnected) return;
+    app.vibre('doux');
+    b.setAttribute('aria-checked', rep.rappel);
+    actuel.previent?.(rep.rappel);
+    dit(rep.rappel ? 'On te prévient sur ton téléphone.' : veut ? 'Autorise les notifications dans les réglages.' : 'Un rappel, si tu le veux.');
+  };
+}
+
+S.fin = {
+  html: () => `<div class="bas"><h1>${rep.nom ? `Ce soir, ${rep.nom},<br>tu cuisines ça.` : 'Ce soir,<br>tu cuisines ça.'}</h1><p><b>${rep.menu[0].t}</b><br>${rep.menu[0].m}${NB}min, environ ${eur(rep.menu[0].p)} par personne</p></div>`,
+  entre() {
+    fond(rep.menu[0].id);
+    bouton('Voir la recette', { lien: 'Découvrir l’app' });
+    entete(0.5);
+    monte(q('p'), 0.9);
+    if (rep.paye) [0.25, 0.6, 1].forEach((t, i) => apres(t, () => miettes([110, 290, 195][i], [260, 200, 330][i], 34, ['#FFD675', '#8FCB5B', '#F4A24C', '#fff', '#E8604A'], 1.5)));
+  },
+  ok() { void app.fin(rep.menu[0].id, reponses()); },
+};
+
+/* ===== Le jeu des envies ===== */
+/** Six plats qui respectent déjà le régime et le temps, les plus beaux d'abord. */
+const paquet = () => {
+  const tri = (x) => x.sort((a, b) => beau(a) - beau(b)), permis = app.plats.filter((p) => passe(p)), l = [];
+  // Trop peu de plats dans le temps voulu : on complète avec ceux qui respectent au moins le régime.
+  for (const [ok, max] of [[tri(bons()), 1], [tri(bons()), 2], [tri(bons()), 6], [tri(permis), 6]]) for (const p of ok) if (l.length < 6 && !l.includes(p) && l.filter((x) => x.c === p.c).length < max) l.push(p);
+  return l.map((p) => p.id);
+};
+S.swipe = {
+  html: () => `${tete(`Ça te fait envie${NB}?`)}<div class="paquet">${paquet().reverse().map((id) => { const p = plat(id); return `<div class="carte" data-i="${id}"><img src="${ph(id)}" alt=""><b class="oui">MIAM</b><b class="non">BOF</b><div><h2>${p.t}</h2><p>${p.m}${NB}min, ${eur(p.p)} par personne</p></div></div>`; }).join('')}</div><div class="votes"><button id="non" aria-label="Pas envie">✕</button><span id="reste"></span><button id="oui" aria-label="J’aime">♥</button></div>`,
+  entre() {
+    fond(null);
+    bouton('');
+    entete();
+    rep.aime = []; rep.non = [];
+    const c = qa('.carte').reverse();
+    let i = 0;
+    const range = (d) => {
+      c.forEach((e, j) => { const r = j - i; if (r < 0) return; e.style.transition = d ? '' : 'transform .45s cubic-bezier(.2,1.2,.4,1)'; e.style.transform = `translateY(${Math.min(r, 3) * 15}px) scale(${1 - Math.min(r, 3) * 0.05})`; e.style.visibility = r > 3 ? 'hidden' : ''; });
+      q('#reste').textContent = `${Math.min(i + 1, c.length)} sur ${c.length}`;
+    };
+    range(true);
+    c.forEach((e, j) => anime(e, [{ opacity: 0, translate: '0 500px', rotate: `${j % 2 ? 14 : -14}deg` }, { opacity: 1, translate: '0 0', rotate: '0deg' }], 0.8, 0.15 + (c.length - j) * 0.05));
+    monte(q('.votes'), 0.6);
+    const vote = (oui, x = 0, y = 0) => {
+      const e = c[i];
+      if (!e) return;
+      i++;
+      rep[oui ? 'aime' : 'non'].push(e.dataset.i);
+      app.vibre(oui ? 'fort' : 'doux');
+      e.style.pointerEvents = 'none';
+      anime(e.querySelector(oui ? '.oui' : '.non'), [{ opacity: 1, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], 0.2);
+      anime(e, [{ transform: `translate(${x}px,${y}px) rotate(${x / 18}deg)` }, { transform: `translate(${oui ? 560 : -560}px,${y - 40}px) rotate(${oui ? 28 : -28}deg)` }], 0.5, 0.06, 'cubic-bezier(.4,0,.8,.6)');
+      anime(q(oui ? '#oui' : '#non'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], 0.45, 0, RESSORT);
+      if (oui) miettes(300, 640, 14, ['#E8604A', '#FFD675', '#F28E9C'], 0.9);
+      if (i < c.length) range();
+      else { rep.envies = [...new Set(rep.aime.map((id) => plat(id).c))]; apres(0.5, () => { verrou = -1; suivant(); }); }
+    };
+    q('#oui').onclick = () => vote(true);
+    q('#non').onclick = () => vote(false);
+    c.forEach((e) => {
+      let p = null;
+      e.onpointerdown = (ev) => { if (e !== c[i]) return; p = [doigtX(ev), doigtY(ev), T]; e.setPointerCapture(ev.pointerId); e.style.transition = 'none'; };
+      e.onpointermove = (ev) => { if (!p) return; const x = doigtX(ev) - p[0], y = doigtY(ev) - p[1]; e.style.transform = `translate(${x}px,${y}px) rotate(${x / 18}deg)`; e.querySelector('.oui').style.opacity = clamp(x / 90); e.querySelector('.non').style.opacity = clamp(-x / 90); };
+      const fin = (ev) => { if (!p) return; const x = doigtX(ev) - p[0], y = doigtY(ev) - p[1]; p = null; if (Math.abs(x) > 90) vote(x > 0, x, y); else { e.querySelectorAll('b').forEach((b) => (b.style.opacity = 0)); range(); } };
+      e.onpointerup = fin; e.onpointercancel = fin;
     });
-    const t0 = T;
+  },
+};
+S.reglages = {
+  html: () => `${tete(`Tu cuisines<br>pour combien${NB}?`)}${table()}<div class="durees"><p>En combien de temps${NB}?</p><div>${[20, 30, 45, 90].map((m) => `<button data-m="${m}">${m > 60 ? 'Libre' : `${m}${NB}min`}</button>`).join('')}</div></div>`,
+  entre() {
+    fond(null); entete(); tablee();
+    monte(q('.durees'), 0.55);
+    const bs = qa('.durees button'), dit = () => bs.forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === rep.minutes));
+    rep.minutes ||= 30; dit();
+    bs.forEach((b) => (b.onclick = () => { rep.minutes = +b.dataset.m; app.vibre('doux'); dit(); anime(b, [{ transform: 'scale(.92)' }, { transform: 'none' }], 0.4, 0, RESSORT); }));
+  },
+};
+S.cartes = {
+  html: () => `${tete('Ta semaine<br>est prête.', resume())}<div class="file">${rep.menu.map((p, i) => `<article data-i="${i}"><img src="${ph(p.id)}" alt=""><div><i>${JOURS[i]}</i><h2>${p.t}</h2><p>${p.m}${NB}min, ${eur(p.p)} par personne</p></div></article>`).join('')}</div><div class="points">${JOURS.map((j, i) => `<button data-i="${i}" aria-label="${j}">${j[0]}</button>`).join('')}</div>`,
+  entre() {
+    fond(null); entete(); bouton('Je veux cette semaine');
+    const a = qa('article'), b = qa('.points button');
+    let ici = 0, p = -1.5, auto = T + 3.2, x0 = null, dx = 0;
+    const met = (i) => { ici = clamp(i, 0, 4); b.forEach((e, j) => e.setAttribute('aria-pressed', ici === j)); };
+    met(0);
+    b.forEach((e, i) => { surgit(e, 0.6 + i * 0.05); e.onclick = () => { app.vibre('doux'); met(i); auto = T + 7; }; });
+    a.forEach((e, i) => anime(e, [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.15 + i * 0.06));
+    const f = q('.file');
+    f.onpointerdown = (e) => { x0 = doigtX(e); f.setPointerCapture(e.pointerId); };
+    f.onpointermove = (e) => { if (x0 !== null) dx = doigtX(e) - x0; };
+    f.onpointerup = f.onpointercancel = () => { if (x0 === null) return; x0 = null; if (Math.abs(dx) > 40) met(ici - Math.sign(dx)); dx = 0; auto = T + 7; };
     chaque((dt) => {
-      if (T > auto) {
-        auto = T + 3;
-        dit((jour + 1) % 5);
-      }
-      if (T - t0 < 1.7) tour += dt * 6.5 * (1 - ramp(T - t0, 0.9, 1.7));
+      if (T > auto) { auto = T + 2.3; met((ici + 1) % 5); }
+      p = lerp(p, ici - dx / 270, 1 - Math.exp(-dt * 9));
+      a.forEach((e, i) => { const r = i - p; e.style.transform = `translate(-50%,0) translateX(${r * 276}px) rotate(${r * 4}deg) scale(${1 - Math.min(1, Math.abs(r)) * 0.09})`; e.firstChild.style.transform = `translateX(${-r * 34}px) scale(1.2)`; });
+    });
+  },
+};
+
+/* L'ouverture : « Vegan. » en géant, et les plats qui passent devant. */
+const VITRINE = [[null, '#2F7D4B'], ['bowl-quinoa-avocat', '#D14B36'], ['dal-courge', '#6E58BF'], ['veloute-courge', '#2B77AB']];
+S.ouvre = {
+  html: () => `<div class="ciel"></div><h1 class="geant" aria-label="Vegan.">${[...'Vegan.'].map((l) => `<i aria-hidden="true">${l}</i>`).join('')}</h1><h1 class="suite">Et vraiment bon.</h1><div class="plateau"><div class="rond"></div><div class="sol"></div><div class="burger">${[4, 3, 2, 1].map((n) => `<img src="${as('b' + n)}" alt="">`).join('')}</div>${VITRINE.slice(1).map(([a]) => `<div class="assiette"><img src="${as(a)}" alt=""></div>`).join('')}</div><div class="bas"><p>${app.recettes} recettes faciles, et un scan qui te dit si c’est vegan.</p></div>`,
+  entre() {
+    fond(null);
+    bouton('');
+    const couches = qa('.burger img'), b = q('.burger'), plats = qa('.assiette'), lettres = qa('.geant i'), sol = q('.sol'), ciel = q('.ciel'), rondd = q('.rond');
+    const H = () => tel.clientHeight, L = () => tel.clientWidth;
+    let ici = 0, prochain = Infinity, but = 0, ouvert = 0, vit = 0, libre = false;
+    ciel.style.background = VITRINE[0][1];
+    const cogne = (f) => {
+      anime(b, [{ transform: 'none' }, { transform: `scale(${1 + 0.05 * f},${1 - 0.08 * f})`, offset: 0.28 }, { transform: `scale(${1 - 0.02 * f},${1 + 0.035 * f})`, offset: 0.6 }, { transform: 'none' }], 0.42, 0, 'ease-out');
+      anime(rondd, [{ transform: 'translate(-50%,-50%)' }, { transform: `translate(-50%,-50%) scale(${1 + 0.09 * f})`, offset: 0.25 }, { transform: 'translate(-50%,-50%)' }], 0.6, 0, 'ease-out');
+    };
+    const vague = (r = 0) => lettres.forEach((l, i) => anime(l, [{ transform: 'none' }, { transform: 'translateY(-15%) scale(.94,1.09)', offset: 0.35 }, { transform: 'translateY(3%) scale(1.04,.95)', offset: 0.7 }, { transform: 'none' }], 0.62, r + i * 0.045, 'ease-in-out'));
+    /** Le burger tombe, une couche après l'autre. */
+    const tombe = (temps) => {
+      libre = false; but = ouvert = vit = 0;
+      b.style.visibility = '';
+      couches.forEach((x, i) => {
+        x.style.transform = '';
+        anime(x, [{ transform: `translateY(${-H() * 0.95}px) rotate(${[8, -12, 9, -16][i]}deg)` }, { transform: 'none' }], 0.36, temps[i], 'cubic-bezier(.55,0,1,.65)');
+        apres(temps[i] + 0.36, () => {
+          app.vibre(i > 2 ? 'fort' : 'doux');
+          cogne(0.45 + i * 0.25);
+          const r = cadre(b), t = cadre(tel);
+          miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height * (0.82 - i * 0.13), 7 + i * 5, ['#E9B872', '#C2352B', '#FFE3AE', '#9BD070'], 0.9 + i * 0.25);
+        });
+      });
+      apres(temps[3] + 0.5, () => { couches.forEach((x) => x.getAnimations().forEach((a) => a.cancel())); libre = true; });
+    };
+    /** La couleur suivante part du plat et remplit l'écran. */
+    const inonde = (i) => {
+      const f = document.createElement('div'), d = Math.hypot(L(), H()) * 1.25;
+      f.className = 'flot';
+      f.style.cssText = `width:${d}px;height:${d}px;background:${VITRINE[i][1]}`;
+      ciel.append(f);
+      anime(f, [{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%)' }], 0.75, 0.08, 'cubic-bezier(.5,0,.2,1)').onfinish = () => { ciel.style.background = VITRINE[i][1]; f.remove(); };
+    };
+    const sortie = 'cubic-bezier(.5,0,.8,.4)', entree = 'cubic-bezier(.2,1.15,.35,1)';
+    const passeA = (n) => {
+      const vieux = ici;
+      ici = (n + VITRINE.length) % VITRINE.length;
+      app.vibre('doux');
+      inonde(ici);
+      vague(0.12);
+      if (vieux === 0) {
+        libre = false;
+        couches.forEach((x, i) => anime(x, [{ transform: x.style.transform || 'none' }, { transform: `translate(${[-0.2, 0.25, -0.3, 0.2][i] * L()}px,${-H() * (0.8 + i * 0.12)}px) rotate(${[-30, 40, -50, 60][i]}deg)` }], 0.5, (3 - i) * 0.05, sortie));
+      } else anime(plats[vieux - 1], [{ transform: 'none' }, { transform: `translateX(${-L() * 1.15}px) rotate(-150deg)` }], 0.5, 0, sortie);
+      if (ici === 0) { tombe([0.3, 0.42, 0.54, 0.68]); prochain = T + 5.2; }
       else {
-        let d = (jour - tour) % 5;
-        if (d > 2.5) d -= 5;
-        if (d < -2.5) d += 5;
-        tour += d * (1 - Math.exp(-dt * 5));
+        const e = plats[ici - 1];
+        e.style.visibility = 'visible';
+        anime(e, [{ transform: `translateX(${L() * 1.15}px) rotate(200deg)` }, { transform: 'none' }], 0.85, 0.22, entree);
+        prochain = T + 2.7;
       }
-      for (let i = 0; i < 5; i++) {
-        let e = (i - tour) % 5;
-        if (e > 2.5) e -= 5;
-        if (e < -2.5) e += 5;
-        const f = Math.exp(-e * e * 1.8),
-          o = P['plat' + i].o;
-        o.position.set(e * 2.75, 0.75 + f * 0.25 + Math.sin(T * 1.3 + i) * 0.03, -0.6 + f * 1.3);
-        o.rotation.set(0.38 + 0.12 * f, 0, 0);
-        o.children[0].rotation.y = T * 0.2 + e;
-        o.children[0].scale.setScalar(0.66 + 0.74 * f);
-      }
-    });
-  },
-});
-
-/* ===== Les objets des nouveaux écrans ===== */
-const ARC = 160;
-function poseEstrades(G) {
-  const lisse = (r, h, m) => {
-    const b = [
-        [0, 0],
-        [r - 0.07, 0],
-        [r - 0.02, -0.02],
-        [r, -0.07],
-        [r, -h],
-      ].map(([x, y]) => new THREE.Vector2(x, y)),
-      o = new THREE.Mesh(new THREE.LatheGeometry(b.reverse(), 72), m);
-    o.castShadow = o.receiveShadow = true;
-    return o;
-  };
-  const plan = [new THREE.Plane(new V3(0, 1, 0), 0)];
-  for (let i = 0; i < 9; i++) {
-    const g = G();
-    g.add(lisse(1, 1, new THREE.MeshStandardMaterial({ roughness: 0.6, clippingPlanes: plan })));
-    M.monde.add(g);
-    P['e' + i] = accessoire(g);
-  }
-  {
-    const g = G(),
-      t = lisse(2.5, 0.2, new THREE.MeshStandardMaterial({ color: '#F7E3C6', roughness: 0.55 })),
-      pied = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 0.4, 48), new THREE.MeshStandardMaterial({ color: '#E8CDA6', roughness: 0.6 }));
-    t.position.y = 0.5;
-    pied.position.y = 0.2;
-    g.add(t, pied);
-    M.monde.add(g);
-    P.table = accessoire(g);
-  }
-  {
-    // Le cadran : une heure fait le tour, l'arc vert en montre la part.
-    class Tour extends THREE.Curve {
-      getPoint(u, o = new V3()) {
-        const a = -Math.PI / 2 + u * TAU;
-        return o.set(Math.cos(a) * 2.15, 0.14, Math.sin(a) * 2.15);
-      }
-    }
-    const g = G(),
-      vert = new THREE.MeshStandardMaterial({ color: '#2F7D4B', roughness: 0.35 }),
-      arc = new THREE.Mesh(new THREE.TubeGeometry(new Tour(), ARC, 0.14, 14), vert),
-      perle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 24), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 })),
-      fond = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.075, 14, 160), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 })),
-      debut = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), vert);
-    fond.rotation.x = Math.PI / 2;
-    fond.position.y = 0.1;
-    debut.position.set(0, 0.14, -2.15);
-    for (const x of [arc, perle, fond]) x.castShadow = true;
-    g.add(arc, perle, fond, debut);
-    M.monde.add(g);
-    P.cadran = accessoire(g);
-  }
-  const range = (nom, ...objets) => {
-    const g = G(),
-      t = G();
-    t.add(...objets);
-    g.add(t);
-    M.monde.add(g);
-    P[nom] = accessoire(g);
-  };
-  const libre = (nom, k = 1, y = 0, x = 0, z = 0) => {
-    const m = objet(nom);
-    m.scale.setScalar(k);
-    m.position.set(x, y, z);
-    return m;
-  };
-  for (const [f] of GOUTS) range('g-' + f, libre(f));
-  range('tom', libre('tomate'));
-  range('f-etiquettes', libre('carton', 0.95));
-  range('f-idees', libre('marmite', 0.9));
-  range('f-temps', ...horloge());
-  range('d-cloche', ...cloche());
-  range('d-etoile', libre('oui', 0.42));
-  range('r-sante', libre('avocat'));
-  range('r-planete', libre('globe', 1.42), libre('terre', 1.42));
-  const pile = [-0.3, 0.02, 0.34].map((y, i) => libre('piece', 1, y, [0, 0.1, -0.05][i], [0, 0.04, -0.05][i]));
-  for (const p of pile) p.rotation.x = -Math.PI / 2;
-  range('r-budget', ...pile);
-  range('r-animaux', ...poussin());
-}
-const mat = (c, r = 0.5, plus) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...plus });
-const rond = (geo, m, x = 0, y = 0, z = 0) => {
-  const o = new THREE.Mesh(geo, m);
-  o.position.set(x, y, z);
-  o.castShadow = o.receiveShadow = true;
-  return o;
-};
-function horloge() {
-  const corps = rond(new THREE.CylinderGeometry(0.95, 0.95, 0.34, 64), mat('#4E93C9', 0.4)),
-    face = rond(new THREE.CylinderGeometry(0.8, 0.8, 0.36, 64), mat('#FFFDF8', 0.6)),
-    encre = mat('#2A2633', 0.5),
-    g = new THREE.Group();
-  corps.rotation.x = face.rotation.x = Math.PI / 2;
-  g.add(corps, face);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU,
-      t = rond(new THREE.BoxGeometry(0.05, i % 3 ? 0.08 : 0.16, 0.03), encre, Math.sin(a) * 0.65, Math.cos(a) * 0.65, 0.19);
-    t.rotation.z = -a;
-    g.add(t);
-  }
-  for (const [l, a, e] of [
-    [0.36, -0.9, 0.1],
-    [0.54, 0.5, 0.07],
-  ]) {
-    const t = rond(new THREE.CapsuleGeometry(e / 2, l, 6, 12), encre, (Math.sin(a) * l) / 2, (Math.cos(a) * l) / 2, 0.21);
-    t.rotation.z = -a;
-    g.add(t);
-  }
-  g.add(rond(new THREE.SphereGeometry(0.075, 20, 14), mat('#E8503C', 0.4), 0, 0, 0.22));
-  return [g];
-}
-function cloche() {
-  const or = mat('#F6B93B', 0.28, { metalness: 0.15 }),
-    p = [
-      [0, 0.46],
-      [0.1, 0.45],
-      [0.24, 0.36],
-      [0.3, 0.12],
-      [0.34, -0.14],
-      [0.46, -0.3],
-      [0.46, -0.36],
-      [0, -0.36],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-    c = rond(new THREE.LatheGeometry(new THREE.SplineCurve(p.slice(0, 7)).getPoints(40).reverse(), 48), or);
-  c.material.side = 2;
-  return [c, rond(new THREE.SphereGeometry(0.12, 24, 16), or, 0, -0.42, 0), rond(new THREE.TorusGeometry(0.09, 0.035, 12, 28), or, 0, 0.52, 0)];
-}
-/** Le poussin : des formes rondes, assemblées ici. */
-function poussin() {
-  const m = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r }),
-    jaune = m('#FFCB3D', 0.85),
-    boule = (mat, r, x, y, z, sx = 1, sy = 1, sz = 1) => {
-      const o = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 28), mat);
-      o.position.set(x, y, z);
-      o.scale.set(sx, sy, sz);
-      o.castShadow = o.receiveShadow = true;
-      return o;
-    },
-    noir = m('#2A2633', 0.15),
-    orange = m('#F08A2C', 0.5),
-    bec = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 24), orange);
-  bec.rotation.x = Math.PI / 2;
-  bec.position.set(0, 0.42, 0.72);
-  bec.scale.set(1.15, 1, 0.75);
-  return [
-    boule(jaune, 0.78, 0, -0.18, 0, 1.06, 0.92, 1),
-    boule(jaune, 0.6, 0, 0.5, 0.1),
-    boule(jaune, 0.4, -0.74, -0.15, 0.05, 0.38, 0.85, 1),
-    boule(jaune, 0.4, 0.74, -0.15, 0.05, 0.38, 0.85, 1),
-    boule(noir, 0.075, -0.24, 0.6, 0.63),
-    boule(noir, 0.075, 0.24, 0.6, 0.63),
-    boule(m('#FF9E7A'), 0.1, -0.38, 0.42, 0.56, 1, 0.7, 0.5),
-    boule(m('#FF9E7A'), 0.1, 0.38, 0.42, 0.56, 1, 0.7, 0.5),
-    boule(jaune, 0.12, 0.02, 1.1, 0.06, 0.6, 1.3, 0.6),
-    boule(orange, 0.16, -0.28, -0.88, 0.22, 1, 0.35, 1.4),
-    boule(orange, 0.16, 0.28, -0.88, 0.22, 1, 0.35, 1.4),
-    bec,
-  ];
-}
-
-/** Des anneaux nets, un légume de chaque sorte par anneau : [rayon, taille]. `visible(n)` va de 0 à 1. */
-const anneaux = (cx, cy, z, tailles, visible) => (i, t, b) => {
-  const n = i % 7,
-    sorte = (i / 7) | 0,
-    a = tailles[n];
-  if (!a) {
-    b.p.set(cx, cy, z - 0.6);
-    b.s = 0;
-    return;
-  }
-  const e = visible ? visible(n) : 1,
-    sens = n % 2 ? -1 : 1,
-    k = ((sorte + n / 2) / 23) * TAU + sens * t * 0.07,
-    x = a[0] * (0.75 + 0.25 * e);
-  b.p.set(cx + Math.cos(k) * x, cy + Math.sin(k) * x, z - n * 0.12);
-  b.vers(v.set(Math.cos(k), Math.sin(k), 0.6).normalize(), t * 0.25 * sens);
-  b.s = a[1] * e;
-};
-/* ===== 8. Gratuit ou Premium : la table est mise ===== */
-const COCHE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
-const CROIX =
-  '<button id="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-const LOI =
-  '<p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>';
-/** Trois lignes par version : [objet, ce que tu as, ce que ça change pour toi]. */
-const OFFRES = [
-  {
-    h: 'L’essentiel, gratuit.',
-    l: [
-      [lait, 'Scans illimités', 'Vegan ou pas, réponse immédiate'],
-      [assiette, `30${NB}recettes`, 'Expliquées pas à pas'],
-      [marmite, '1 mélange par jour', 'Tes aliments deviennent un plat'],
-    ],
-    ok: 'Continuer gratuitement',
-    note: 'Sans carte bancaire.',
-  },
-  {
-    h: 'Tes dîners, réglés.',
-    l: [
-      [sac, 'Ta semaine toute prête', 'Le menu et la liste de courses'],
-      [assiette, `155${NB}recettes`, `Au lieu de${NB}30`],
-      [marmite, 'Mélanges illimités', 'Au lieu d’un par jour'],
-    ],
-    ok: 'Essayer gratuitement',
-    note: '7 jours gratuits. On t’explique juste après.',
-  },
-];
-/** Le titre répond à ce qui bloquait la personne. */
-const PROMESSE = { idees: 'Fini le casse-tête du soir.', temps: 'Tes soirées, retrouvées.' };
-const CIEL0 = { haut: '#F1E2CE', bas: '#FBF3E7', halo: '#FFFDF8', x: 0.5, y: 0.3, r: 0.36, op: 0.2, ombre: '#6b4a24' },
-  CIEL1 = { haut: '#0F3322', bas: '#2B6A45', halo: '#5FA36C', x: 0.5, y: 0.27, r: 0.36, op: 0.36, ombre: '#03150b' };
-/** La scène : un socle au centre, et un grand plateau qui sort du sol en Premium. [hauteur, rayon] */
-const SOCLES = [
-  [1.62, 1.12],
-  [0.5, 2.5],
-];
-/** Les bols : [x, z, taille]. Le premier est sur le socle, les autres sur le plateau. */
-const TABLE = [
-  [0, -0.35, 1.1],
-  [-1.72, 0.3, 0.68],
-  [1.72, 0.3, 0.68],
-  [-0.8, 1.5, 0.68],
-  [0.8, 1.5, 0.68],
-];
-const SOCLE0 = new THREE.Color('#F4E3CB'),
-  SOCLE1 = new THREE.Color('#3C8257');
-/** Au centre, la place de la tomate. */
-const PIED = ['piment', 'orange', 'citron', '', 'brocoli', 'chou-rouge', 'betterave'];
-const fermeture = () => {
-  if (app.paywall) q('#fermer').onclick = () => app.fermer();
-};
-def('duo', 'Gratuit ou Premium', {
-  ciel: CIEL1,
-  garde: ['plat0', 'plat1', 'plat2', 'plat3', 'plat4'],
-  html: () =>
-    `${app.paywall ? CROIX : ''}<div class="duo" role="group" aria-label="Version"><i></i><button data-v="0">Gratuit</button><button data-v="1">Premium</button></div>
-    <div class="offre"><h1></h1><ul id="dit"></ul><button class="go" id="ok"></button><p class="petit" id="note"></p></div>`,
-  entre() {
-    let ver = -1,
-      k = 1;
-    const leve = [1, 0];
-    haut.hidden = true;
-    const menu = rep.menu.length ? rep.menu : semaine();
-    P.socles.va(1);
-    P.socles.o.children[1].scale.set(1, 1, 1);
-    P.socles.o.children[0].scale.set(1, 1, 1);
-    for (let i = 0; i < 5; i++) {
-      plats(i, menu[i]);
-      if (!P['plat' + i].porte) P['plat' + i].k = 0;
-    }
-    // Gratuit : quelques légumes en arc, au pied du socle. Premium : la table se suffit.
-    const pied = (i, t, b) => {
-      const n = PIED.indexOf(SORTES[(i / 7) | 0]),
-        la = n >= 0 && i % 7 === 0,
-        a = Math.PI * (0.98 - (Math.max(n, 0) / (PIED.length - 1)) * 0.96);
-      b.p.set(Math.cos(a) * 1.95, 0.3 + (la ? 0.05 * Math.sin(t * 1.7 + n) : 0), Math.sin(a) * 1.75 - 0.35);
-      b.tourne(0.15, 0.3 * Math.sin(t * 0.8 + n), 0);
-      b.s = la && ver === 0 ? 0.36 : 0;
     };
-    const sied = () => (ver ? [0, SOCLES[1][0] * leve[1], 2.05] : [0, 0, 1.5]);
-    const met = (n, d) => {
-      if (n === ver) return;
-      ver = n;
-      if (!d) saute(sied, { s: 0.36, d: 0.7, h: 1.2 });
-      const o = OFFRES[n];
-      el.classList.toggle('prem', !!n);
-      el.classList.toggle('nuit', !!n);
-      el.querySelectorAll('.duo button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === n));
-      q('.offre h1').textContent = (n && PROMESSE[rep.frein]) || o.h;
-      const lignes = o.l.map((x) => (x[0] === sac && app.personnel ? [x[0], x[1], `Pour ${rep.table}, en ${rep.minutes}${NB}min maximum`] : x));
-      q('#dit').innerHTML = lignes.map((x) => `<li><img alt="" src="${src(x[0])}"><span><b>${x[1]}</b>${x[2]}</span><i>${COCHE}</i></li>`).join('');
-      q('#note').textContent = o.note;
-      q('#ok').textContent = o.ok;
-      titre(q('.offre h1'), 0.35);
-      el.querySelectorAll('#dit li').forEach((x, i) => {
-        monte(x, 0.5 + i * 0.09, 0.5);
-        anime(x.querySelector('i'), [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 0.45, 0.8 + i * 0.12, 'cubic-bezier(.3,1.8,.5,1)');
-      });
-      monte(q('#ok'), d ? 0.85 : 0.5, 0.4);
-      assemble(pied, { retard: (i) => (n ? 0 : (i / N) * 0.5), temps: n ? 0.45 : 0.9, courbe: 0.4 });
-      for (let i = 0; i < 5; i++) P['plat' + i].va(i === 0 || n ? 1 : 0, n && i ? 0.35 + i * 0.09 : 0);
-      if (!d) ambiance(n ? CIEL1 : CIEL0, 0.8);
+    tombe([0.1, 0.36, 0.6, 0.9]);
+    anime(rondd, [{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%)' }], 0.7, 0, 'cubic-bezier(.2,1.3,.4,1)');
+    lettres.forEach((l, i) => anime(l, [{ opacity: 0, transform: 'translateY(80%) scale(.7)' }, { opacity: 1, transform: 'translateY(70%) scale(.75)', offset: 0.08 }, { opacity: 1, transform: 'translateY(-10%) scale(.97,1.06)', offset: 0.6 }, { opacity: 1, transform: 'none' }], 0.62, 1.22 + i * 0.055, 'cubic-bezier(.2,.8,.3,1)'));
+    titre(q('.suite'), 1.75, 0.1);
+    monte(q('.bas p'), 2.2, 18);
+    apres(2.3, () => { bouton('Commencer'); monte(cta(), 0, 30); });
+    apres(3.3, () => { if (ici === 0) { but = 1; app.vibre('doux'); } });
+    apres(4.5, () => (but = 0));
+    prochain = REDUIT ? Infinity : T + 5.9;
+    // On glisse pour changer de plat, on touche le burger pour l'ouvrir.
+    const pl = q('.plateau');
+    let x0 = null;
+    pl.onpointerdown = (e) => { x0 = doigtX(e); pl.setPointerCapture(e.pointerId); };
+    pl.onpointerup = pl.onpointercancel = (e) => {
+      if (x0 === null) return;
+      const dx = doigtX(e) - x0; x0 = null;
+      if (!libre && ici === 0) return;
+      if (Math.abs(dx) > 30 || ici) return passeA(ici + (dx > 30 ? -1 : 1));
+      app.vibre('doux'); but = but ? 0 : 1; prochain = T + 5;
+      if (but) apres(1.4, () => (but = 0));
     };
-    met(1, true);
-    arrive(sied, { s: 0.36 });
-    // La table se cale entre la bascule et le titre, quelle que soit la taille de l'écran.
-    const y0 = q('.duo').offsetTop + q('.duo').offsetHeight,
-      y1 = q('.offre').offsetTop,
-      d = Math.max(0.86, (0.96 * taille.W) / (y1 - y0 - 12));
-    vise([0, 1.25 + 6.85 * d, 12.4 * d], [0, 1.25, 0], (y0 + y1) / 2 + 12 / d);
-    monte(q('.duo'), 0.4);
-    el.querySelectorAll('.duo button').forEach((b) => {
-      b.onclick = () => {
-        app.vibre('doux');
-        met(+b.dataset.v);
-      };
-    });
-    q('#ok').onclick = () => (ver ? va('essai') : app.paywall ? app.fermer() : va('fin'));
-    fermeture();
     chaque((dt) => {
-      k = lerp(k, ver, 1 - Math.exp(-dt * 4));
-      P.socles.matiere.color.lerpColors(SOCLE0, SOCLE1, k);
-      SOCLES.forEach(([h], i) => {
-        leve[i] = lerp(leve[i], i ? ver : lerp(0.68, 1, ver), 1 - Math.exp(-dt * 5));
-        const m = P.socles.o.children[i];
-        m.position.set(0, h * leve[i], i ? 0.15 : -0.35);
-        m.visible = leve[i] > 0.02;
-      });
-      TABLE.forEach(([x, z, s], i) => {
-        const o = P['plat' + i].o,
-          y = i ? SOCLES[1][0] * leve[1] : SOCLES[0][0] * leve[0],
-          e = s * (i ? 1 : lerp(1.22, 1, k));
-        o.position.set(x, y + 0.36 * e + 0.05 + Math.sin(T * 1.2 + i * 1.3) * 0.025, z);
-        o.rotation.set(0.2, 0, 0);
-        o.children[0].rotation.set(0, T * 0.16 + i * 1.2, 0);
-        o.children[0].scale.setScalar(e);
-      });
+      if (T > prochain) passeA(ici + 1);
+      const h = Math.min(dt, 0.03), y = Math.sin(T * 1.7);
+      vit += ((but - ouvert) * 130 - vit * 14) * h; ouvert += vit * h;
+      if (libre && !REDUIT) couches.forEach((x, i) => (x.style.transform = `translateY(${[34, 9, -24, -66][i] * ouvert + y * 2.5}px) rotate(${[1, -2, 2, -5][i] * ouvert}deg)`));
+      plats.forEach((e, i) => { if (i === ici - 1) e.firstChild.style.transform = `rotate(${T * 7}deg)`; });
+      sol.style.transform = `translateX(-50%) scale(${1 - y * 0.015 - ouvert * 0.06})`;
     });
   },
-});
-
-/* ===== L'essai, expliqué sans piège : trois marches, trois dates ===== */
-const MARCHES = [
-  ['Aujourd’hui', 'Tout Premium est ouvert. Tu paies 0\u00A0€.', '#BFE3A5'],
-  ['Dans 5 jours', '', '#FFD98A'],
-  ['Dans 7 jours', 'L’abonnement commence, sauf si tu annules avant.', '#F6B79C'],
-];
-const RAPPEL = {
-  non: 'Un rappel, si tu le veux.',
-  oui: 'On te prévient sur ton téléphone.',
-  refus: 'Autorise les notifications dans les réglages du téléphone.',
-  sans: 'Encore 2 jours pour changer d’avis.',
+  sort(v) {
+    v.querySelectorAll('.burger img').forEach((x, i) => anime(x, [{ transform: x.style.transform || 'none' }, { transform: `translateY(${[260, -120, -420, -640][i]}px) rotate(${[14, -22, 18, -40][i]}deg)` }], 0.5, 0, 'cubic-bezier(.5,0,.9,.4)'));
+  },
+  traine: 0.14,
 };
-def('essai', 'L’essai', {
-  ciel: studio('#D8EBC8', '#F7FCEF', '#3f6a3a'),
-  garde: ['plat0'],
-  html: () =>
-    `<div class="t tete"><h1>7 jours pour essayer, sans surprise.</h1></div><div class="t pied"><ol id="dates">${MARCHES.map(([j, d], i) => `<li><i></i><span><b>${j}</b><em>${d}</em></span>${i === 1 && app.rappels ? '<button id="rappel" role="switch" aria-checked="false" aria-label="Me prévenir avant la fin"><i></i></button>' : ''}</li>`).join('')}</ol></div>${suite('Choisir mon prix')}`,
-  entre() {
-    seul();
-    cadre([0, 5.4, 11.6], [0, 1.15, 0], 0.72, { min: 0.8 });
-    plats(0, ceSoir());
-    P.plat0.va(1);
-    const lignes = [...el.querySelectorAll('#dates li')],
-      x = [-1.3, 0, 1.3],
-      h = [0.35, 0.8, 1.25],
-      objets = ['plat0', 'd-cloche', 'd-etoile'];
-    [6, 7, 8].forEach((e, i) => {
-      const a = P['e' + e];
-      a.k = 0;
-      a.va(1, 0.2 + i * 0.12);
-      a.o.position.set(x[i], h[i], 0);
-      a.o.children[0].scale.set(0.61, 1.4, 0.61);
-      a.o.children[0].material.color.set(MARCHES[i][2]);
-      if (i) {
-        P[objets[i]].k = 0;
-        P[objets[i]].va(1, 0.4 + i * 0.12);
-      }
-    });
-    let ou = 0;
-    const place = (i) => {
-      ou = i;
-      lignes.forEach((l, j) => l.classList.toggle('la', j === i));
-    };
-    // La tomate monte les marches une par une, et la ligne du bas s'allume avec elle.
-    const monteA = (i, premier) =>
-      (premier ? arrive : saute)([x[i], h[i], 0.42], {
-        s: 0.3,
-        ...(premier ? {} : { d: i ? 0.6 : 0.9, h: 1.1 }),
-        fin: () => {
-          place(i);
-          app.vibre('doux');
-          if (i === 1) son = T;
-        },
-      });
-    let son = -9,
-      prochain = T + 3.1;
-    place(0);
-    monteA(0, true);
-    chaque(() => {
-      if (T > prochain) {
-        monteA((ou + 1) % 3);
-        prochain = T + 2.5;
-      }
-      const f = Math.sin(T * 1.5) * 0.04,
-        b = P.plat0.o;
-      b.position.set(x[0], h[0] + 1.2 + f, -0.25);
-      b.rotation.set(0.45, 0, 0);
-      b.children[0].rotation.y = T * 0.2;
-      b.children[0].scale.setScalar(0.54);
-      const c = P['d-cloche'].o,
-        u = T - son;
-      c.position.set(x[1], h[1] + 1.15 - f, -0.25);
-      c.rotation.set(0.15, 0, 0.5 * Math.sin(u * 16) * Math.exp(-u * 2.6));
-      const e = P['d-etoile'].o;
-      e.position.set(x[2], h[2] + 1.1 + f, -0.25);
-      e.rotation.set(0.1, Math.sin(T * 0.9) * 0.6, 0);
-    });
-    const dit = (k) => {
-      lignes[1].querySelector('em').textContent = RAPPEL[k];
-    };
-    dit(!app.rappels ? 'sans' : rep.rappel ? 'oui' : 'non');
-    const b = q('#rappel');
-    if (b) {
-      b.setAttribute('aria-checked', rep.rappel);
-      b.onclick = async () => {
-        const veut = !rep.rappel;
-        rep.rappel = await app.rappel(veut).catch(() => false);
-        if (!b.isConnected) return;
-        b.setAttribute('aria-checked', rep.rappel);
-        dit(rep.rappel ? 'oui' : veut ? 'refus' : 'non');
-        if (rep.rappel) {
-          prochain = T + 3;
-          monteA(1);
-        }
-      };
-    }
-    ecrit(0.2);
-    lignes.forEach((l, i) => monte(l, 0.35 + i * 0.1));
-    liens();
-  },
-});
 
-/* ===== 9. Le prix choisi : plus on aide, plus la couronne de Brocco grandit ===== */
-const HUMEURS = [
-  { image: repos, dit: `Merci${NB}!` },
-  { image: salut, dit: `Oh, merci${NB}!` },
-  { image: joie, dit: `Waouh, merci${NB}!` },
-];
-def('prix', 'Le prix choisi', {
-  ciel: studio('#FFE2A6', '#FFF6E2', '#c98a2e'),
-  html: () =>
-    `<div class="amis">${HUMEURS.map((x, i) => `<img alt="" data-h="${i}" src="${src(x.image)}">`).join('')}</div><p class="bulle"><b aria-live="polite"></b>On est une petite équipe, ça aide énormément.</p>
-    <div class="offre feuille"><h1>Choisis ton prix.</h1>
-    <div class="duo rythme" role="group" aria-label="Paiement"><i></i><button data-m="0">Par an</button><button data-m="1">Par mois</button></div>
-    <div class="montant"><strong id="eu"></strong><span><b id="par"></b><small id="mois"></small></span></div>
-    <div class="zone"><div class="annee">
-    <div class="regle"><input id="curseur" type="range" min="0" max="${app.prix.length - 1}" step="0.01" aria-label="Prix par an"><div class="rail"><b></b>${app.prix.map((_, i) => `<u style="--u:${i / (app.prix.length - 1)}"></u>`).join('')}</div><div class="bille"><img alt="" src="${src(tomate)}"></div></div>
-    <div class="crans">${app.prix.map((p, i) => `<button data-p="${i}" style="--u:${i / (app.prix.length - 1)}">${eur(p)}</button>`).join('')}</div></div>
-    <button class="fixe">Le prix au choix, c’est sur l’année<b>Dès ${eur(app.prix[0])} par an</b></button></div>
-    <p class="inclus">${COCHE}Tout Premium, quel que soit le prix</p>
-    <button class="go" id="ok">Essayer 7 jours gratuits</button><p class="petit" id="puis"></p>${LOI}</div>`,
+/* Ce que la personne dépense, et ce que coûte un dîner chez nous. */
+S.compare = {
+  html: () => {
+    const a = rep.budget, b = parDiner(), d = a - b, ok = d > 0.3;
+    return `<div class="toi"><span>${rep.nom ? `${rep.nom}, ton repas` : 'Ton repas'}</span><strong>${eur(a)}</strong></div><div class="lever"><div class="butte"></div><div class="soleil"><img src="${as('bowl-quinoa-avocat')}" alt=""></div>${ok ? `<div class="tampon">−${Math.round(d / a * 100)}${NB}%</div>` : ''}<div class="chez"><span>Un dîner Vegato, en moyenne</span><strong>${eur(b)}</strong><p>${ok ? `<b>${eur(d)}</b> gardés à chaque repas` : 'Tu gères déjà. On t’aide à varier.'}</p></div></div><p class="note">Par personne. Prix de nos recettes estimé en magasin.</p>`;
+  },
   entre() {
-    // Brocco et sa couronne se calent entre la bulle et la feuille.
-    const y0 = q('.bulle').offsetTop + q('.bulle').offsetHeight + 6,
-      y1 = q('.offre').offsetTop - 8,
-      y = (y0 + y1) / 2,
-      px = Math.min((y1 - y0) / 2, taille.W / 2 - 14),
-      d = (2.95 * taille.W) / (0.4324 * px) - 0.8;
-    vise([0, 2.1 + d * 0.08, d], [0, 2.1, 0], y);
-    Object.assign(q('.amis').style, { height: px * 1.26 + 'px', top: y - px * 0.68 + 'px' });
-    const max = app.prix.length - 1,
-      c = q('#curseur'),
-      rail = q('.regle'),
-      bille = q('.bille'),
-      barre = q('.rail b'),
-      amis = [...el.querySelectorAll('.amis img')];
-    let place = rep.prix,
-      tenu = null,
-      vu = rep.mois ? app.mensuel : app.prix[rep.prix];
-    // La tomate plonge derrière la feuille, et ressort dans la réglette.
-    arrive([0, 0.2, 1.2], { s: 0.02, n: 1, h: 2.4, d: 0.9 });
-    anime(
-      bille.firstElementChild,
-      [
-        { opacity: 0, transform: 'translateY(-46px) scale(.4)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      0.55,
-      0.85,
-      'cubic-bezier(.3,1.6,.5,1)',
-    );
-    // Un seul anneau : il s'ouvre et grossit avec le prix.
-    const couronne = anneaux(0, 2.1, -0.8, [[1, 1]]);
-    assemble(
-      (i, t, b) => {
-        const u = place / max;
-        couronne(i, t, b);
-        b.p.set(b.p.x * lerp(1.72, 2.12, u), 2.1 + (b.p.y - 2.1) * lerp(1.72, 2.12, u), b.p.z);
-        b.s *= lerp(0.2, 0.31, u);
-      },
-      { courbe: 0.6 },
-    );
-    const humeur = (d) => {
-      const n = rep.mois ? 1 : Math.min(2, Math.round((rep.prix / max) * 2));
-      amis.forEach((x, i) => x.classList.toggle('la', i === n));
-      q('.bulle b').textContent = HUMEURS[n].dit;
-      anime(
-        q('.bulle'),
-        [
-          { opacity: d ? 0 : 1, transform: `translate(-50%,8px) scale(${d ? 0.9 : 0.96})` },
-          { opacity: 1, transform: 'translate(-50%,0)' },
-        ],
-        0.4,
-        d ? 0.8 : 0,
-        'cubic-bezier(.3,1.4,.5,1)',
-      );
+    fond(null);
+    const [x, y] = dernier, a = rep.budget, b = parDiner();
+    anime(el, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], 0.8, 0, 'cubic-bezier(.6,0,.2,1)');
+    monte(q('.toi span'), 0.35, 20);
+    anime(q('.toi strong'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'none' }], 0.36, 0.5, 'cubic-bezier(.5,0,.2,1)');
+    apres(0.84, () => app.vibre('fort'));
+    bouton('');
+    // La butte monte, le plat se pose dessus, et le prix descend jusqu'au nôtre.
+    anime(q('.butte'), [{ transform: 'translate(-50%,75cqh)' }, { transform: 'translate(-50%,0)' }], 1, 1.25, 'cubic-bezier(.2,1,.3,1)');
+    anime(q('.soleil'), [{ opacity: 0, transform: 'translate(-50%,-30cqh) rotate(-60deg) scale(1.5)' }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.75, 1.75, 'cubic-bezier(.3,1.3,.5,1)');
+    monte(q('.chez span'), 1.75, 24);
+    const s = q('.chez strong');
+    monte(s, 1.8, 40);
+    s.textContent = eur(a);
+    apres(1.95, () => compte(s, a, b, 1, (v) => eur(v)));
+    monte(q('.chez p'), 2.85, 24);
+    monte(q('.note'), 3.1, 10);
+    if (q('.tampon')) {
+      anime(q('.tampon'), [{ opacity: 0, transform: 'scale(2.6) rotate(-40deg)' }, { opacity: 1, transform: 'rotate(11deg)' }], 0.34, 2.95, 'cubic-bezier(.5,0,.2,1)');
+      apres(3.27, () => {
+        app.vibre('succes');
+        const r = cadre(q('.tampon')), t = cadre(tel);
+        miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height / 2, 24, ['#FFD675', '#fff', '#8FCB5B'], 1.1);
+      });
+    }
+    apres(3.1, () => { bouton('Continuer'); monte(cta(), 0, 30); });
+    chaque(() => { q('.soleil').firstChild.style.transform = `translateY(${Math.sin(T * 1.7) * 4}px) rotate(${Math.sin(T * 0.8) * 5}deg)`; });
+  },
+};
+
+/* Le scan : un produit vegan, puis un qui ne l'est pas, en boucle tant qu'on reste là. */
+const RAYON = [
+  { img: 'p-brique', oui: true, t: 'Boisson à l’avoine', d: 'Rien que du végétal.' },
+  { img: 'p-bonbons', oui: false, t: 'Bonbons à la fraise', d: 'Contient de la gélatine de porc.' },
+];
+S.scanner = {
+  html: () => `<div class="flaque"></div>${tete(`Vegan ou pas${NB}?<br>Scanne.`)}<div class="cible"><img class="produit" alt=""><i class="ombre2"></i>${['a', 'b', 'c', 'd'].map((c) => `<b class="coin ${c}"></b>`).join('')}<u></u><img class="sceau" alt=""></div><div class="fiche" aria-live="polite"><strong></strong><p></p></div>`,
+  entre() {
+    fond(null);
+    entete();
+    const p = q('.produit'), ci = q('.cible'), fl = q('.flaque'), se = q('.sceau'), fi = q('.fiche'), ra = q('.cible u'), om = q('.ombre2');
+    [fi, se, fl, ra, p, om].forEach((e) => (e.style.opacity = 0));
+    qa('.coin').forEach((c, i) => surgit(c, 0.3 + i * 0.05));
+    const joue = (n) => {
+      const o = RAYON[n % 2], c = o.oui ? '#2F7D4B' : '#D14B36';
+      p.src = as(o.img);
+      ci.style.color = '#2A2633';
+      anime(p, [{ opacity: 1, transform: 'translate(-50%,-50%) translateX(110cqw) rotate(16deg)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], 0.7, 0, 'cubic-bezier(.2,1.1,.35,1)');
+      monte(om, 0.45, 0, 0.3);
+      apres(0.7, () => { app.vibre('doux'); anime(ci, [{ transform: 'none' }, { transform: 'scale(.94)', offset: 0.4 }, { transform: 'none' }], 0.4); });
+      anime(ra, [{ opacity: 0, top: '10%' }, { opacity: 1, top: '20%', offset: 0.12 }, { opacity: 1, top: '88%', offset: 0.55 }, { opacity: 1, top: '20%', offset: 0.92 }, { opacity: 0, top: '10%' }], 1, 0.85, 'ease-in-out');
+      apres(1.85, () => {
+        app.vibre(o.oui ? 'succes' : 'fort');
+        ci.style.color = c;
+        fl.style.background = o.oui ? '#CBEAB2' : '#FFC4B5';
+        anime(fl, [{ opacity: 1, transform: 'translate(-50%,-50%) scale(0)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], 0.7, 0, 'cubic-bezier(.3,.8,.3,1)');
+        se.src = as(o.oui ? 'sceau-vegan' : 'sceau-non');
+        anime(se, [{ opacity: 0, transform: 'scale(2.6) rotate(-35deg)' }, { opacity: 1, transform: 'rotate(-10deg)' }], 0.34, 0.08, 'cubic-bezier(.5,0,.2,1)');
+        anime(p, o.oui ? [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-58%) scale(1.05)', offset: 0.4 }, { transform: 'translate(-50%,-50%)' }] : [0, -11, 10, -7, 5, 0].map((x) => ({ transform: `translate(-50%,-50%) translateX(${x}px)` })), 0.5, 0.1, 'ease-out');
+        const x = cadre(se), t = cadre(tel);
+        if (o.oui) apres(0.3, () => miettes(x.left - t.left + x.width / 2, x.top - t.top + x.height / 2, 24, ['#8FCB5B', '#FFD675', '#fff'], 1));
+        fi.firstChild.textContent = o.oui ? 'Vegan' : 'Pas vegan';
+        fi.firstChild.style.color = c;
+        fi.lastChild.innerHTML = `<b>${o.t}</b><br>${o.d}`;
+        anime(fi, [{ opacity: 0, transform: 'translateY(60px) scale(.9)' }, { opacity: 1, transform: 'none' }], 0.55, 0.16, 'cubic-bezier(.2,1.3,.4,1)');
+      });
+      apres(4.5, () => {
+        anime(p, [{ opacity: 1, transform: 'translate(-50%,-50%)' }, { opacity: 1, transform: 'translate(-50%,-50%) translateX(-110cqw) rotate(-16deg)' }], 0.45, 0, 'cubic-bezier(.5,0,.9,.5)');
+        [fi, se, om].forEach((e) => anime(e, [{ opacity: 1 }, { opacity: 0 }], 0.25));
+        anime(fl, [{ opacity: 1 }, { opacity: 0 }], 0.4);
+      });
+      apres(4.85, () => joue(n + 1));
     };
-    /** Met tout l'écran d'accord avec le prix choisi : montant, équivalence, phrase du bas. */
-    const affiche = (d) => {
-      const m = rep.mois,
-        p = m ? app.mensuel : app.prix[rep.prix],
-        par = m ? 'par mois' : 'par an';
-      el.classList.toggle('mois', m);
-      el.querySelectorAll('.rythme button').forEach((x, i) => x.setAttribute('aria-pressed', !!i === m));
-      q('.annee').inert = m;
-      q('.fixe').inert = !m;
-      if (d) q('#eu').textContent = eur(p);
-      else
-        compte(
-          (x) => {
-            vu = x;
-            q('#eu').textContent = eur(x);
-          },
-          vu,
-          p,
-          0.35,
-        );
-      q('#par').textContent = par;
-      q('#mois').innerHTML = m
-        ? `soit ${eur(p * 12)} par an`
-        : `soit ${eur(p / 12)} par mois<em>${Math.round((1 - p / (app.mensuel * 12)) * 100)}${NB}% de moins</em>`;
-      q('#puis').textContent = `0${NB}€ aujourd’hui. Puis ${eur(p)} ${m ? 'par mois' : 'par an'}, annulable.`;
-      c.setAttribute('aria-valuetext', `${eur(app.prix[rep.prix])} par an`);
-      el.querySelectorAll('.crans button').forEach((x, i) => x.setAttribute('aria-pressed', i === rep.prix));
-    };
-    const rythme = (m) => {
-      if (m === rep.mois) return;
-      rep.mois = m;
-      app.vibre('doux');
-      affiche();
-      humeur();
-    };
-    const paie = (n) => {
-      if (n === rep.prix) return;
-      const plus = n > rep.prix;
-      rep.prix = n;
-      app.vibre('doux');
-      if (plus) gouttes(0, 2.2, 0.6, ['#fff', '#8FCB5B', '#F4A24C'], 26, 1.2);
-      anime(q('.bille img'), [{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 0.4);
-      affiche();
-      humeur();
-    };
-    c.value = rep.prix;
-    c.oninput = () => {
-      tenu = +c.value;
-      paie(Math.round(tenu));
-    };
-    const lache = () => {
-      tenu = null;
-      c.value = rep.prix;
-    };
-    c.onchange = lache;
-    c.onkeydown = (e) => {
-      const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-      if (!s) return;
-      e.preventDefault();
-      paie(clamp(rep.prix + s, 0, max));
-      lache();
-    };
-    el.querySelectorAll('.crans button').forEach((x, i) => {
-      x.onclick = () => {
-        paie(i);
-        lache();
-      };
-    });
-    el.querySelectorAll('.rythme button').forEach((x, i) => {
-      x.onclick = () => rythme(i === 1);
-    });
-    q('.fixe').onclick = () => rythme(false);
-    affiche(true);
-    humeur(true);
-    anime(q('.feuille'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7, 0.15);
-    titre(q('h1'), 0.5);
-    el.querySelectorAll('.rythme,.montant,.zone,.inclus,#ok').forEach((x, i) => monte(x, 0.5 + i * 0.07));
-    anime(
-      q('.amis'),
-      [
-        { opacity: 0, transform: 'translate(-50%,24%) scale(.8)' },
-        { opacity: 1, transform: 'translate(-50%,0)' },
-      ],
-      0.8,
-      0.4,
-      'cubic-bezier(.3,1.3,.5,1)',
-    );
-    chaque((dt) => {
-      place = lerp(place, rep.mois ? max / 2 : (tenu ?? rep.prix), 1 - Math.exp(-dt * 14));
-      const u = place / max,
-        l = rail.offsetWidth - 52;
-      bille.style.transform = `translateX(${u * l}px)`;
-      bille.firstElementChild.style.rotate = `${(u - 0.5) * 720}deg`;
-      barre.style.transform = `translateX(${(u - 1) * l}px)`;
-    });
-    const b = q('#ok');
-    b.onclick = async () => {
-      b.disabled = true;
-      const paye = await app.acheter(rep.mois ? app.mensuel : app.prix[rep.prix], rep.mois ? 'mois' : 'an').catch(() => false);
-      b.disabled = false;
-      if (!paye) return;
+    apres(0.35, () => joue(0));
+  },
+};
+
+/* Un an en accéléré : les mois défilent, les assiettes s'empilent, le montant monte. */
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+S.annee = {
+  html: () => {
+    const e = gainEuros(), c = gainCO2(), n = DINERS * SEMAINES;
+    return `<div class="colline"></div><div class="bocal"><i></i><img src="${as('bocal-arriere')}" alt=""><img class="saute" src="${as('b-joie')}" alt=""><div class="pieces"></div><img src="${as('bocal-avant')}" alt=""></div>${e ? `<div class="pastille g"><b data-v="${n}"></b>dîners choisis</div>` : ''}${c ? `<div class="pastille d"><b data-v="${c}" data-u="kg"></b>de CO₂ évités</div>` : ''}<div class="an"><div class="mois12"><span aria-hidden="true"></span><u><i></i></u></div><p class="intro">${e ? 'En un an, tu peux garder' : 'En un an, c’est'}</p><strong class="somme${e >= 10000 ? ' long' : ''}" data-v="${e || n}" data-u="${e ? '€' : ''}"></strong><p class="par">${e ? `soit <b>${rond(e / 12)}${NB}€ par mois</b>${rep.table > 1 ? `, à ${rep.table}` : ''}` : 'dîners déjà choisis'}</p></div><p class="note">Estimation pour ${DINERS} dîners par semaine, selon tes réponses.${c ? ` CO₂${NB}: Oxford, 2023.` : ''}</p>`;
+  },
+  entre() {
+    fond(null);
+    bouton('');
+    const [x, y] = dernier, D = 3.6, t0 = T + 1.05, som = q('.somme'), f = (e) => (v) => `${rond(v)}${e.dataset.u ? NB + e.dataset.u : ''}`;
+    anime(el, [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1100px at ${x}px ${y}px)` }], 0.8, 0, 'cubic-bezier(.6,0,.2,1)');
+    monte(q('.mois12'), 0.4, 14); monte(q('.intro'), 0.5, 18); monte(som, 0.6, 40); monte(q('.note'), 1, 10);
+    som.textContent = f(som)(0);
+    anime(q('.colline'), [{ transform: 'translate(-50%,60cqh)' }, { transform: 'translate(-50%,0)' }], 0.9, 0.35, 'cubic-bezier(.2,1,.3,1)');
+    const bo = q('.bocal'), lui = q('.saute'), tas = q('.pieces'), L = bo.clientWidth, H = bo.clientHeight;
+    anime(bo, [{ opacity: 0, transform: 'translate(-50%,-60cqh)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: 0.55 }, { opacity: 1, transform: 'translate(-50%,0) scale(1.07,.92)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.75, 0.5, 'cubic-bezier(.5,0,.6,1)');
+    apres(0.95, () => app.vibre('fort'));
+    // Les pièces sortent de la somme et tombent dans le bocal ; si le repas coûte déjà peu, ce sont des assiettes.
+    const haut0 = q('.an').offsetTop + som.offsetTop + som.offsetHeight * 0.55 - bo.offsetTop, or = gainEuros() > 0, R = L * 0.098, N = 40, b = [];
+    for (let i = 0; i < N; i++) {
+      const m = document.createElement('img');
+      m.src = as(or ? `piece-${(i * 5 + (i >> 2)) % 6}` : SERVICE[i % SERVICE.length]); m.alt = '';
+      tas.append(m);
+      const w = R * 2 * (or ? 1.36 : 1);
+      m.style.cssText = `width:${w}px;height:${w}px;margin:${-w / 2}px;visibility:hidden`;
+      b.push({ m, x: L * (0.32 + 0.36 * ((i * 0.618) % 1)), y: haut0, vx: (i % 2 ? -1 : 1) * 30, vy: -60, a: (i * 67) % 50 - 25, la: false, t: t0 + 0.05 + (i / N) * (D - 0.7), pose: false });
+    }
+    const comptes = [som, ...qa('.pastille b')], ventre = 0.93, fondB = H * 0.955, coin = L * 0.24;
+    let mois = -1, repos = 0, dedans = false;
+    // Brocco plonge dedans quand l'année est finie.
+    const plonge = t0 - T + D + 0.05;
+    lui.style.opacity = 0;
+    monte(q('.par'), plonge + 0.45, 24);
+    apres(plonge, () => anime(lui, [{ opacity: 1, transform: 'translate(-50%,-75cqh) rotate(-25deg)' }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.45, 0, 'cubic-bezier(.5,0,.9,.6)'));
+    apres(plonge + 0.45, () => {
+      dedans = true;
       app.vibre('succes');
-      if (app.paywall) app.fermer();
-      else va('fin');
-    };
-    el.querySelectorAll('[data-loi]').forEach((x) => {
-      x.onclick = () => app.loi(x.dataset.loi);
+      for (const o of b) if (o.y < H * 0.55) { o.vy -= 520 + ((o.x * 7) % 200); o.vx += (o.x - L / 2) * 3; }
+      anime(bo, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,0) scale(1.08,.9)', offset: 0.25 }, { transform: 'translate(-50%,0) scale(.97,1.04)', offset: 0.55 }, { transform: 'translate(-50%,0)' }], 0.6, 0, 'ease-out');
+      anime(som, [{ transform: 'none' }, { transform: 'scale(1.1)', offset: 0.35 }, { transform: 'none' }], 0.5);
+      const r = cadre(bo), t = cadre(tel);
+      miettes(r.left - t.left + r.width / 2, r.top - t.top, 36, ['#FFD675', '#fff', '#F7B21E', '#8FCB5B'], 1.5);
+    });
+    qa('.pastille').forEach((e, i) => { anime(e, [{ opacity: 0, transform: 'scale(2.4) rotate(-30deg)' }, { opacity: 1, transform: `rotate(${i ? 8 : -8}deg)` }], 0.34, plonge + 0.65 + i * 0.16, 'cubic-bezier(.5,0,.2,1)'); apres(plonge + 0.99 + i * 0.16, () => app.vibre('doux')); });
+    apres(plonge + 0.9, () => { bouton('Continuer'); monte(cta(), 0, 30); });
+    chaque((dt) => {
+      const k = clamp((T - t0) / D), n = Math.min(11, Math.floor(k * 12));
+      q('.mois12 i').style.transform = `scaleX(${k})`;
+      if (n !== mois) { mois = n; const e = q('.mois12 span'); e.textContent = MOIS[n]; anime(e, [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'none' }], 0.2); }
+      if (k < 1 || !repos) comptes.forEach((e) => (e.textContent = f(e)(+e.dataset.v * (REDUIT ? 1 : k))));
+      if (k === 1) repos += dt;
+      if (dedans) lui.style.translate = `0 ${Math.sin(T * 3.4) * 3}px`;
+      if (repos > 5) return;
+      const h = Math.min(dt, 0.034) / 4;
+      for (let p = 0; p < 4; p++) {
+        for (const o of b) {
+          if (!o.la) { if (T < o.t) continue; o.la = true; o.m.style.visibility = ''; }
+          o.vy += 2600 * h; o.x += o.vx * h; o.y += o.vy * h;
+          // Le bocal : un col étroit, un ventre large, un fond arrondi.
+          const mi = o.y < H * 0.12 ? 0.15 : 1 - ventre, bas = clamp((o.y - (fondB - coin)) / coin), g = L * mi + R + coin * 0.75 * bas * bas;
+          if (o.x < g) { o.x = g; o.vx = Math.abs(o.vx) * 0.25; } else if (o.x > L - g) { o.x = L - g; o.vx = -Math.abs(o.vx) * 0.25; }
+          if (o.y > fondB - R) { o.y = fondB - R; if (o.vy > 300 && !o.pose) { o.pose = true; app.vibre('doux'); } o.vy *= -0.18; o.vx *= 0.9; }
+        }
+        for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+          const A = b[i], B = b[j];
+          if (!A.la || !B.la) continue;
+          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, z = R * 1.62 - d;
+          if (z <= 0) continue;
+          const nx = dx / d, ny = dy / d, v = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+          A.x -= nx * z * 0.45; A.y -= ny * z * 0.45; B.x += nx * z * 0.45; B.y += ny * z * 0.45;
+          if (v < 0) { const q_ = v * 0.56; A.vx += nx * q_; A.vy += ny * q_; B.vx -= nx * q_; B.vy -= ny * q_; }
+        }
+      }
+      const frein = Math.exp(-dt * (repos > 1.6 ? 5 : 0.6));
+      for (const o of b) if (o.la) { o.vx *= frein; if (repos > 1.6) o.vy *= frein; o.a += o.vx * dt * 0.9; o.m.style.transform = `translate(${o.x}px,${o.y}px) rotate(${o.a}deg) scale(${clamp((T - o.t) / 0.16)})`; }
     });
   },
-});
-
-/* ===== 10. Fin ===== */
-def('fin', 'C’est parti', {
-  ciel: studio('#D3E9BF', '#F5FBEA', '#33591f'),
-  html: () =>
-    `<div class="t deux"><h1>Ce soir, tu cuisines ça.</h1><p>${plat(ceSoir()).t}, ${plat(ceSoir()).m} min.</p></div><div class="b"><button class="go" id="recette">Voir la recette</button><button class="lien" id="entrer">Découvrir l’app</button></div>`,
-  entre() {
-    regarde([0, 3.2, 12.6], [0, 2.1, 0], 0.17);
-    tom.s = 0.1;
-    arrive(() => [P.plat0.o.position.x - 0.1, P.plat0.o.position.y + 0.12, 1.75], { s: 0.36, h: 2.2, d: 1.5 });
-    plats(0, ceSoir());
-    P.plat0.k = 0;
-    P.plat0.va(1, 0.9);
-    assemble(anneaux(0, 2.35, -1.3, [[2.35, 0.32]]), { courbe: 1.1 });
-    const b = new Image();
-    b.alt = '';
-    b.className = 'brocco';
-    const h = Math.min(taille.H * 0.42, taille.W * 0.92);
-    b.src = src(joie);
-    Object.assign(b.style, { height: h + 'px', left: '38%', top: taille.H * 0.575 - h + 'px' });
-    el.prepend(b);
-    anime(
-      b,
-      [
-        { opacity: 0, transform: `translate(-50%,${h * 0.35}px) scale(.8)` },
-        { opacity: 1, offset: 0.4 },
-        { opacity: 1, transform: 'translate(-50%,0)' },
-      ],
-      0.85,
-      0.45,
-      'cubic-bezier(.3,1.35,.5,1)',
-    );
-    ecrit(0.7);
-    monte(q('.b'), 1.2);
-    const reponses = { raison: rep.raison, table: rep.table, minutes: rep.minutes, evite: rep.evite, menu: rep.menu };
-    q('#recette').onclick = () => app.fin(ceSoir(), reponses);
-    q('#entrer').onclick = () => app.fin(null, reponses);
-    chaque(() => {
-      P.plat0.o.position.set(1.22, 1.0 + Math.sin(T * 1.6) * 0.05, 1.6);
-      P.plat0.o.rotation.set(0.62, 0, -0.06);
-      P.plat0.o.children[0].scale.setScalar(0.98);
-      P.plat0.o.children[0].rotation.y = T * 0.16;
-    });
-  },
-});
-
-/* ===== Accessoires et démarrage ===== */
-const BOLS = ['curry', 'pates', 'soupe', 'riz', 'nouilles'];
-/** Le bol qui ressemble le plus à la recette. */
-const bolDe = (id) =>
-  /penne|fusilli|farfalle|pates/.test(id)
-    ? 'pates'
-    : /nouilles|spaghetti|bolo/.test(id)
-      ? 'nouilles'
-      : /dal|soupe|veloute|bouillon|borsch/.test(id)
-        ? 'soupe'
-        : /^riz|risotto|burrito|couscous|semoule|quinoa/.test(id)
-          ? 'riz'
-          : 'curry';
-/** Sert une recette dans le bol n. */
-function plats(n, id) {
-  const c = P['plat' + n].o.children[0].children,
-    k = BOLS.indexOf(bolDe(id));
-  for (let i = 0; i < 5; i++) c[i].visible = i === k;
-}
-function construit() {
-  const G = () => new THREE.Group(),
-    pose = (nom, k = 1) => {
-      const g = G(),
-        m = objet(nom, g);
-      m.scale.setScalar(k);
-      M.monde.add(g);
-      return g;
-    };
-  P.marmite = accessoire(pose('marmite'));
-  {
-    const g = G(),
-      b = M.bouillon();
-    b.position.y = 0.84;
-    g.add(b);
-    M.monde.add(g);
-    P.bouillon = accessoire(g);
-  }
-  P.cuillere = accessoire(pose('cuillere', 0.9));
-  {
-    const g = G(),
-      t = G();
-    objet('d-soupe', t);
-    objet('splash', t).position.y = 0.36;
-    t.scale.setScalar(1.42);
-    t.position.y = 0.14;
-    g.add(t);
-    M.monde.add(g);
-    P.sauce = accessoire(g);
-  }
-  for (const [n] of PRODUITS.slice(1)) P[n] = accessoire(pose(n, n === 'conserve' || n === 'bocal' ? 1.12 : 0.95));
-  P.oui = accessoire(pose('oui', 0.62));
-  P.non = accessoire(pose('non', 0.62));
-  {
-    const g = G(),
-      m = new THREE.Mesh(
-        new THREE.TorusGeometry(1.05, 0.022, 10, 80),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color('#c8ff9a').multiplyScalar(2.2) }),
-      );
-    m.rotation.x = Math.PI / 2;
-    const d = new THREE.Mesh(
-      new THREE.CircleGeometry(1.05, 48),
-      new THREE.MeshBasicMaterial({ color: '#b7ff8a', transparent: true, opacity: 0.16, depthWrite: false, side: 2 }),
-    );
-    d.rotation.x = Math.PI / 2;
-    g.add(m, d);
-    M.monde.add(g);
-    P.laser = accessoire(g);
-  }
-  for (const [f] of CHOIX) P['c-' + f] = accessoire(pose(f));
-  {
-    // Les socles : un cylindre au bord adouci, dont le dessus est à y = 0.
-    const g = G(),
-      m = new THREE.MeshStandardMaterial({ roughness: 0.55, clippingPlanes: [new THREE.Plane(new V3(0, 1, 0), 0)] });
-    M.rendu.localClippingEnabled = true; // ce qui est sous le sol reste caché
-    for (const [, r] of SOCLES) {
-      const bord = [
-        [0, 0],
-        [r - 0.09, 0],
-        [r - 0.035, -0.015],
-        [r - 0.008, -0.05],
-        [r, -0.1],
-        [r, -2.4],
-      ].map(([x, y]) => new THREE.Vector2(x, y));
-      const o = new THREE.Mesh(new THREE.LatheGeometry(bord.reverse(), 72), m);
-      o.castShadow = o.receiveShadow = true;
-      g.add(o);
-    }
-    M.monde.add(g);
-    P.socles = accessoire(g);
-    P.socles.matiere = m;
-  }
-  poseEstrades(G);
-  P.tom.fixe = true;
-  P.tom.k = 1;
-  P.tom.va(1);
-  M.toujours.push(vitTomate);
-  for (let i = 0; i < 6; i++) {
-    const g = G(),
-      t = G();
-    for (const b of BOLS) objet('d-' + b, t).position.y = -0.3;
-    g.add(t);
-    M.monde.add(g);
-    P['plat' + i] = accessoire(g);
-  }
-}
-trouve('#ret').onclick = () => {
-  const o = parcours(),
-    i = o.indexOf(M.etat.scene.id);
-  if (i > 0) va(o[i - 1]);
 };
-tel.addEventListener('pointermove', (e) => {
-  const r = tel.getBoundingClientRect(),
-    x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-  if (M.pointe.on && e.buttons) M.pointe.elan = clamp(M.pointe.elan - (x - M.pointe.x) * 0.09, -0.06, 0.06);
-  M.pointe.x = x;
-  M.pointe.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
-  M.pointe.on = 1;
-});
-for (const n of ['pointerup', 'pointerleave', 'pointercancel'])
-  tel.addEventListener(n, () => {
-    M.pointe.on = 0;
-  });
 
-const noms = [
-  ...SORTES,
-  'coco',
-  'riz',
-  'pois-chiches',
-  'marmite',
-  'cuillere',
-  'splash',
-  ...BOLS.map((b) => 'd-' + b),
-  'carton',
-  'conserve',
-  'bocal',
-  'boite',
-  'sachet',
-  'oui',
-  'non',
-  'globe',
-  'terre',
-  'piece',
-];
-let pret = null,
-  tour = 0;
-const image = () => new Promise(requestAnimationFrame);
+/* Brocco se présente et demande le prénom : on le retrouve au moment du prix. */
+S.brocco = {
+  html: () => `${tete(`Moi, c’est Brocco.<br>Et toi${NB}?`)}<input id="nom" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Ton prénom" aria-label="Ton prénom"><div class="colline"></div><img class="salut" src="${as('salut')}" alt="Brocco te fait signe">`,
+  entre() {
+    fond(null);
+    entete();
+    const i = q('#nom'), b = q('.salut');
+    i.value = rep.nom;
+    monte(i, 0.4);
+    anime(q('.colline'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.8, 0.1);
+    anime(b, [{ transform: 'translateY(110%) scale(.8,1.15)' }, { transform: 'translateY(-7%) scale(.96,1.05)', offset: 0.55 }, { transform: 'translateY(0) scale(1.05,.94)', offset: 0.78 }, { transform: 'none' }], 0.95, 0.3, 'ease-out');
+    apres(1, () => app.vibre('doux'));
+    const dit = () => { rep.nom = propre(i.value); bouton(rep.nom ? 'Continuer' : 'Passer'); };
+    dit();
+    i.oninput = () => { dit(); anime(b, [{ transform: 'none' }, { transform: 'scale(1.03,.96)', offset: 0.4 }, { transform: 'none' }], 0.3); };
+    i.onkeydown = (e) => e.key === 'Enter' && (i.blur(), suivant());
+  },
+};
 
-/** Prépare tout avant la première image, puis passe chaque objet une fois à la carte graphique : aucun à-coup ensuite. */
-async function prepare() {
-  const barre = trouve('#charge i');
-  await M.polices();
-  for (let i = 0; i < noms.length; i++) {
-    M.charge(noms[i]);
-    if (i % 6 === 5) {
-      barre.style.transform = `scaleX(${(i + 1) / noms.length})`;
-      await image();
-    }
-  }
-  M.semis();
-  M.decorLeger();
-  construit();
-  Object.values(P).forEach((a) => {
-    a.o.visible = true;
-    a.o.scale.setScalar(0.01);
-  });
-  M.rendu.compile(M.monde, M.cam);
-  M.dessine();
-}
+/* Le prix d'un repas : une réglette, et autant de vraies assiettes que ce prix en paie chez nous. */
+const SERVICE = ['bowl-quinoa-avocat', 'veloute-tomate', 'dal-courge', 'borsch', 'veloute-courge', 'haricots-blancs-tomate', 'houmous'];
+const MINI = 2, MAXI = 15, PX = 26;
+S.repas = {
+  html: () => `${tete(`Un repas te coûte<br>combien${NB}?`)}<div class="nappe"></div><div class="col"><div class="combien"><strong id="b1"></strong><span>par personne, en moyenne</span></div><div class="cadran"><input id="cur" type="range" min="${MINI}" max="${MAXI}" step="0.5" aria-label="Prix d’un repas par personne"><div class="graduations">${Array.from({ length: (MAXI - MINI) * 2 + 1 }, (_, i) => `<i class="${i % 2 ? '' : 'g'}" style="left:${i * PX / 2}px"></i>`).join('')}</div><u></u></div><div class="font" aria-live="polite"><strong></strong><span></span></div><div class="service">${Array.from({ length: 12 }, (_, i) => `<img src="${as(SERVICE[i % SERVICE.length])}" alt="">`).join('')}</div><p class="note">Un dîner chez nous${NB}: <b>${eur(parDiner())}</b> en moyenne</p></div>`,
+  entre() {
+    fond(null);
+    entete();
+    const c = q('#cur'), cad = q('.cadran'), gr = q('.graduations'), sv = q('.service'), im = qa('.service img'), cout = parDiner(), et = im.map(() => ({ x: 0, y: 60, s: 0, vx: 0, vy: 0, vs: 0 }));
+    let but = rep.budget, vu = MINI, n = -1, prise = null, elan = 0, debut = T + 0.7;
+    const dit = (d) => {
+      const k = Math.min(12, Math.max(1, Math.floor(rep.budget / cout)));
+      q('#b1').textContent = eur(rep.budget);
+      if (k === n) return;
+      n = k;
+      q('.font strong').textContent = `${n} dîner${n > 1 ? 's' : ''}`;
+      q('.font span').textContent = n > 1 ? 'chez nous, pour le même prix' : 'chez nous aussi. Tu gères déjà !'.replace(' !', NB + '!');
+      if (!d) { app.vibre('doux'); anime(q('.font strong'), [{ transform: 'scale(1.16)' }, { transform: 'none' }], 0.45, 0, RESSORT); }
+    };
+    const pose = (v) => { v = clamp(Math.round(v * 2) / 2, MINI, MAXI); if (v !== rep.budget) { rep.budget = v; c.value = v; dit(); } };
+    c.value = rep.budget;
+    dit(true);
+    c.oninput = () => { but = +c.value; pose(but); };
+    cad.onpointerdown = (e) => { prise = { x: doigtX(e), v: vu, d: doigtX(e), t: performance.now() }; elan = 0; cad.setPointerCapture(e.pointerId); };
+    cad.onpointermove = (e) => { if (!prise) return; const t = performance.now(); elan = lerp(elan, (prise.d - doigtX(e)) / Math.max(1, t - prise.t), 0.5); prise.d = doigtX(e); prise.t = t; but = clamp(prise.v + (prise.x - doigtX(e)) / PX, MINI - 0.4, MAXI + 0.4); pose(but); };
+    cad.onpointerup = cad.onpointercancel = (e) => {
+      if (!prise) return;
+      const r = cadre(cad), tape = Math.abs(doigtX(e) - prise.x) < 5;
+      but = tape ? prise.v + (doigtX(e) - r.left - r.width / 2) / PX : but + (performance.now() - prise.t < 80 ? elan * 110 / PX : 0);
+      prise = null;
+      pose(but);
+      but = rep.budget;
+    };
+    monte(q('.combien'), 0.35); monte(cad, 0.45); monte(q('.font'), 0.6); monte(q('.note'), 1);
+    anime(q('.nappe'), [{ transform: 'translate(-50%,60%)' }, { transform: 'translate(-50%,0)' }], 0.9, 0.15);
+    chaque((dt) => {
+      const h = Math.min(dt, 0.03);
+      if (T > debut - 0.35) vu = lerp(vu, but, 1 - Math.exp(-dt * (prise ? 40 : 9)));
+      gr.style.transform = `translateX(${-(vu - MINI) * PX}px)`;
+      // Rangées : la disposition qui donne les plus grandes assiettes.
+      const L = sv.clientWidth, H = sv.clientHeight, m = T > debut ? n : 0;
+      let R = 1, D = 0;
+      for (let r = 1; r < 4; r++) { const d = Math.min(L / Math.ceil(Math.max(1, m) / r), H / (1 + (r - 1) * 0.86)); if (d > D + 4) { D = d; R = r; } }
+      D = Math.min(D, 230);
+      let j = 0;
+      const place = [];
+      for (let r = 0; r < R; r++) { const k = Math.floor(m / R) + (r >= R - (m % R) ? 1 : 0); for (let i = 0; i < k; i++) place[j++] = [(i - (k - 1) / 2) * D, (r - (R - 1) / 2) * D * 0.86]; }
+      im.forEach((e, i) => {
+        const s = et[i], p = place[i], [bx, by, k] = p ? [p[0], p[1], D * 0.96 / 200] : [s.x, s.y, 0];
+        s.vx += ((bx - s.x) * 120 - s.vx * 17) * h; s.x += s.vx * h;
+        s.vy += ((by - s.y) * 120 - s.vy * 17) * h; s.y += s.vy * h;
+        s.vs += ((k - s.s) * 170 - s.vs * 16) * h; s.s += s.vs * h;
+        if (p && s.s < 0.02) { s.x = bx; s.y = by; }
+        e.style.transform = `translate(${s.x}px,${s.y}px) scale(${Math.max(0, s.s)}) rotate(${T * (i % 2 ? 6 : -6) + i * 50}deg)`;
+      });
+    });
+  },
+};
 
-/** Pose l'accueil dans la page et le lance. `options.depart` : « ouverture » (premier lancement) ou « duo » (paywall). */
+/* L'essai : la frise des 7 jours, et le vrai rappel qui tombe quand on l'active. */
+S.essayer = {
+  html: () => `<div class="col"><div class="eventail">${rep.menu.map((p) => `<img src="${ph(p.id)}" alt="">`).join('')}</div><h1>«${NB}On mange quoi${NB}?${NB}»<br>C’est réglé.</h1><p class="sous">Essaie tout pendant 7 jours, gratuitement.</p>${dates()}</div><div class="notif" aria-hidden="true"><img src="${as('happy')}" alt=""><div><b>Vegato<i>dans 5 jours</i></b>Ton essai finit dans 2 jours. Tu continues, ou tu arrêtes${NB}?</div></div>`,
+  entre() {
+    fond(null);
+    titre(q('h1'), 0.6);
+    qa('.eventail img').forEach((x, i) => anime(x, [{ opacity: 0, transform: 'translate(-50%,120%) scale(.7)' }, { opacity: 1, transform: `translate(calc(-50% + ${(i - 2) * 54}%),${Math.abs(i - 2) ** 1.6 * 5}%) rotate(${(i - 2) * 8}deg)` }], 0.95, 0.3 + Math.abs(i - 2) * 0.09, 'cubic-bezier(.2,1.25,.4,1)'));
+    monte(q('.dates'), 0.5, 60);
+    monte(q('.sous'), 0.8, 16);
+    qa('.dates em')[0].textContent = `Ta semaine et les ${app.recettes} recettes s’ouvrent.`;
+    qa('.dates em')[2].textContent = 'Ton abonnement commence. Si tu annules avant, tu ne paies rien.';
+    frise(0.85);
+    bouton('Choisir mon prix', { lien: 'Continuer gratuitement' });
+  },
+  previent(oui) {
+    const n = q('.notif');
+    n.getAnimations().forEach((a) => a.cancel());
+    if (!oui) return;
+    app.vibre('succes');
+    anime(n, [{ opacity: 1, transform: 'translateY(-160%)' }, { opacity: 1, transform: 'none', offset: 0.16, easing: 'linear' }, { opacity: 1, transform: 'none', offset: 0.9, easing: 'cubic-bezier(.5,0,.9,.4)' }, { opacity: 1, transform: 'translateY(-160%)' }], 3.6);
+  },
+};
+
+/* Le prix au choix : trois marches, et Brocco saute sur celle qu'on choisit. */
+const MARCHES = [0.33, 0.44, 0.55];
+const MOTS = ['On est une petite équipe, chaque abonnement compte.', 'On est une petite équipe, ça nous aide énormément.', 'Un vrai coup de pouce pour notre petite équipe.'];
+S.choisir = {
+  html: () => `<button class="ferme" aria-label="Continuer gratuitement">✕</button><div class="etage"><h1>Choisis ton prix.</h1><p class="sous">Semaine prête, ${app.recettes} recettes, mélanges illimités.</p><div class="bulle" aria-live="polite"><b></b><span></span><u></u></div><div class="scene" role="radiogroup" aria-label="Ton prix par an">${app.prix.map((p, i) => `<button role="radio" data-p="${i}" style="height:${MARCHES[i] * 100}%"><span>${eur(p)}</span></button>`).join('')} <div class="tapis" aria-hidden="true">${'<i><b></b><span></span></i>'.repeat(5)}</div><div class="lui"><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div></div><div class="caisse"><div class="prixgrand"><strong id="eu"></strong><span><b></b><small></small></span></div><p class="renta"></p><div class="seg"><i></i><button data-m="0">Par an<em></em></button><button data-m="1">Par mois</button></div><p class="puis"></p></div></div><p class="loi"><button data-loi="conditions">Conditions</button><button data-loi="confidentialite">Confidentialité</button><button data-loi="restaurer">Restaurer</button></p>`,
+  entre() {
+    fond(null);
+    titre(q('h1'), 0.1);
+    monte(q('.sous'), 0.3, 14);
+    anime(q('.caisse'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7);
+    bouton('Commencer mes 7 jours gratuits');
+    // Ce que la personne garde à chaque dîner, d'après ses réponses.
+    const garde = rep.budget ? (rep.budget - parDiner()) * rep.table : 0;
+    const m = qa('.scene button'), sc = q('.scene'), lui = q('.lui'), [un, deux] = lui.children, s = { x: 0.5, y: 0, saut: 1, e: 0, ve: 0 };
+    let de = { x: 0.5, y: 0 }, vers = de, joie = false;
+    const cible = () => (rep.mois ? { x: 0.5, y: 0.44 } : { x: (rep.prix + 0.5) / 3, y: MARCHES[rep.prix] });
+    const dit = (d) => {
+      const p = rep.mois ? app.mensuel : app.prix[rep.prix];
+      m.forEach((b, i) => { b.setAttribute('aria-checked', !rep.mois && i === rep.prix); b.tabIndex = i === rep.prix ? 0 : -1; b.inert = rep.mois; });
+      q('.seg em').textContent = `−${Math.round((1 - app.prix[rep.prix] / (app.mensuel * 12)) * 100)}${NB}%`;
+      el.classList.toggle('mois', rep.mois);
+      el.dataset.k = rep.mois ? 'm' : rep.prix;
+      q('.seg i').style.transform = `translateX(${rep.mois ? 100 : 0}%)`;
+      qa('.seg button').forEach((b, i) => b.setAttribute('aria-selected', i === +rep.mois));
+      const combien = garde > 0.3 ? Math.ceil(p / garde) : 99, par = rep.mois ? 'par mois' : 'par an';
+      q('#eu').textContent = eur(p);
+      q('.prixgrand b').textContent = par;
+      q('.prixgrand small').textContent = rep.mois ? 'sans engagement' : `soit ${eur(p / 12)} par mois`;
+      q('.renta').textContent = combien < 61 ? `Rentabilisé en ${combien} dîner${combien > 1 ? 's' : ''}${rep.mois ? ' par mois' : ', selon tes réponses'}` : 'Tout Premium est inclus';
+      q('.puis').textContent = `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
+      q('.bulle span').textContent = rep.mois ? 'Tu arrêtes quand tu veux.' : MOTS[rep.prix];
+      const nom = rep.nom ? `${NB}${rep.nom}` : '';
+      q('.bulle b').textContent = [`Merci${nom}${NB}!`, `Oh, merci${nom}${NB}!`, `Waouh, merci${nom}${NB}!`][rep.mois ? 0 : rep.prix];
+      if (d) return;
+      app.vibre('doux');
+      anime(q('#eu'), [{ transform: 'translateY(30%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 0.4, 0, RESSORT);
+      anime(q('.renta'), [{ transform: 'scale(.94)' }, { transform: 'none' }], 0.4, 0.05, RESSORT);
+      anime(q('.bulle'), [{ transform: 'scale(.95)' }, { transform: 'none' }], 0.4, 0, RESSORT);
+      de = { x: s.x, y: s.y }; vers = cible(); s.saut = 0;
+      pasM = 0; offM = 0; suiteM = T + 1.5;
+    };
+    let pasM = 0, offM = 0, suiteM = 0;
+    const tuiles = qa('.tapis i'), M0 = new Date().getMonth();
+    const prend = (i) => { if (rep.mois || i === rep.prix) return; rep.prix = i; dit(); };
+    dit(true);
+    vers = cible(); de = { x: vers.x, y: 1.3 }; s.saut = -0.9;
+    m.forEach((b, i) => {
+      anime(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], 0.7, 0.2 + i * 0.1, 'cubic-bezier(.2,1.3,.4,1)');
+      b.onclick = () => prend(i);
+      b.onkeydown = (e) => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); prend(clamp(rep.prix + k, 0, 2)); m[rep.prix].focus(); };
+    });
+    surgit(q('.bulle'), 1.15); [q('.prixgrand'), q('.renta'), q('.seg'), q('.puis')].forEach((e, i) => monte(e, 0.35 + i * 0.08, 22));
+    // On peut aussi glisser d'une marche à l'autre.
+    let tient = false;
+    const sous = (e) => { const r = cadre(sc); prend(clamp(Math.floor((doigtX(e) - r.left) / r.width * 3), 0, 2)); };
+    sc.onpointerdown = (e) => { tient = true; sc.setPointerCapture(e.pointerId); sous(e); };
+    sc.onpointermove = (e) => tient && sous(e);
+    sc.onpointerup = sc.onpointercancel = () => (tient = false);
+    qa('.seg button').forEach((b, i) => (b.onclick = () => { if (rep.mois !== !!i) { rep.mois = !!i; dit(); } }));
+    qa('[data-loi]').forEach((b) => (b.onclick = () => app.loi(b.dataset.loi)));
+    q('.ferme').onclick = () => { rep.paye = false; termine(); };
+    chaque((dt) => {
+      const h = Math.min(dt, 0.03), avant = s.saut, L = sc.clientWidth, H = sc.clientHeight;
+      // Au mois, les mois défilent sous Brocco, qui saute de l'un à l'autre.
+      if (rep.mois) {
+        if (T > suiteM && !REDUIT) { suiteM = T + 1.35; pasM++; de = vers = cible(); s.saut = 0; }
+        offM = lerp(offM, pasM, 1 - Math.exp(-dt * 9));
+        tuiles.forEach((e, j) => {
+          const n = j + 5 * Math.ceil((offM - 1.05 - j) / 5);
+          e.style.transform = `translateX(${(n - offM + 1) * L / 3}px)`;
+          e.style.visibility = n < 0 ? 'hidden' : '';
+          e.classList.toggle('ici', n === pasM);
+          if (e._n !== n) { e._n = n; e.firstChild.textContent = n ? MOIS[(M0 + n - 1) % 12] : '7 jours'; e.lastChild.textContent = n ? eur(app.mensuel) : `0${NB}€`; }
+        });
+      }
+      s.saut = Math.min(1, s.saut + dt / (REDUIT ? 0.01 : 0.46));
+      const k = clamp(s.saut), chute = de.y > 1;
+      s.x = lerp(de.x, vers.x, k);
+      s.y = chute ? lerp(de.y, vers.y, k * k) : lerp(de.y, vers.y, k) + Math.sin(k * Math.PI) * (rep.mois ? 0.11 : 0.2);
+      if (avant < 1 && s.saut === 1) {
+        s.ve = -3.4;
+        app.vibre(rep.prix === 2 && !rep.mois ? 'succes' : 'doux');
+        const r = cadre(lui), t = cadre(tel);
+        if (rep.prix === 2 && !rep.mois) miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height * 0.4, 26, ['#F6B93B', '#8FCB5B', '#E8604A', '#fff'], 1.1);
+      }
+      s.ve += (-s.e * 300 - s.ve * 13) * h; s.e += s.ve * h;
+      joie = k < 1 || (rep.prix === 2 && !rep.mois);
+      un.style.opacity = joie ? 0 : 1; deux.style.opacity = joie ? 1 : 0;
+      const souffle = Math.sin(T * 2.6) * 0.012, saute = joie && k === 1 ? Math.abs(Math.sin(T * 4.2)) * 0.05 : 0;
+      lui.style.transform = `translate(${s.x * L}px,${-(s.y + saute) * H}px) translateX(-50%) scale(${1 - s.e - souffle},${1 + s.e + souffle})`;
+      q('.bulle u').style.transform = `translateX(${s.x * L - 16}px) rotate(45deg)`;
+    });
+  },
+  async ok() {
+    cta().disabled = true;
+    const paye = await app.acheter(rep.mois ? app.mensuel : app.prix[rep.prix], rep.mois ? 'mois' : 'an').catch(() => false);
+    cta().disabled = false;
+    rep.paye = paye;
+    if (paye) { app.vibre('succes'); verrou = -1; termine(); }
+  },
+};
+
+const reponses = () => ({ nom: rep.nom, table: rep.table, minutes: rep.minutes, evite: rep.regime, budget: rep.budget, aime: rep.aime, menu: rep.menu.map((p) => p.id) });
+/** Après le paywall : la fin du premier lancement, ou le retour dans l'app. */
+const termine = () => { if (app.depart === 'paywall') void app.fermer(); else va('fin'); };
+
 export async function demarre(hote, options) {
-  app = options;
-  const moi = ++tour;
+  // Une recette sans photo embarquée n'est pas montrée.
+  app = { ...options, plats: options.plats.filter((p) => photos[p.id]) };
+  const paywall = app.depart === 'paywall', su = app.reponses;
+  ordre = paywall ? ['essayer', 'choisir'] : ['ouvre', 'brocco', 'profil', 'reglages', 'regime', 'scanner', 'repas', 'compare', 'swipe', 'tri', 'cartes', 'annee', ...(app.premium ? [] : ['essayer', 'choisir']), 'fin'];
+  rep = { nom: su.nom, aime: su.aime, envies: [], non: [], profil: '', table: su.table, regime: su.evite, sans: false, minutes: su.minutes, budget: su.budget ?? (paywall ? 0 : 8), menu: [], prix: Math.max(0, app.prix.indexOf(app.prixConseille)), mois: false, rappel: false, paye: false };
+  if (paywall) rep.menu = semaine();
+  oublie(); verrou = -1; el = null;
+  await polices();
+  hote.innerHTML = `<div id="onb"><div id="fond"></div><div id="voile"></div><div id="pages"></div><header id="haut"><button aria-label="Retour">‹</button><u><i></i></u></header><footer><button id="cta"><span></span></button><button id="lien"></button></footer></div>`;
+  tel = hote.firstChild;
   tel.style.setProperty('--haut', `${app.marges.haut}px`);
   tel.style.setProperty('--bas', `${app.marges.bas}px`);
-  tel.classList.toggle('paywall', !!app.paywall);
-  hote.append(tel);
-  while (!tel.clientHeight || !tel.clientWidth) await image();
-  M.mesure();
-  await (pret ||= prepare());
-  if (moi !== tour) return;
-  rep.prix = app.prix.indexOf(app.prixConseille);
-  rep.mois = false;
-  Object.assign(rep, { plat: null, rappel: false, raison: null, frein: null, table: 2, minutes: 30, evite: [], menu: [] }, app.reponses);
-  app.personnel = app.depart === 'ouverture' || !!app.reponses;
-  M.etat.scene = null;
-  el?.remove();
-  el = null;
-  verrou = -1;
-  va(app.depart);
-  app.pret();
-  const c = trouve('#charge');
-  if (c) {
-    c.style.opacity = 0;
-    c.style.pointerEvents = 'none';
-    setTimeout(() => c.remove(), 520);
-  }
-  let der = performance.now(),
-    W = taille.W,
-    H = taille.H;
-  const boucle = (n) => {
-    if (moi !== tour || !tel.isConnected) return;
-    const ms = n - der;
-    der = n;
-    if (tel.clientWidth && (tel.clientWidth !== W || tel.clientHeight !== H)) {
-      W = tel.clientWidth;
-      H = tel.clientHeight;
-      M.mesure();
-    }
-    M.pas(Math.min(0.05, Math.max(0, ms) / 1000));
-    M.dessine();
-    M.adapte(Math.min(ms, 60));
-    requestAnimationFrame(boucle);
-  };
-  requestAnimationFrame(boucle);
+  tel.addEventListener('pointerdown', (e) => { const r = cadre(tel); dernier = [doigtX(e) - r.left, doigtY(e) - r.top]; }, true);
+  cta().onclick = () => { app.vibre('doux'); (actuel.ok || suivant)(); };
+  tel.querySelector('#lien').onclick = () => { if (actuel.id === 'fin') void app.fin(null, reponses()); else { rep.paye = false; termine(); } };
+  tel.querySelector('#haut button').onclick = () => { let i = ordre.indexOf(actuel.id) - 1; if (ordre[i] === 'tri') i--; if (i < 0) void app.fermer(); else va(ordre[i], true); };
+  va(ordre[0]);
+  tourne();
+  void app.pret();
 }
-
-/** Pour la maquette web et la vidéo, qui rejouent ce même code hors de l'app. */
-export { va as aller, ORDRE, SCENES };
