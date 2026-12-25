@@ -7,8 +7,9 @@ import { AppText, Button, Sheet } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { getTastes } from '@/lib/gouts';
 import { haptics } from '@/lib/haptics';
-import { openPrivacy } from '@/lib/legal';
-import { buyPremium, MONTHLY_PRICE, PRICES, SIMULATED_PURCHASE, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
+import { openPrivacy, openTerms } from '@/lib/legal';
+import { SIMULATED_PURCHASE, trialOffered } from '@/lib/achats';
+import { buyPremium, MONTHLY_PRICE, PRICES, restorePremium, simulatePurchase, SUGGESTED_PRICE, usePremium } from '@/lib/premium';
 import { askTrialReminder, scheduleTrialReminder, trialReminderSupported } from '@/lib/trial';
 import { colors } from '@/theme/theme';
 import Accueil from './Accueil';
@@ -20,10 +21,16 @@ const euros = (n: number) => `${n.toFixed(2).replace('.', ',')}\u00A0€`;
 const PATIENCE_MS = 12000;
 /** Le choix « Libre » : assez pour toutes les recettes. */
 export const NO_LIMIT = 90;
-const LIENS: Record<Exclude<Lien, 'confidentialite'>, { title: string; text: string }> = {
-  conditions: { title: 'Conditions', text: 'Le texte sera ajouté avant la publication.' },
-  restaurer: { title: 'Restaurer un achat', text: 'Ça marchera avec les vrais achats. Dans cette version de test, il n’y a rien à restaurer.' },
-};
+type Notice = { title: string; text: string };
+const NOTICES = {
+  pending: { title: 'Achat en attente', text: 'Il doit encore être approuvé. Premium s’ouvrira tout seul ensuite.' },
+  failed: { title: 'L’achat n’a pas abouti', text: 'Vérifie ta connexion, puis réessaie. Si tu as déjà payé, touche Restaurer.' },
+  unavailable: { title: 'Abonnement indisponible', text: 'L’App Store ne le propose pas pour le moment. Réessaie plus tard.' },
+  restored: { title: 'Premium est de retour', text: 'Ton abonnement est actif sur ce téléphone.' },
+  nothing: { title: 'Rien à restaurer', text: 'Aucun abonnement en cours avec ce compte Apple.' },
+  unknown: { title: 'Vérification impossible', text: 'Vérifie ta connexion, puis réessaie.' },
+  simulated: { title: 'Restaurer un achat', text: 'Dans cette version de test, il n’y a rien à restaurer.' },
+} satisfies Record<string, Notice>;
 
 type Props = {
   depart: Depart;
@@ -38,7 +45,7 @@ export function Parcours({ depart, onFin }: Props) {
   const [late, setLate] = useState(false);
   const [price, setPrice] = useState<number | null>(null);
   const [period, setPeriod] = useState<Periode>('an');
-  const [link, setLink] = useState<keyof typeof LIENS | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [tint, setTint] = useState<Teinte>(depart === 'paywall' ? 'clair' : 'sombre');
   const { profile } = useAuth();
   const { premium } = usePremium();
@@ -63,13 +70,42 @@ export function Parcours({ depart, onFin }: Props) {
 
   function close(paid: boolean) {
     if (paid && price !== null) {
-      buyPremium(price);
-      // Rien n'est payé dans la version de test : pas de fausse alerte dans 5 jours.
-      if (wantsReminder.current && !SIMULATED_PURCHASE) void scheduleTrialReminder();
+      // Rien n'est payé dans la version de test : pas de rappel, ce serait une fausse alerte.
+      simulatePurchase(price);
     }
     setPrice(null);
     answer.current?.(paid);
     answer.current = null;
+  }
+  function simulate(chosen: number, periode: Periode) {
+    return new Promise<boolean>((resolve) => {
+      answer.current = resolve;
+      setPeriod(periode);
+      setPrice(chosen);
+    });
+  }
+  async function buy(chosen: number) {
+    const outcome = await buyPremium(chosen);
+    if (outcome.status === 'paid') {
+      if (wantsReminder.current && outcome.access.trial) void scheduleTrialReminder();
+      return true;
+    }
+    // Annuler est un choix, pas une erreur : on ne dit rien.
+    if (outcome.status !== 'cancelled') setNotice(NOTICES[outcome.status]);
+    return false;
+  }
+  async function openLink(lien: Lien) {
+    if (lien === 'confidentialite') return void openPrivacy();
+    if (lien === 'conditions') return void openTerms();
+    if (SIMULATED_PURCHASE) return setNotice(NOTICES.simulated);
+    const found = await restorePremium();
+    setNotice(found === null ? NOTICES.unknown : found ? NOTICES.restored : NOTICES.nothing);
+  }
+  function closeNotice() {
+    const done = notice === NOTICES.restored;
+    setNotice(null);
+    // L'abonnement est retrouvé : le paywall n'a plus de raison d'être.
+    if (done && depart === 'paywall') onFin(null);
   }
   const vibre = async (genre: Vibration) => {
     if (genre === 'succes') haptics.success();
@@ -94,17 +130,14 @@ export function Parcours({ depart, onFin }: Props) {
         pret={async () => setReady(true)}
         teinte={async (next) => setTint(next)}
         vibre={vibre}
-        acheter={(chosen, periode) => new Promise<boolean>((resolve) => {
-          answer.current = resolve;
-          setPeriod(periode);
-          setPrice(chosen);
-        })}
+        essaiOffert={trialOffered}
+        acheter={SIMULATED_PURCHASE ? simulate : buy}
         rappels={trialReminderSupported}
         rappel={async (veut) => {
           wantsReminder.current = veut && (await askTrialReminder());
           return wantsReminder.current;
         }}
-        loi={async (lien) => (lien === 'confidentialite' ? void openPrivacy() : setLink(lien))}
+        loi={openLink}
         fin={async (recette, reponses) => onFin(recette, reponses)}
         fermer={async () => onFin(null)}
         dom={{ scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never', style: { flex: 1 } }}
@@ -127,12 +160,12 @@ export function Parcours({ depart, onFin }: Props) {
           <Button label="Annuler" variant="secondary" onPress={() => close(false)} />
         </View>
       </Sheet>
-      <Sheet visible={!!link} onClose={() => setLink(null)} label={link ? LIENS[link].title : 'Information'}>
-        {link ? (
+      <Sheet visible={!!notice} onClose={closeNotice} label={notice?.title ?? 'Information'}>
+        {notice ? (
           <>
-            <AppText variant="title" accessibilityRole="header">{LIENS[link].title}</AppText>
-            <AppText style={{ marginTop: 8, color: colors.muted }}>{LIENS[link].text}</AppText>
-            <Button label="Fermer" onPress={() => setLink(null)} style={{ marginTop: 24 }} />
+            <AppText variant="title" accessibilityRole="header">{notice.title}</AppText>
+            <AppText style={{ marginTop: 8, color: colors.muted }}>{notice.text}</AppText>
+            <Button label="Fermer" onPress={closeNotice} style={{ marginTop: 24 }} />
           </>
         ) : null}
       </Sheet>

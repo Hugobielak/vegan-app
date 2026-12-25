@@ -739,6 +739,9 @@ S.essayer = {
   },
 };
 
+/** Apple n'offre l'essai qu'une fois par personne : ensuite, on ne le promet plus. */
+const sansEssai = () => app.essai === false;
+
 /* Le prix au choix : trois marches, et Brocco saute sur celle qu'on choisit. */
 const MARCHES = [0.33, 0.44, 0.55];
 const MOTS = ['On est une petite équipe, chaque abonnement compte.', 'On est une petite équipe, ça nous aide énormément.', 'Un vrai coup de pouce pour notre petite équipe.'];
@@ -749,7 +752,7 @@ S.choisir = {
     titre(q('h1'), 0.1);
     monte(q('.sous'), 0.3, 14);
     anime(q('.caisse'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7);
-    bouton('Commencer mes 7 jours gratuits');
+    bouton(sansEssai() ? 'M’abonner' : 'Commencer mes 7 jours gratuits');
     // Ce que la personne garde à chaque dîner, d'après ses réponses.
     const garde = rep.budget ? (rep.budget - parDiner()) * rep.table : 0;
     const m = qa('.scene button'), sc = q('.scene'), lui = q('.lui'), [un, deux] = lui.children, s = { x: 0.5, y: 0, saut: 1, e: 0, ve: 0 };
@@ -768,7 +771,7 @@ S.choisir = {
       q('.prixgrand b').textContent = par;
       q('.prixgrand small').textContent = rep.mois ? 'sans engagement' : `soit ${eur(p / 12)} par mois`;
       q('.renta').textContent = combien < 61 ? `Rentabilisé en ${combien} dîner${combien > 1 ? 's' : ''}${rep.mois ? ' par mois' : ', selon tes réponses'}` : 'Tout Premium est inclus';
-      q('.puis').textContent = `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
+      q('.puis').textContent = sansEssai() ? `${eur(p)} ${par}, dès aujourd’hui. Annulable.` : `0${NB}€ aujourd’hui, ${eur(p)} après 7 jours. Annulable.`;
       q('.bulle span').textContent = rep.mois ? 'Tu arrêtes quand tu veux.' : MOTS[rep.prix];
       const nom = rep.nom ? `${NB}${rep.nom}` : '';
       q('.bulle b').textContent = [`Merci${nom}${NB}!`, `Oh, merci${nom}${NB}!`, `Waouh, merci${nom}${NB}!`][rep.mois ? 0 : rep.prix];
@@ -811,7 +814,7 @@ S.choisir = {
           e.style.transform = `translateX(${(n - offM + 1) * L / 3}px)`;
           e.style.visibility = n < 0 ? 'hidden' : '';
           e.classList.toggle('ici', n === pasM);
-          if (e._n !== n) { e._n = n; e.firstChild.textContent = n ? MOIS[(M0 + n - 1) % 12] : '7 jours'; e.lastChild.textContent = n ? eur(app.mensuel) : `0${NB}€`; }
+          if (e._n !== n) { e._n = n; const paye = n || sansEssai(); e.firstChild.textContent = paye ? MOIS[(M0 + n - (sansEssai() ? 0 : 1)) % 12] : '7 jours'; e.lastChild.textContent = paye ? eur(app.mensuel) : `0${NB}€`; }
         });
       }
       s.saut = Math.min(1, s.saut + dt / (REDUIT ? 0.01 : 0.46));
@@ -852,6 +855,9 @@ export async function demarre(hote, options) {
   ordre = paywall ? ['essayer', 'choisir'] : ['ouvre', 'brocco', 'profil', 'reglages', 'regime', 'scanner', 'repas', 'compare', 'swipe', 'tri', 'cartes', 'annee', ...(app.premium ? [] : ['essayer', 'choisir']), 'fin'];
   rep = { nom: su.nom, aime: su.aime, envies: [], non: [], profil: '', table: su.table, regime: su.evite, sans: false, minutes: su.minutes, budget: su.budget ?? (paywall ? 0 : 8), menu: [], prix: Math.max(0, app.prix.indexOf(app.prixConseille)), mois: false, rappel: false, paye: false };
   if (paywall) rep.menu = semaine();
+  // L'essai a-t-il déjà servi ? Alors son écran saute, et le prix ne le promet plus.
+  const essai = app.essaiOffert().catch(() => false).then((offert) => { app.essai = offert; if (!offert) ordre = ordre.filter((id) => id !== 'essayer'); });
+  if (paywall) await essai;
   oublie(); verrou = -1; el = null;
   await polices();
   hote.innerHTML = `<div id="onb"><div id="fond"></div><div id="voile"></div><div id="pages"></div><header id="haut"><button aria-label="Retour">‹</button><u><i></i></u></header><footer><button id="cta"><span></span></button><button id="lien"></button></footer></div>`;

@@ -12,7 +12,8 @@ App de cuisine 100 % vegan pour l'App Store et le Play Store. Elle réunit :
 
 Objectif business : 10 k€+ de revenu mensuel récurrent. Abonnement annuel à prix choisi (19,99, 29,99 ou 39,99 €, mêmes fonctions) ou mensuel à 6,99 €, avec 7 jours d'essai. Prix validés par Hugo, à changer dans `src/lib/premium.ts`.
 Gratuit : scans illimités, 30 recettes, 1 mélange par jour. Premium : 155 recettes, mélanges illimités, menu de la semaine et courses automatiques.
-Pas encore codé : la limite de 30 recettes, le menu de la semaine et les courses automatiques. À faire avant toute vente, avec les vrais achats (RevenueCat), les conditions et la confidentialité.
+Pas encore codé : la limite de 30 recettes, le menu de la semaine et les courses automatiques. À faire avant toute vente, avec la page de confidentialité à compléter (RevenueCat reçoit les achats et un identifiant anonyme).
+Achats : `src/lib/achats.ts` (RevenueCat, clé publique et identifiants des quatre abonnements), `src/lib/premium.ts` (état Premium). Simulés dans Expo Go et au navigateur, réels dans l'app installée. Les textes sont en euros : ne vendre que dans des pays en euros.
 
 ## Décisions
 

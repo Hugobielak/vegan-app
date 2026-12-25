@@ -13,6 +13,7 @@ import { colors } from '@/theme/theme';
 import { AuthProvider } from '@/lib/auth';
 import { BadgeMoment } from '@/components/BadgeMoment';
 import { useHabits } from '@/lib/habits';
+import { watchPremium } from '@/lib/premium';
 import { syncReminders } from '@/lib/reminders';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,6 +36,10 @@ function RootStack() {
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
+
+  useEffect(() => {
+    void watchPremium();
+  }, []);
 
   // Chaque ouverture repousse les rappels d'une semaine.
   useEffect(() => {

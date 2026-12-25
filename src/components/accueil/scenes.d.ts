@@ -24,6 +24,8 @@ export type OptionsAccueil = {
   prixConseille: number;
   /** Prix fixe de l'abonnement au mois. */
   mensuel: number;
+  /** L'essai gratuit est-il encore possible pour cette personne ? */
+  essaiOffert: () => Promise<boolean>;
   pret: () => Promise<void>;
   teinte: (teinte: Teinte) => Promise<void>;
   vibre: (genre: Vibration) => Promise<void>;
