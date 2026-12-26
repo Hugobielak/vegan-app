@@ -3,7 +3,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { CustomerInfo } from 'react-native-purchases';
 
 /** Clé publique de l'app iOS dans RevenueCat (elle commence par « appl_ »). Elle est faite pour être dans l'app. */
-const REVENUECAT_IOS_KEY = '';
+const REVENUECAT_IOS_KEY = 'appl_HwUfqtcUJqboxjzNfEdtfQQTAhY';
 /** Le droit d'accès créé dans RevenueCat, donné par les quatre abonnements. */
 const ENTITLEMENT = 'premium';
 /** Identifiants des abonnements dans App Store Connect, selon leur prix. Ils ne se changent plus une fois créés. */
