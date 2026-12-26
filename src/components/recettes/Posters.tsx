@@ -28,7 +28,7 @@ export function DishPoster({ recipe, photo }: { recipe: Recipe; photo: ImageSour
         <Small color={colors.white}>Cuisiné par moi</Small>
         <Big size={recipe.title.length > 40 ? 25 : 32} color={colors.white}>{recipe.title}</Big>
         {facts ? <Small color={colors.white}>{facts}</Small> : null}
-        <Small color={colors.laser}>Avec Brocco</Small>
+        <Small color={colors.laser}>Avec Vegato</Small>
       </View>
     </View>
   );
@@ -56,6 +56,7 @@ export function MenuPoster({ recipes, price, people }: { recipes: Recipe[]; pric
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 18 }}>
         <Big size={46} color={colors.green}>{euros(price)}</Big>
         <Small>{n} recette{n > 1 ? 's' : ''}{people > 1 ? ` pour ${people} personnes` : ''}, prix estimé</Small>
+        <Small color={colors.green}>Composé avec Vegato</Small>
       </View>
       <View style={{ position: 'absolute', right: 6, top: 8 }}><Brocco mood="chef" size={88} label="" /></View>
     </View>
@@ -78,7 +79,7 @@ export function VeganPoster({ title, swaps }: { title: string; swaps: { from: st
         ))}
       </View>
       <View style={{ position: 'absolute', right: 8, bottom: 26 }}><Brocco mood="joy" size={132} label="" /></View>
-      <View style={{ position: 'absolute', left: 22, bottom: 20 }}><Small>Avec Brocco</Small></View>
+      <View style={{ position: 'absolute', left: 22, bottom: 20 }}><Small>Avec Vegato</Small></View>
     </View>
   );
 }

@@ -97,7 +97,7 @@ export function Results({ mixes, born, from, top, bottom, still }: Props) {
         </View>
       </Animated.View>
 
-      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Partager mon mélange" signature="Mélangé avec Brocco" scene={SCENES.melange} ink={colors.ink}
+      <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Partager mon mélange" signature="Mélangé avec Vegato" scene={SCENES.melange} ink={colors.ink}
         headline={'Mon frigo a\ndit oui'} name={recipe.title}>
         <Story mix={current} />
       </ShareSheet>

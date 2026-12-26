@@ -123,7 +123,7 @@ export default function Profil() {
         ) : null}
       </Sheet>
 
-      <ShareSheet visible={!!shared} onClose={() => setShared(null)} title="Partager ma médaille" signature="Gagné avec Brocco" scene={SCENES.inconnu} ink={colors.ink} headline={shared?.title ?? ''} name={shared?.done ?? ''}>
+      <ShareSheet visible={!!shared} onClose={() => setShared(null)} title="Partager ma médaille" signature="Gagné avec Vegato" scene={SCENES.inconnu} ink={colors.ink} headline={shared?.title ?? ''} name={shared?.done ?? ''}>
         {shared ? <View style={{ position: 'absolute', left: 14, top: 214 }}><Medal id={shared.id} won size={164} /></View> : null}
         <StoryBrocco mood="joy" left={150} />
       </ShareSheet>

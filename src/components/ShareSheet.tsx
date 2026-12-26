@@ -70,7 +70,7 @@ export const StoryBrocco = ({ mood, left, size = 104 }: { mood: 'joy' | 'worried
   <View style={{ position: 'absolute', left, top: 382 - size * 1.13 }}><Brocco mood={mood} size={size} label="" /></View>
 );
 
-function SceneCard({ scene, ink, headline, name, signature = 'Vérifié avec Brocco', children }: SceneProps) {
+function SceneCard({ scene, ink, headline, name, signature = 'Vérifié avec Vegato', children }: SceneProps) {
   return (
     <>
       <Image source={scene} style={{ position: 'absolute', width: STORY.width, height: STORY.height }} contentFit="cover" />
