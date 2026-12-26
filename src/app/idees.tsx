@@ -223,7 +223,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
 
   const [sharing, setSharing] = useState(false);
   const people = profile?.household_size ?? 0;
-  const facts = n ? `Prix estimé${people > 1 ? ` pour ${people} personnes` : ''}. Brocco additionne les quantités dans ta liste de courses.` : 'Demain, Brocco te propose d’autres idées.';
+  const facts = n ? `Prix estimé${people > 1 ? ` pour ${people} personnes` : `, ${kept.reduce((sum, r) => sum + r.servings, 0)} parts en tout`}. Brocco additionne les quantités dans ta liste de courses.` : 'Demain, Brocco te propose d’autres idées.';
   const area = Math.min(height - 480, 330);
   const print = Math.min(area * 0.62, 190);
   return (

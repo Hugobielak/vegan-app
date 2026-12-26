@@ -26,7 +26,7 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 3. Le contenu est posé sur le fond et séparé par des filets (`colors.hairline`) et du vide (24 à 30 px). Une carte (`surface`) ne sert que pour ce qui se touche.
 4. Interdit : l'icône fine dans un carré de couleur, la rangée de tuiles, la pastille de couleur pour une simple information. Une information s'écrit en texte.
 5. Les vraies photos sont grandes. Un texte posé sur une photo passe par `PhotoShade`, sans panneau.
-6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit.
+6. Une petite fenêtre est toujours un `Sheet`. Jamais d'`Alert` ni de bandeau qui rebondit. Deux fenêtres ne sont jamais ouvertes ensemble : la suivante attend son tour (`whenClear`), sinon l'iPhone ne l'affiche pas.
 7. Mouvement : 220 à 420 ms, sortie douce, sans rebond. Le rebond est réservé au sceau du verdict et au toucher.
 8. Ombre `lift` pour la seule action principale d'un écran, `shadow` pour les boutons et les champs.
 
@@ -55,6 +55,8 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Un point vert l'annonce sur le bouton de profil, elle attend dans le profil, et c'est la personne qui l'ouvre.
 - Quand on l'ouvre, c'est la médaille touchée qui apparaît, côté argile ; elle attend que la fenêtre soit posée, puis fait un seul demi-tour vers l'or (`SpinMedal reveal`). Les autres suivent une par une. Le texte est là dès le début.
 - Une fenêtre ouverte met en pause tout ce qui bouge derrière elle (`ScreenMotion`, `holdMotion`).
+- Un bouton plein est toujours un `Button`. Sur un fond clair (`strong`, `white`, `laser`), le texte est en `onStrong` : la couleur par défaut y est invisible.
+- Une erreur imprévue affiche « Petit souci » (`ErrorBoundary` de `_layout.tsx`), jamais un écran vide.
 - Médailles rendues en 960 px (`scripts/3d/medal.py NOM 960 48`, puis `post.py`).
 
 ## Photos des recettes

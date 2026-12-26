@@ -81,10 +81,14 @@ export default function NouvelleRecette() {
 
   async function pick(from: 'camera' | 'library') {
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
-    if (from === 'library') return applyPhoto(await ImagePicker.launchImageLibraryAsync(options));
-    const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) return setSheet('camera');
-    return applyPhoto(await ImagePicker.launchCameraAsync(options));
+    try {
+      if (from === 'library') return await applyPhoto(await ImagePicker.launchImageLibraryAsync(options));
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      if (!granted) return setSheet('camera');
+      return await applyPhoto(await ImagePicker.launchCameraAsync(options));
+    } catch {
+      setError('La photo n’a pas pu être ouverte. Réessaie.');
+    }
   }
 
   /** iPhone n'ouvre l'appareil photo qu'une fois notre fenêtre refermée. */

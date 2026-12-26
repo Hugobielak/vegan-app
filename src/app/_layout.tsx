@@ -1,7 +1,8 @@
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import {
   useFonts,
   Nunito_600SemiBold,
@@ -11,6 +12,7 @@ import {
 } from '@expo-google-fonts/nunito';
 import { colors } from '@/theme/theme';
 import { AuthProvider } from '@/lib/auth';
+import { AppText, Button } from '@/components/ui';
 import { BadgeMoment } from '@/components/BadgeMoment';
 import { useHabits } from '@/lib/habits';
 import { watchPremium } from '@/lib/premium';
@@ -69,5 +71,20 @@ function RootStack() {
         </Stack.Protected>
       </Stack>
     </BadgeMoment>
+  );
+}
+
+/** Filet de sécurité : une erreur imprévue affiche cette page au lieu de fermer l'app. Rien n'est effacé. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', gap: 10, padding: 24, backgroundColor: colors.bg }}>
+      <StatusBar style="light" />
+      <AppText variant="display" accessibilityRole="header">Petit souci</AppText>
+      <AppText style={{ color: colors.muted }}>Cette page n’a pas pu s’ouvrir. Tes recettes et tes courses sont toujours là.</AppText>
+      <Button label="Revenir à l’app" onPress={() => void retry()} style={{ marginTop: 14 }} />
+    </View>
   );
 }

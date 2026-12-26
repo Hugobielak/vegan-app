@@ -15,7 +15,9 @@
   --m: 22px;
   position: absolute;
   inset: 0;
+  /* « clip » : rien ne peut faire glisser l'écran de côté, même un bouton touché au bord. */
   overflow: hidden;
+  overflow: clip;
   background: var(--fd);
   color: var(--tx);
   font: 600 16px/1.4 Nun,system-ui,sans-serif;
@@ -3053,7 +3055,7 @@
 }
 
 #onb #nom::placeholder {
-  color: rgba(42,38,51,.28);
+  color: rgba(42,38,51,.5);
 }
 
 @container (max-height:700px) {

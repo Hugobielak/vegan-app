@@ -55,7 +55,7 @@ export function MenuPoster({ recipes, price, people }: { recipes: Recipe[]; pric
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 18 }}>
         <Big size={46} color={colors.green}>{euros(price)}</Big>
-        <Small>{n} recette{n > 1 ? 's' : ''}{people > 1 ? ` pour ${people} personnes` : ''}, prix estimé</Small>
+        <Small>{n} recette{n > 1 ? 's' : ''}{people > 1 ? ` pour ${people} personnes` : `, ${recipes.reduce((sum, r) => sum + r.servings, 0)} parts`}, prix estimé</Small>
         <Small color={colors.green}>Composé avec Vegato</Small>
       </View>
       <View style={{ position: 'absolute', right: 6, top: 8 }}><Brocco mood="chef" size={88} label="" /></View>

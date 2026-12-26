@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, useWindowDimensions, 
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { holdMotion, MotionContext } from '@/components/motion';
+import { holdMotion, MotionContext, whenClear } from '@/components/motion';
 import { colors } from '@/theme/theme';
 
 type Props = { visible: boolean; onClose: () => void; children: ReactNode; label: string; /** Objet posé à cheval sur le bord haut, dont on donne la taille. */ crown?: { node: ReactNode; size: number } };
@@ -16,13 +16,14 @@ export function Sheet({ visible, onClose, children, label, crown }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const [mounted, setMounted] = useState(visible);
+  const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState({ children, crown });
-  if (visible && !mounted) setMounted(true);
   if (visible && shown.children !== children) setShown({ children, crown });
   const now = visible ? { children, crown } : shown;
   const t = useSharedValue(0);
 
+  // Si une autre fenêtre finit de se fermer, celle-ci attend son tour.
+  useEffect(() => (visible && !mounted ? whenClear(() => setMounted(true)) : undefined), [mounted, visible]);
   useEffect(() => {
     if (!mounted) return;
     const duration = reduced ? 1 : visible ? 420 : 240;
