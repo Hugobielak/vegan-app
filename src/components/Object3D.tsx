@@ -3,7 +3,6 @@ import type { ScanVerdict } from '@/lib/database.types';
 
 /** Objets 3D, rendus dans la même lumière que les décors. Ils remplacent les icônes aux endroits importants. */
 const OBJECTS = {
-  scan: require('../../assets/images/objets/scan.webp') as ImageSource,
   courses: require('../../assets/images/objets/courses.webp') as ImageSource,
   cuisine: require('../../assets/images/objets/cuisine.webp') as ImageSource,
   flamme: require('../../assets/images/objets/flamme.webp') as ImageSource,

@@ -20,7 +20,7 @@ import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, TITLE, type Clock } from '@/co
 import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 import { mixRecipes, possibilities, type Mix } from '@/lib/melange';
-import { takeFreeMix, usePremium } from '@/lib/premium';
+import { offerRecipe, takeFreeMix, usePremium } from '@/lib/premium';
 import { useCarnet, usePantry } from '@/lib/recipes';
 import { useTilt } from '@/lib/tilt';
 import { colors, fonts } from '@/theme/theme';
@@ -129,7 +129,10 @@ export default function Melange() {
   function launch() {
     if (phase !== 'choisir' || !n) return;
     if (!premium && !takeFreeMix()) return router.push('/premium');
-    setMixes(mixRecipes(carnet, chosen, pantry));
+    const found = mixRecipes(carnet, chosen, pantry);
+    // Le mélange gratuit donne un vrai plat à cuisiner, pas une porte fermée.
+    if (!premium && found.length) offerRecipe(found[0].recipe.id);
+    setMixes(found);
     if (still) {
       setPhase('recettes');
       leave.set(1);

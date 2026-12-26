@@ -5,15 +5,11 @@ import Animated, { cancelAnimation, Easing, Extrapolation, interpolate, useAnima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionContext } from '@/components/motion';
 import { useTilt } from '@/lib/tilt';
-import type { Daylight } from '@/lib/daylight';
 import type { ScanVerdict } from '@/lib/database.types';
 import { colors } from '@/theme/theme';
 
-type SceneName = Daylight | 'melange' | ScanVerdict;
+type SceneName = 'melange' | ScanVerdict;
 export const SCENES: Record<SceneName, ImageSource> = {
-  jour: require('../../assets/images/scenes/jour.webp'),
-  soir: require('../../assets/images/scenes/soir.webp'),
-  nuit: require('../../assets/images/scenes/nuit.webp'),
   melange: require('../../assets/images/scenes/melange.webp'),
   vegan: require('../../assets/images/scenes/vegan.webp'),
   vegetarien: require('../../assets/images/scenes/vegetarien.webp'),
@@ -38,7 +34,7 @@ export function useSceneSize() {
   };
 }
 
-/** Le décor et ce qui est posé dessus bougent ensemble : les pieds de Brocco ne quittent jamais leur ombre. */
+/** Le décor et ce qui est posé dessus bougent ensemble. */
 export function Scene({ name, scroll, children }: { name: SceneName; scroll: SharedValue<number>; children?: ReactNode }) {
   const { width, height } = useSceneSize();
   const tilt = useTilt();
@@ -53,9 +49,9 @@ export function Scene({ name, scroll, children }: { name: SceneName; scroll: Sha
   return (
     <View style={{ width, height }}>
       <Animated.View style={[{ position: 'absolute', width, height }, move]}>
-        <Image source={SCENES[name]} style={{ flex: 1, transformOrigin: 'bottom', transform: [{ scale: BLEED }] }} contentFit="cover" transition={name === 'jour' || name === 'soir' || name === 'nuit' ? 600 : 0} accessible={false} priority="high" />
+        <Image source={SCENES[name]} style={{ flex: 1, transformOrigin: 'bottom', transform: [{ scale: BLEED }] }} contentFit="cover" accessible={false} priority="high" />
       </Animated.View>
-      {name === 'jour' || name === 'soir' || name === 'nuit' ? null : <Motes width={width} height={height} />}
+      <Motes width={width} height={height} />
       <Animated.View style={[{ position: 'absolute', width, height }, move]}>{children}</Animated.View>
     </View>
   );

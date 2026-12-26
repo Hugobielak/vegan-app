@@ -17,9 +17,10 @@ import { ProductShelf } from '@/components/ProductShelf';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
 import { isFresh, useCooking } from '@/lib/cooking';
-import { useNow } from '@/lib/daylight';
+import { useNow } from '@/lib/now';
 import { useTastes } from '@/lib/gouts';
 import { streakOf, useHabits } from '@/lib/habits';
+import { usePremium } from '@/lib/premium';
 import { findRecipe, useCarnet } from '@/lib/recipes';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { useSemaine, weekAhead } from '@/lib/semaine';
@@ -40,6 +41,7 @@ export default function Home() {
   useScanSync();
   const scans = uniqueByProduct(useScans()).slice(0, 8);
   const carnet = useCarnet();
+  const { premium, opens } = usePremium();
   const menu = useSemaine();
   const cooking = useCooking();
   const { fresh } = useFreshBadges();
@@ -50,8 +52,8 @@ export default function Home() {
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
-  const planned = weekAhead(menu, carnet, now)[0].recipe;
-  const recipes = tableOfTheDay(now, inProgress ?? planned);
+  const planned = premium ? weekAhead(menu, carnet, now)[0].recipe : undefined;
+  const recipes = tableOfTheDay(now, inProgress ?? planned, opens);
   const name = profile.first_name;
 
   // À l'ouverture, la table arrive en tournant.

@@ -1,5 +1,5 @@
 from kit import *
-# usage: studio.py nom largeur hauteur samples (l'accueil, jour et soir, vient maintenant de jardin.py)
+# usage: studio.py nom largeur hauteur samples
 name,W,H,S=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
 s=reset(W,H,S,transparent=False)
 C={'jour':dict(wall='#F3DDB4',arch='#FBEFD6',p1='#A9CC85',p2='#F6E7CB',p3='#EFA98C',sun=4.4,sc='#FFEBC9',el=38,az=-52,w=.62,wc='#FFF3E0'),

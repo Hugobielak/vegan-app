@@ -14,12 +14,13 @@ export const clothOf = (r: Recipe) => PLATES[r.id]?.cloth ?? 'foret';
 /**
  * Les plats posés sur la table de l'accueil aujourd'hui. `lead` (en train de cuire, ou prévu ce soir) est servi en premier.
  * Les assiettes détourées passent devant ; si les goûts en écartent trop, d'autres dîners du catalogue complètent.
+ * En version gratuite, seules les recettes ouvertes y sont : aucune assiette n'est une porte fermée.
  * L'ordre ne change pas dans la journée, même quand une recette est gardée.
  */
-export function tableOfTheDay(date: Date, lead?: Recipe): Recipe[] {
+export function tableOfTheDay(date: Date, lead: Recipe | undefined, opens: (r: Recipe) => boolean): Recipe[] {
   const rank = dayRank(date);
   const order = (r: Recipe) => Number(!PLATES[r.id]) * 4 + Number(!r.tags.includes('plat')) * 2 + Number(!isDinner(r));
-  const pool = CATALOGUE.filter((r) => r.id !== lead?.id && suits(r) && (PLATES[r.id] || isDinner(r))).sort((a, b) => order(a) - order(b) || rank(a) - rank(b));
+  const pool = CATALOGUE.filter((r) => r.id !== lead?.id && opens(r) && suits(r) && (PLATES[r.id] || isDinner(r))).sort((a, b) => order(a) - order(b) || rank(a) - rank(b));
   const table = lead ? [lead] : [];
   const soups = SOUPS - table.filter(isSoup).length;
   // Deux soupes sont gardées d'office : les plats seuls rempliraient la table.

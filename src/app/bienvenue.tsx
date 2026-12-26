@@ -4,7 +4,7 @@ import type { Reponses } from '@/components/accueil/scenes';
 import { useAuth } from '@/lib/auth';
 import { setTastes } from '@/lib/gouts';
 import { finishOnboarding } from '@/lib/habits';
-import { justBought } from '@/lib/premium';
+import { justBought, offerRecipe } from '@/lib/premium';
 import { findRecipe, useCarnet } from '@/lib/recipes';
 import { planRecipes } from '@/lib/semaine';
 
@@ -20,6 +20,7 @@ export default function Bienvenue() {
       // La semaine montrée fait partie de Premium : elle est posée dans le menu si la personne l'a pris.
       if (justBought()) planRecipes(reponses.menu.map((id) => findRecipe(carnet, id)).filter((r) => !!r), carnet);
     }
+    if (recette) offerRecipe(recette);
     finishOnboarding();
     // Laisse la navigation ouvrir les onglets avant d'y aller.
     if (recette) setTimeout(() => router.push({ pathname: '/recette/[id]', params: { id: recette } }), 60);

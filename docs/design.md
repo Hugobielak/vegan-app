@@ -6,15 +6,14 @@ Hugo veut une très haute valeur perçue, douce, et rien qui ressemble à un mod
 
 - Toute l'app est vert forêt (`bg`, `surface`), le texte est crème (`ink`), l'action principale est citron vert (`strong`, texte `onStrong`). Jamais de blanc pur, jamais de fond crème.
 - `green`, `roseInk`, `butterInk` et `lavInk` sont des couleurs de texte claires. Pour un aplat sous un texte crème : `greenBg`, `roseBg`, `lavBg`.
-- Le décor de l'accueil suit l'heure (`src/lib/daylight.ts`) : jour, coucher de soleil pendant deux heures, nuit. Le coucher dépend du mois. Sur un décor clair, le titre passe en `onStrong`.
 - Les décors du verdict et les médailles d'argile sont assombris par `scripts/3d/nuit.py` à partir des rendus clairs ; le mélangeur est rendu directement dans ces couleurs (`bol.py`).
 - L'accueil de premier lancement et le paywall gardent leurs propres couleurs.
 
 ## Simple avant tout (demande de Hugo, 25 décembre)
 
 - Un écran répond à une seule question. Ce qui sert rarement est à un toucher, pas à l'écran : `Fold` pour un détail (liste d'ingrédients d'un produit), `Segmented` pour deux parties qui ne se lisent pas ensemble (ingrédients ou préparation), `Sheet` pour un geste court (défi du jour, photo).
-- L'accueil : scanner, le dîner du jour, « Mélanger », le défi du jour, puis les derniers produits tout en bas (demande de Hugo). La série et les médailles passent par le bouton de profil.
-- Brocco vit dehors : sur l'accueil, il est debout sur sa colline devant le soleil (`scripts/3d/jardin.py`). Le décor contient déjà son ombre, calculée à sa taille : ne pas le déplacer ni l'agrandir seul.
+- L'accueil est « L'assiette », choisie par Hugo le 26/12 parmi trois maquettes : une table ronde de sept plats qu'on fait tourner du doigt (`PlateTable.tsx`), sans mascotte ni décor 3D. Le fond (`cloths`) et la barre d'onglets prennent la couleur de la nappe du plat. Dessous : le rectangle du scanner (toujours visible sans défiler, dès 667 px de haut), puis « Mélanger », le défi du jour et les derniers produits, en lignes séparées par un filet. La série et les médailles passent par le bouton de profil.
+- Les assiettes sont détourées dans la photo entière de leur recette (`scripts/assiettes/detourer.py`), et rangées avec leur nappe dans `src/data/assiettes.ts`. N'ajouter qu'une assiette ronde, vue de dessus, entière et nette. Un plat sans assiette détourée arrive avec sa photo dans une assiette crème. Le plat en train de cuire, ou prévu ce soir, est servi en premier.
 - Les réglages ont leur page (`/reglages`). Le profil montre seulement les progrès.
 - Une grille n'a pas d'ombre : la photo suffit, et le défilement reste fluide.
 - Simplifier ne veut pas dire retirer : une fonction déplacée doit rester à deux touchers au plus de son onglet.
@@ -79,7 +78,7 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 - Les tailles suivent l'écran (`cqw`, `cqh`) : vérifier en 390 × 844, 360 × 640 et 320 × 568.
 - Les réponses règlent l'app : prénom, personnes et budget dans le profil, temps, régime et plats aimés dans `src/lib/gouts.ts`. Ne jamais poser une question dont la réponse ne sert à rien.
 - Les chiffres viennent des réponses et des prix de nos recettes ; le CO₂ vient de Scarborough et al., Nature Food, 2023. Pas de note, d'avis ni de promesse de santé inventés.
-- Paywall : trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
+- Paywall : ce que Premium ouvre en trois images, la vraie date du premier paiement, le renouvellement écrit noir sur blanc ; trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
 - Le rappel promis dans l'écran « essayer » est réel (`src/lib/trial.ts`) : changer la durée de l'essai oblige à changer les deux.
 - Les couleurs de ces écrans sont écrites dans `accueil.css` et `scenes.js` : c'est une exception au thème, comme `Brocco.tsx`.
 - Tout est embarqué dans `ressources.json` (photos, objets, polices) : rien à charger par le réseau. Un dîner ajouté au catalogue n'apparaît ici qu'une fois sa photo rangée avec `scripts/3d/accueil/range.py`.

@@ -118,10 +118,11 @@ export function dayRank(date: Date) {
 }
 
 /** Idées du jour : les mêmes toute la journée, différentes demain. Ce qui te va d'abord, puis les plats, puis le reste. */
-export function ideasOfTheDay(c: Carnet, date: Date, count = 7): Recipe[] {
-  const pool = CATALOGUE.filter((r) => !c.saved.includes(r.id));
+export function ideasOfTheDay(c: Carnet, date: Date, count = 7, opens?: (r: Recipe) => boolean): Recipe[] {
+  // En version gratuite, le choix est court : les recettes déjà gardées restent, mais passent après les autres.
+  const pool = CATALOGUE.filter((r) => (opens ? opens(r) : !c.saved.includes(r.id)));
   const rank = dayRank(date);
-  const order = (r: Recipe) => Number(!suits(r)) * 4 + Number(!r.tags.includes('plat')) * 2 + affinity(r);
+  const order = (r: Recipe) => Number(!suits(r)) * 4 + Number(!r.tags.includes('plat')) * 2 + affinity(r) + Number(c.saved.includes(r.id)) * 8;
   return pool.sort((a, b) => order(a) - order(b) || rank(a) - rank(b)).slice(0, count);
 }
 

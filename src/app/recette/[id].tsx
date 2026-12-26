@@ -3,7 +3,7 @@ import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { CalendarPlus, Check, ChevronLeft, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
+import { CalendarPlus, Check, ChevronLeft, Lock, PencilLine, ShoppingCart, Timer } from 'lucide-react-native';
 import Animated, {
   Easing, Extrapolation, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, ZoomIn,
 } from 'react-native-reanimated';
@@ -22,9 +22,10 @@ import { addFromRecipe, recipeItemState, useCourses } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import { siteOf } from '@/lib/importRecipe';
 import { formatAmount, scale, type Ingredient } from '@/lib/quantities';
+import { usePremium } from '@/lib/premium';
 import { duration, euros, findRecipe, inPantry, servingsFor, isStaple, timesCooked, togglePantry, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { veganSwap } from '@/lib/veganCheck';
-import { colors, fonts, shadow, springs } from '@/theme/theme';
+import { colors, fonts, radius, shadow, springs } from '@/theme/theme';
 
 export default function RecettePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -117,9 +118,11 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
     recipe.protein !== null ? `${recipe.protein}\u00A0g prot.` : null,
   ].filter(Boolean).join('  ·  ');
   // Une seule chose à la fois : ce qu'il faut, ou comment on fait.
-  const both = ingredients.length > 0 && recipe.steps.length > 0;
+  const { premium, opens } = usePremium();
+  const locked = !opens(recipe);
+  const both = !locked && ingredients.length > 0 && recipe.steps.length > 0;
   const [part, setPart] = useState<'ingredients' | 'etapes'>('ingredients');
-  const shows = (p: typeof part) => !both || part === p;
+  const shows = (p: typeof part) => !locked && (!both || part === p);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -147,6 +150,22 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
             ) : null}
             {both ? <Segmented options={[{ value: 'ingredients', label: 'Ingrédients' }, { value: 'etapes', label: 'Préparation' }]} value={part} onChange={setPart} /> : null}
           </Appear>
+
+          {locked ? (
+            <Appear index={2} style={{ gap: 20 }}>
+              <View style={{ gap: 6 }}>
+                <AppText variant="h2" accessibilityRole="header">Ce qu’il te faut</AppText>
+                <AppText style={{ color: colors.muted, fontSize: 16.5, lineHeight: 25 }}>{recipe.ingredients.map((i, k) => (k ? i.name.charAt(0).toLowerCase() + i.name.slice(1) : i.name)).join(', ')}.</AppText>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+                <Lock size={24} color={colors.green} strokeWidth={2.5} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <AppText variant="h2" style={{ fontSize: 18, lineHeight: 24 }}>Recette Premium</AppText>
+                  <AppText style={{ color: colors.muted }}>{`Les quantités, les ${recipe.steps.length} étapes et le mode cuisine s’ouvrent avec Premium.`}</AppText>
+                </View>
+              </View>
+            </Appear>
+          ) : null}
 
           {ingredients.length && shows('ingredients') ? (
             <Animated.View key="ingredients" entering={FadeIn.duration(220)}>
@@ -194,7 +213,7 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' }}>
         <IconButton icon={ChevronLeft} label="Retour" bg={colors.bar} onPress={back} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <IconButton icon={CalendarPlus} label="Mettre dans ma semaine" bg={colors.bar} onPress={() => setPlanning(true)} />
+          <IconButton icon={CalendarPlus} label="Mettre dans ma semaine" bg={colors.bar} onPress={() => (premium ? setPlanning(true) : router.push('/premium'))} />
         {recipe.source === 'manuel'
           ? <IconButton icon={PencilLine} label="Modifier la recette" bg={colors.bar} onPress={() => router.push({ pathname: '/recette/nouvelle', params: { id: recipe.id } })} />
           : <HeartButton id={recipe.id} title={recipe.title} saved={saved} />}
@@ -202,8 +221,9 @@ function Fiche({ recipe, saved, cooked }: { recipe: Recipe; saved: boolean; cook
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 4, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
-        {recipe.ingredients.length ? <Button variant="secondary" label={cart.label} disabled={cart.disabled} onPress={cart.onPress} haptic={false} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
-        {recipe.steps.length ? <Button label={resumable && resumable.step > 0 ? 'Reprendre' : 'Cuisiner'} onPress={() => cook()} style={[{ flex: 1, paddingHorizontal: 8 }, shadow]} /> : null}
+        {locked ? <Button label="Débloquer cette recette" onPress={() => router.push('/premium')} style={[{ flex: 1 }, shadow]} /> : null}
+        {!locked && recipe.ingredients.length ? <Button variant="secondary" label={cart.label} disabled={cart.disabled} onPress={cart.onPress} haptic={false} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
+        {!locked && recipe.steps.length ? <Button label={resumable && resumable.step > 0 ? 'Reprendre' : 'Cuisiner'} onPress={() => cook()} style={[{ flex: 1, paddingHorizontal: 8 }, shadow]} /> : null}
       </View>
 
       <PlanSheet recipe={planning ? recipe : null} onClose={() => setPlanning(false)} />

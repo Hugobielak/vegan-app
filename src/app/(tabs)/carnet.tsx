@@ -16,6 +16,7 @@ import { WeekStrip } from '@/components/recettes/WeekStrip';
 import { useSemaine, weekAhead } from '@/lib/semaine';
 import { isFresh, stopCooking, useCooking } from '@/lib/cooking';
 import { photoSource } from '@/lib/photos';
+import { usePremium } from '@/lib/premium';
 import { findRecipe, ideasOfTheDay, searchRecipes, timesCooked, useCarnet, type Cooked, type Filter, type Recipe } from '@/lib/recipes';
 import { colors, lift } from '@/theme/theme';
 
@@ -96,6 +97,7 @@ export default function Carnet() {
   const carnet = useCarnet();
   const shots = carnet.cooked.filter((k): k is Cooked & { photo: string } => !!k.photo).slice(0, 12);
   const cooking = useCooking();
+  const { premium, opens } = usePremium();
   const menu = useSemaine();
   const focused = useIsFocused();
   const [filter, setFilter] = useState<Filter>('tout');
@@ -105,8 +107,9 @@ export default function Carnet() {
   const [today] = useState(() => new Date());
 
   const deferred = useDeferredValue(query);
-  const list = searchRecipes(carnet, filter, deferred);
-  const ideas = ideasOfTheDay(carnet, today);
+  // Ce qu'on peut cuisiner tout de suite passe devant.
+  const list = searchRecipes(carnet, filter, deferred).sort((a, b) => Number(!opens(a)) - Number(!opens(b)));
+  const ideas = ideasOfTheDay(carnet, today, 7, premium ? undefined : opens);
   const current = cooking && isFresh(cooking, today.getTime()) ? findRecipe(carnet, cooking.recipeId) : undefined;
   const empty = !deferred ? EMPTY[filter] : undefined;
   const visible = list.slice(0, shown);
@@ -144,7 +147,7 @@ export default function Carnet() {
         <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><MotionContext.Provider value={focused && !away}><Ideas ideas={ideas} moving={focused && !away} /></MotionContext.Provider></Appear></Animated.View>
       ) : null}
 
-      {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} /></Appear></Animated.View> : null}
+      {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} locked={!premium} /></Appear></Animated.View> : null}
 
       {!query && shots.length ? <Animated.View layout={layout} entering={FadeIn.duration(300)} exiting={FadeOut.duration(120)}><Dishes shots={shots} carnet={carnet} /></Animated.View> : null}
 
@@ -156,7 +159,7 @@ export default function Carnet() {
             <View key={c} style={{ flex: 1, gap: 24 }}>
               {column.map((r, i) => (
                 <Animated.View key={r.id} layout={layout} entering={FadeInDown.delay(Math.min((i % (PAGE / 2)) * 2 + c, 7) * 45).duration(380)} exiting={FadeOut.duration(110)}>
-                  <RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} />
+                  <RecipeCard recipe={r} locked={!opens(r)} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} />
                 </Animated.View>
               ))}
             </View>

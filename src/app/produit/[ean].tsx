@@ -24,6 +24,7 @@ import { analyzeVegan, fetchProduct, inSentence, productName, type OffProduct } 
 import { listLabel, productLabel } from '@/lib/label';
 import type { IngredientStatus, VeganAnalysis } from '@/lib/verdict';
 import { recipesWith } from '@/lib/pairings';
+import { usePremium } from '@/lib/premium';
 import { timesCooked, useCarnet } from '@/lib/recipes';
 import { recordScan } from '@/lib/scans';
 import type { ScanVerdict } from '@/lib/database.types';
@@ -178,6 +179,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const meta = [productLabel(product.brands?.split(',')[0]), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
   const image = photoOf(product);
   const carnet = useCarnet();
+  const { opens } = usePremium();
   const cook = recipesWith(carnet, swap ? null : product, swap?.item ?? name);
   // Le titre ne prend la couleur que si la nouvelle est tranchée.
   const ink = vegan ? colors.green : verdict === 'non_vegan' ? colors.roseInk : colors.ink;
@@ -266,7 +268,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
                 <Food3D id={cook.food} size={52} />
               </View>
               <View style={{ flexDirection: 'row', gap: 16 }}>
-                {cook.recipes.map((r) => <View key={r.id} style={{ flex: 1 }}><RecipeCard recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} /></View>)}
+                {cook.recipes.map((r) => <View key={r.id} style={{ flex: 1 }}><RecipeCard locked={!opens(r)} recipe={r} saved={carnet.saved.includes(r.id)} cooked={timesCooked(carnet, r.id)} /></View>)}
               </View>
             </Appear>
           ) : null}
