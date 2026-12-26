@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AppState, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -26,7 +26,7 @@ const LOCK_MS = 320;
 export default function ScanScreen() {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, checkPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState('');
@@ -50,6 +50,12 @@ export default function ScanScreen() {
       };
     }, []),
   );
+
+  // Au retour des réglages du téléphone, l'autorisation peut avoir changé.
+  useEffect(() => {
+    const back = AppState.addEventListener('change', (s) => { if (s === 'active') void checkPermission(); });
+    return () => back.remove();
+  }, [checkPermission]);
 
   function open(ean: string) {
     if (locked.current) return;
@@ -117,9 +123,7 @@ export default function ScanScreen() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 18 }}>
         {!permission ? null : !granted ? (
           <Notice mood="wave" title="On a besoin de l’appareil photo" text={blocked ? 'L’accès a été refusé. Active « Appareil photo » dans les réglages du téléphone.' : 'Uniquement pour lire les codes-barres. Aucune photo n’est enregistrée.'}>
-            <PressableScale onPress={blocked ? () => Linking.openSettings() : requestPermission} style={{ height: 58, borderRadius: 29, paddingHorizontal: 30, marginTop: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <AppText variant="label" style={{ fontSize: 16.5, lineHeight: 22 }}>{blocked ? 'Ouvrir les réglages' : 'Autoriser la caméra'}</AppText>
-            </PressableScale>
+            <Button label={blocked ? 'Ouvrir les réglages' : 'Autoriser la caméra'} onPress={blocked ? () => void Linking.openSettings() : requestPermission} style={{ marginTop: 14, paddingHorizontal: 30 }} />
           </Notice>
         ) : (
           <>

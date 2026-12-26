@@ -47,6 +47,8 @@ export default function Semaine() {
   const change = (d: Day) => (premium ? setPicking(d) : router.push('/premium'));
   const planned = days.flatMap((d) => (d.recipe ? [d.recipe] : []));
   const people = profile?.household_size ?? 1;
+  // Seul à table, on cuisine la recette entière : le prix compte toutes ses parts, on le dit.
+  const portions = planned.reduce((n, r) => n + r.servings, 0);
   const choices = suggestions(menu, carnet, now).slice(0, 24);
 
   function pick(id: string | null) {
@@ -74,7 +76,7 @@ export default function Semaine() {
             {planned.length ? (
               <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
                 <CountUp value={menuPrice(planned, people)} format={euros} variant="h2" style={{ color: colors.green, fontVariant: ['tabular-nums'] }} />
-                <AppText variant="caption">{people > 1 ? `pour ${people}, estimé` : 'estimé'}</AppText>
+                <AppText variant="caption">{people > 1 ? `pour ${people}, estimé` : `${portions}\u00A0parts, estimé`}</AppText>
               </View>
             ) : <AppText style={{ color: colors.muted, marginTop: 8 }}>Brocco s’occupe des idées.</AppText>}
             {!premium && example ? <AppText variant="caption" style={{ marginTop: 2 }}>Un exemple, d’après tes goûts</AppText> : null}
@@ -134,9 +136,9 @@ function Tonight({ recipe, onSwap }: { recipe: Recipe; onSwap: () => void }) {
       <PressableScale accessibilityLabel={`Ce soir : ${recipe.title}, ${factsOf(recipe)}`} onPress={() => open(recipe)} scaleTo={0.98} style={[{ height: 250, borderRadius: radius.xl, backgroundColor: colors.photoShade }, lift]}>
         <View style={{ flex: 1, borderRadius: radius.xl, overflow: 'hidden' }}>
           <RecipePhoto recipe={recipe} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <PhotoShade from={0.3} />
+          <PhotoShade from={0.1} />
           <View style={{ position: 'absolute', left: 22, right: 22, bottom: 20, gap: 4 }}>
-            <AppText variant="label" style={{ color: colors.white, opacity: 0.86 }}>Ce soir</AppText>
+            <AppText variant="label" style={{ color: colors.white }}>Ce soir</AppText>
             <AppText variant="title" numberOfLines={2} style={{ fontSize: 27, color: colors.white }}>{recipe.title}</AppText>
             <AppText variant="label" style={{ color: colors.white, opacity: 0.86 }}>{factsOf(recipe)}</AppText>
           </View>
