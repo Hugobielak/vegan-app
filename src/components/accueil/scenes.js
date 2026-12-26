@@ -1,5 +1,5 @@
 import { anime, apres, chaque, clamp, compte, lerp, monte, oublie, polices, REDUIT, RESSORT, surgit, T, titre, tourne } from './moteur';
-import { objets, photos } from './ressources.json';
+import { objets, photos, vignettes } from './ressources.json';
 
 /** L'accueil et le paywall : un écran par `S.nom`, dessinés en HTML et animés par `moteur.js`. */
 const NB = '\u00A0', image = (b64) => `data:image/webp;base64,${b64}`, ph = (id) => image(photos[id]), as = (nom) => image(objets[nom]);
@@ -51,6 +51,7 @@ function fond(id, { op = 1, d = 0.95 } = {}) {
 const cta = () => tel.querySelector('#cta');
 function bouton(t, { eteint = false, lien } = {}) {
   const b = cta(), s = b.firstElementChild;
+  if (t && b.hidden) monte(b, 0, 20, 0.4);
   b.hidden = !t;
   if (t && s.textContent !== t) { s.textContent = t; anime(s, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 0.4); }
   b.disabled = eteint;
@@ -194,13 +195,18 @@ S.regime = {
 };
 
 /* ===== Le vrai tri, montré ===== */
+/** La place de chaque dîner choisi, trois puis deux, chacun entier, mesurée depuis sa place dans l'écran suivant : les cartes y passent sans coupure. */
+let places = null;
+const pose = ({ x, y, r, s }) => `translate(-50%,0) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
 const auMur = () => { rep.menu = semaine(); let trop = app.plats.length - 70; return app.plats.slice().reverse().filter((p) => rep.menu.includes(p) || trop-- <= 0); };
 S.tri = {
-  html: () => `<div class="mur">${auMur().sort((a, b) => (app.plats.indexOf(a) * 37) % 70 - (app.plats.indexOf(b) * 37) % 70).map((p) => `<img data-i="${p.id}" src="${ph(p.id)}" alt="">`).join('')}</div><div class="centre"><strong id="tot"></strong><p id="etape" aria-live="polite"></p></div>`,
+  html: () => `<div class="mur">${auMur().sort((a, b) => (app.plats.indexOf(a) * 37) % 70 - (app.plats.indexOf(b) * 37) % 70).map((p) => `<img data-i="${p.id}" src="${image(vignettes[p.id])}" alt="">`).join('')}</div><div class="file elus">${rep.menu.map((p) => `<article><img src="${ph(p.id)}" alt=""></article>`).join('')}</div><div class="centre"><strong id="tot"></strong><p id="etape" aria-live="polite"></p></div>`,
   entre() {
     fond(null);
     bouton('');
-    rep.menu = semaine();
+    // Les grandes photos se préparent pendant le tri : elles sont nettes dès qu'elles apparaissent.
+    const elus = qa('.elus article');
+    elus.forEach((e) => e.firstChild.decode().catch(() => {}));
     const im = qa('.mur img'), tot = q('#tot'), dit = (n0, n, t) => { compte(tot, n0, n, 0.5); q('#etape').textContent = t; monte(q('#etape'), 0, 14, 0.4); };
     im.forEach((x, i) => anime(x, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], 0.5, 0.05 + ((i * 7) % 40) * 0.012));
     const tombe = (f) => im.filter((x) => !x.dataset.x && !f(plat(x.dataset.i))).forEach((x, i) => { x.dataset.x = 1; anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(90px) rotate(${i % 2 ? 20 : -20}deg) scale(.6)` }], 0.55, (i % 12) * 0.025, 'cubic-bezier(.5,0,.9,.5)'); });
@@ -212,19 +218,26 @@ S.tri = {
     t += 0.95;
     if (m < r) { apres(t, () => { tombe((p) => (passe(p) && dansLeTemps(p)) || rep.menu.includes(p)); app.vibre('doux'); dit(r, m, 'tiennent dans ta soirée'); }); t += 0.95; }
     apres(t, () => {
-      tombe((p) => rep.menu.includes(p));
+      // Les autres s'effacent ; les cinq élus grandissent, quittent le mur et se rangent, sans se couvrir.
+      im.filter((x) => !x.dataset.x && !rep.menu.includes(plat(x.dataset.i))).forEach((x) => anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }], 0.35, 0, 'ease-out'));
       app.vibre('succes');
       dit(m, DINERS, 'pour ta semaine');
-      // Les cinq élus se rangent sous le compte.
-      const b = cadre(tel), L = b.width * 0.172, bas = cadre(q('#etape')).bottom - b.top + 22 + L * 0.7;
-      rep.menu.forEach((p, i) => {
-        const x = im.find((e) => e.dataset.i === p.id), r = cadre(x), k = L / r.width;
-        x.style.zIndex = 3; x.style.position = 'relative';
-        anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${b.width * (0.5 + (i - 2) * 0.186) - (r.left - b.left + r.width / 2)}px,${bas - (r.top - b.top + r.height / 2)}px) scale(${k}) rotate(${(i - 2) * 3}deg)` }], 0.75, 0.1 + i * 0.05);
+      const t = cadre(tel), f = cadre(q('.elus')), c = q('.centre'), L = elus[0].offsetWidth, H = f.height, monteDe = t.height * 0.17, haut0 = cadre(q('#etape')).bottom - t.top - monteDe + 30, G = 14, s = Math.min((t.width * 0.285) / L, (t.height - app.marges.bas - 26 - haut0 - G) / 2 / H);
+      anime(c, [{ transform: 'none' }, { transform: `translateY(${-monteDe}px)` }], 0.7, 0.1);
+      places = elus.map((_, i) => ({ x: (i < 3 ? i - 1 : i - 3.5) * (L * s + G), y: t.top + haut0 + H * s * (i < 3 ? 0.5 : 1.5) + (i < 3 ? 0 : G) - f.top - H / 2, r: [-2, 1, 2, 1.5, -1.5][i], s }));
+      elus.forEach((e, i) => {
+        const v = im.find((x) => x.dataset.i === rep.menu[i].id), r = cadre(v), but = places[i], r0 = 0.12 + i * 0.09;
+        const de = { x: r.left + r.width / 2 - t.left - t.width / 2, y: r.top + r.height / 2 - f.top - H / 2, r: 0, s: r.width / L };
+        const haut = { x: lerp(de.x, but.x, 0.55), y: lerp(de.y, but.y, 0.45) - 30, r: but.r * 0.4, s: s * 1.1 };
+        anime(e, [{ transform: pose(de), easing: 'cubic-bezier(.4,0,.7,.8)' }, { transform: pose(haut), offset: 0.5, easing: 'cubic-bezier(.2,.6,.3,1)' }, { transform: pose(but) }], 0.8, r0, 'linear');
+        apres(r0, () => { e.style.visibility = 'visible'; v.style.visibility = 'hidden'; });
+        apres(r0 + 0.7, () => app.vibre('doux'));
       });
     });
-    apres(t + 1.55, () => { verrou = -1; suivant(); });
+    apres(t + 2.1, () => { verrou = -1; suivant(); });
   },
+  // Les photos continuent dans l'écran suivant : ici, elles disparaissent aussitôt.
+  sort(v) { if (places) places.photos = [...v.querySelectorAll('.elus img')]; v.querySelector('.elus').remove(); },
 };
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const resume = () => `Pour ${rep.table}, ${rep.menu.every((p) => p.m <= rep.minutes) && rep.minutes < 60 ? `${rep.minutes}${NB}min max, ` : ''}${eur(moyenne(rep.menu))} par personne`;
@@ -346,15 +359,22 @@ S.reglages = {
   },
 };
 S.cartes = {
-  html: () => `${tete('Ta semaine<br>est prête.', resume())}<div class="file">${rep.menu.map((p, i) => `<article data-i="${i}"><img src="${ph(p.id)}" alt=""><div><i>${JOURS[i]}</i><h2>${p.t}</h2><p>${p.m}${NB}min, ${eur(p.p)} par personne</p></div></article>`).join('')}</div><div class="points">${JOURS.map((j, i) => `<button data-i="${i}" aria-label="${j}">${j[0]}</button>`).join('')}</div>`,
+  html: () => `${tete('Ta semaine<br>est prête.', resume())}<div class="file">${rep.menu.map((p, i) => `<article data-i="${i}" style="z-index:${5 - i}"><img${places ? '' : ` src="${ph(p.id)}"`} alt=""><div><i>${JOURS[i]}</i><h2>${p.t}</h2><p>${p.m}${NB}min, ${eur(p.p)} par personne</p></div></article>`).join('')}</div><div class="points">${JOURS.map((j, i) => `<button data-i="${i}" aria-label="${j}">${j[0]}</button>`).join('')}</div>`,
   entre() {
     fond(null); entete(); bouton('Je veux cette semaine');
     const a = qa('article'), b = qa('.points button');
     let ici = 0, p = -1.5, auto = T + 3.2, x0 = null, dx = 0;
     const met = (i) => { ici = clamp(i, 0, 4); b.forEach((e, j) => e.setAttribute('aria-pressed', ici === j)); };
     met(0);
+    // Venues du tri, les cartes partent de leur place, avec les mêmes photos déjà affichées.
+    const de = places, t0 = T;
+    places = null;
+    if (de) {
+      p = 0;
+      auto = T + 4;
+      a.forEach((e, i) => { e.firstChild.replaceWith(de.photos[i]); anime(e.lastChild, [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.45); });
+    } else a.forEach((e, i) => anime(e, [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.15 + i * 0.06));
     b.forEach((e, i) => { surgit(e, 0.6 + i * 0.05); e.onclick = () => { app.vibre('doux'); met(i); auto = T + 7; }; });
-    a.forEach((e, i) => anime(e, [{ opacity: 0 }, { opacity: 1 }], 0.4, 0.15 + i * 0.06));
     const f = q('.file');
     f.onpointerdown = (e) => { x0 = doigtX(e); f.setPointerCapture(e.pointerId); };
     f.onpointermove = (e) => { if (x0 !== null) dx = doigtX(e) - x0; };
@@ -362,7 +382,11 @@ S.cartes = {
     chaque((dt) => {
       if (T > auto) { auto = T + 2.3; met((ici + 1) % 5); }
       p = lerp(p, ici - dx / 270, 1 - Math.exp(-dt * 9));
-      a.forEach((e, i) => { const r = i - p; e.style.transform = `translate(-50%,0) translateX(${r * 276}px) rotate(${r * 4}deg) scale(${1 - Math.min(1, Math.abs(r)) * 0.09})`; e.firstChild.style.transform = `translateX(${-r * 34}px) scale(1.2)`; });
+      a.forEach((e, i) => {
+        const r = i - p, k = de && !REDUIT ? clamp((T - t0 - i * 0.04) / 0.75) : 1, g = 1 - (1 - k) ** 4, o = de?.[i] ?? { x: 0, y: 0, r: 0, s: 1 };
+        e.style.transform = pose({ x: lerp(o.x, r * 276, g), y: lerp(o.y, 0, g), r: lerp(o.r, r * 4, g), s: lerp(o.s, 1 - Math.min(1, Math.abs(r)) * 0.09, g) });
+        e.firstChild.style.transform = `translateX(${-r * 34 * g}px) scale(${lerp(1, 1.2, g)})`;
+      });
     });
   },
 };
@@ -519,7 +543,8 @@ S.scanner = {
       anime(p, [{ opacity: 1, transform: 'translate(-50%,-50%) translateX(110cqw) rotate(16deg)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], 0.7, 0, 'cubic-bezier(.2,1.1,.35,1)');
       monte(om, 0.45, 0, 0.3);
       apres(0.7, () => { app.vibre('doux'); anime(ci, [{ transform: 'none' }, { transform: 'scale(.94)', offset: 0.4 }, { transform: 'none' }], 0.4); });
-      anime(ra, [{ opacity: 0, top: '10%' }, { opacity: 1, top: '20%', offset: 0.12 }, { opacity: 1, top: '88%', offset: 0.55 }, { opacity: 1, top: '20%', offset: 0.92 }, { opacity: 0, top: '10%' }], 1, 0.85, 'ease-in-out');
+      const haut = (k) => `translateY(${ci.clientHeight * k}px)`;
+      anime(ra, [{ opacity: 0, transform: haut(0.1) }, { opacity: 1, transform: haut(0.2), offset: 0.12 }, { opacity: 1, transform: haut(0.88), offset: 0.55 }, { opacity: 1, transform: haut(0.2), offset: 0.92 }, { opacity: 0, transform: haut(0.1) }], 1, 0.85, 'ease-in-out');
       apres(1.85, () => {
         app.vibre(o.oui ? 'succes' : 'fort');
         ci.style.color = c;
@@ -566,12 +591,14 @@ S.annee = {
     apres(0.95, () => app.vibre('fort'));
     // Les pièces sortent de la somme et tombent dans le bocal ; si le repas coûte déjà peu, ce sont des assiettes.
     const haut0 = q('.an').offsetTop + som.offsetTop + som.offsetHeight * 0.55 - bo.offsetTop, or = gainEuros() > 0, R = L * 0.093, N = 58, b = [];
+    // L'image des pièces n'est écrite qu'une fois, pour toutes.
+    if (or) tas.innerHTML = `<style>.pieces i{background:url(${as('pieces')}) 0 0/800% 100%}</style>`;
     for (let i = 0; i < N; i++) {
       const m = document.createElement(or ? 'i' : 'img');
       if (!or) { m.src = as(SERVICE[i % SERVICE.length]); m.alt = ''; }
       tas.append(m);
       const w = R * 2 * (or ? 1.28 : 1);
-      m.style.cssText = `width:${w}px;height:${w}px;margin:${-w / 2}px;visibility:hidden${or ? `;background:url(${as('pieces')}) 0 0/800% 100%` : ''}`;
+      m.style.cssText = `width:${w}px;height:${w}px;margin:${-w / 2}px;visibility:hidden`;
       b.push({ m, x: L * (0.32 + 0.36 * ((i * 0.618) % 1)), y: haut0, vx: (i % 2 ? -1 : 1) * 30, vy: -60, a: (i * 67) % 70 - 35, tour: i * 3 % 8, face: [7, 1, 2, 6, 7, 1, 5, 6][i % 8], la: false, t: t0 + 0.05 + (i / N) * (D - 0.65), pose: false });
     }
     const comptes = [som, ...qa('.fait b')], ventre = 0.91, fondB = H * 0.885, coin = L * 0.22;
@@ -638,20 +665,23 @@ S.annee = {
   },
 };
 
-/* Brocco se présente et tend un badge à remplir : le prénom revient ensuite tout au long du parcours. */
+/* Brocco se présente, un badge à remplir posé sur la tête : le prénom revient ensuite tout au long du parcours.
+   Le badge est déjà au-dessus de la place du clavier : quand on écrit, rien ne bouge, sauf le bouton. */
 const BONJOUR = `Moi, c’est Brocco.<br>Et toi${NB}?`;
 S.brocco = {
-  html: () => `${tete(BONJOUR)}<div class="astre"></div><div class="colline loin"></div><div class="colline"></div><div class="tendu"><i></i><div class="lui"><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div><label class="badge"><span>Je m’appelle</span><input id="nom" maxlength="16" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ton prénom"></label></div>`,
+  html: () => `${tete(BONJOUR)}<div class="astre"></div><div class="colline loin"></div><div class="colline"></div><div class="tendu"><div class="lui"><i></i><img src="${as('b-content')}" alt=""><img src="${as('b-joie')}" alt=""></div><label class="badge"><span>Je m’appelle</span><input id="nom" maxlength="16" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ton prénom"></label></div>`,
   entre() {
     fond(null);
     entete();
-    const i = q('#nom'), lui = q('.lui'), [un, deux] = lui.children, h = q('h1');
+    const i = q('#nom'), lui = q('.lui'), badge = q('.badge'), [, un, deux] = lui.children, h = q('h1');
     i.value = rep.nom;
     anime(q('.astre'), [{ opacity: 0, transform: 'translate(-50%,30cqh) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,0)' }], 1.1, 0.1);
     qa('.colline').forEach((c, n) => anime(c, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.8, 0.05 + n * 0.12));
-    anime(q('.badge'), [{ opacity: 0, transform: 'translateY(60cqh) rotate(14deg)' }, { opacity: 1, transform: 'translateY(-12px) rotate(-4deg)', offset: 0.65 }, { opacity: 1, transform: 'rotate(-2deg)' }], 0.9, 0.35, 'cubic-bezier(.2,.9,.3,1)');
-    anime(lui, [{ opacity: 0, transform: 'translate(-50%,75%)' }, { opacity: 1, transform: 'translate(-50%,-7%)', offset: 0.6 }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.6, 0.95, 'cubic-bezier(.3,.8,.4,1)');
-    apres(1.3, () => app.vibre('doux'));
+    // Brocco surgit, puis le badge lui tombe sur la tête.
+    const debout = { transform: 'translate(-50%,0)' }, tasse = { transform: 'translate(-50%,0) scale(1.06,.91)' };
+    anime(lui, [{ transform: 'translate(-50%,120%)' }, debout], 0.6, 0.25, 'cubic-bezier(.2,1.1,.35,1)');
+    anime(badge, [{ opacity: 0, transform: 'translateY(-45cqh) rotate(9deg)' }, { opacity: 1, transform: 'translateY(-30cqh) rotate(7deg)', offset: 0.3 }, { opacity: 1, transform: 'translateY(8px) rotate(-3deg)', offset: 0.78 }, { opacity: 1, transform: 'rotate(-2deg)' }], 0.6, 0.6, 'cubic-bezier(.5,0,.6,1)');
+    apres(1.05, () => { app.vibre('doux'); anime(lui, [debout, tasse, { transform: 'translate(-50%,0) scale(.98,1.03)', offset: 0.7 }, debout], 0.45, 0, 'ease-out'); });
     let salue = '', prochain = 0;
     /** Le titre répond à la personne, une fois qu'elle a fini d'écrire. */
     const repond = (n, r) => {
@@ -675,8 +705,7 @@ S.brocco = {
     };
     const page = el;
     page.onpointerdown = (e) => { if (!e.target.closest('.badge')) i.blur(); };
-    i.onfocus = () => page.classList.add('tape');
-    i.onblur = () => { page.classList.remove('tape'); i.value = rep.nom; scrollTo(0, 0); };
+    i.onblur = () => { i.value = rep.nom; remonte(); };
     i.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.ok(); } };
     chaque(() => {
       if (prochain && T > prochain) {
@@ -684,23 +713,24 @@ S.brocco = {
         repond(rep.nom, 0);
         if (rep.nom) {
           app.vibre('succes');
-          anime(lui, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,-10%) rotate(-3deg)', offset: 0.35 }, { transform: 'translate(-50%,0)' }], 0.55);
-          const r = cadre(lui), t = cadre(tel);
-          miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height * 0.3, 22, ['#FFD675', '#8FCB5B', '#E8604A', '#fff'], 1.2);
+          anime(lui, [debout, tasse, debout], 0.5, 0, 'ease-out');
+          const r = cadre(badge), t = cadre(tel);
+          miettes(r.left - t.left + r.width / 2, r.top - t.top + r.height * 0.5, 22, ['#FFD675', '#8FCB5B', '#E8604A', '#fff'], 1.2);
         }
       }
-      if (!REDUIT) lui.style.rotate = `${Math.sin(T * 1.7) * 2}deg`;
     });
   },
   // Le clavier se range avant de passer à la suite.
   ok() { q('#nom').blur(); suivant(); },
 };
-/** Hauteur du clavier : le bouton et le badge se posent au-dessus. Sur Android, la page a parfois déjà rétréci d'autant. */
+/** iOS décale parfois la page pour montrer le champ : on la remet en place, seulement si elle a bougé. */
+const remonte = () => { if (scrollY || scrollX) scrollTo(0, 0); };
+/** Hauteur du clavier : le bouton se pose au-dessus. Sur Android, la page a parfois déjà rétréci d'autant. */
 let hauteur = 0;
 export function clavier(h) {
   if (!h || !hauteur) hauteur = Math.max(hauteur, innerHeight);
   if (tel) tel.style.setProperty('--clavier', `${Math.max(0, Math.round(h - (hauteur - innerHeight)))}px`);
-  scrollTo(0, 0);
+  remonte();
 }
 
 /* Le prix d'un repas : une réglette, et autant de vraies assiettes que ce prix en paie chez nous. */

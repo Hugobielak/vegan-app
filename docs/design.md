@@ -76,7 +76,8 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 ## L'accueil et le paywall (`/bienvenue`, `/premium`)
 
 - De vraies photos sur des aplats de couleur, en HTML animé (`src/components/accueil`), dans une vue web (`'use dom'`) pour marcher dans Expo Go. `scenes.js` : un écran par `S.nom`. `moteur.js` : une seule horloge et les animations. `Parcours.tsx` : le côté natif (achat, vibrations, barre d'état, issue de secours).
-- Le prénom (`S.brocco`) : un badge tendu par Brocco, le titre répond « Enchanté » une fois le prénom écrit. Clavier ouvert, badge et bouton restent au-dessus (`clavier`). 16 lettres au plus, comme dans les réglages.
+- Le prénom (`S.brocco`) : un badge posé sur la tête de Brocco, le titre répond « Enchanté » une fois le prénom écrit. Le badge est toujours au-dessus de la place du clavier : quand on écrit, seul le bouton monte (`clavier`). Ne rien faire bouger d’autre, iOS décale la page dès que le champ est caché. 16 lettres au plus, comme dans les réglages.
+- Le tri (`S.tri`) : le mur utilise les `vignettes` (168 px), jamais les grandes photos. Les cinq dîners retenus s’affichent entiers, sans se couvrir, puis les mêmes photos deviennent les cartes de la semaine.
 - La fin (`S.fin`) : « À table, prénom ! », Brocco derrière la photo du dîner du soir, une vraie recette de l'app. Garder l'espace entre sa tête et le prénom.
 - Ordre (`demarre`) : ouverture, prénom, habitudes, combien et temps, régime, scan, prix d'un repas, comparaison, envies, tri, semaine, un an, essai, prix, fin. Depuis l'app, `/premium` n'ouvre que l'essai et le prix.
 - Les assiettes rondes viennent d'Unsplash, détourées par `scripts/3d/accueil/assiettes.py` : elles illustrent, elles ne sont pas toutes des recettes de l'app. Jamais de viande, d'œuf ni de fromage visible.

@@ -145,8 +145,9 @@
   z-index: 5;
   left: var(--m);
   right: var(--m);
-  bottom: calc(max(var(--bas) + 18px,var(--clavier) + 12px));
-  transition: bottom .28s cubic-bezier(.2,.8,.2,1);
+  bottom: calc(var(--bas) + 18px);
+  transform: translateY(calc(-1*max(0px,var(--clavier) - var(--bas) - 6px)));
+  transition: transform .3s cubic-bezier(.3,.8,.2,1);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2451,6 +2452,7 @@
 
 :where(#onb) .cible u {
   position: absolute;
+  top: 0;
   left: 5%;
   right: 5%;
   height: 5px;
@@ -2971,39 +2973,35 @@
 }
 
 :where(#onb) .tendu {
-  --pied: max(var(--bas) + 128px,var(--clavier) + 92px);
-  --h: 128px;
-  --titre: calc(76px + min(22.6cqw,11.1cqh));
-  --libre: calc(100cqh - var(--haut) - var(--pied) - var(--h) - var(--titre));
+  --h: 124px;
   position: absolute;
   z-index: 2;
   left: calc(var(--m) + 4px);
   right: calc(var(--m) + 4px);
-  bottom: var(--pied);
+  top: calc(var(--haut) + 92px + min(22.6cqw,11.1cqh));
   height: var(--h);
-  transition: bottom .28s cubic-bezier(.2,.8,.2,1);
 }
 
-:where(#onb) .tendu>i {
-  position: absolute;
-  left: 3%;
-  right: 3%;
-  bottom: -18px;
-  height: 38px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side,rgba(30,70,20,.42),transparent);
-}
-
+/* Brocco porte le badge sur la tête, les pieds sur la colline. */
 :where(#onb) .e-brocco .lui {
   position: absolute;
   left: 50%;
-  bottom: calc(100% - var(--t)*.29);
-  --t: clamp(0px,var(--libre)*1.36,40cqh);
-  height: var(--t);
+  top: calc(100% - 16px);
+  bottom: auto;
+  height: min(42cqh,calc(100cqh - var(--haut) - var(--bas) - 92px - min(22.6cqw,11.1cqh) - var(--h) - 100px));
   aspect-ratio: 380/480;
   transform: translate(-50%,0);
-  transform-origin: 50% 90%;
-  transition: height .28s cubic-bezier(.2,.8,.2,1),bottom .28s cubic-bezier(.2,.8,.2,1);
+  transform-origin: 50% 100%;
+}
+
+:where(#onb) .e-brocco .lui>i {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -14px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,rgba(30,70,20,.42),transparent);
 }
 
 :where(#onb) .e-brocco .lui img {
@@ -3014,7 +3012,6 @@
   object-fit: contain;
   object-position: 50% 100%;
   transition: opacity .16s;
-  transform-origin: 50% 100%;
 }
 
 :where(#onb) .badge {
@@ -3061,33 +3058,19 @@
 
 @container (max-height:700px) {
   :where(#onb) .tendu {
-    --h: 108px;
+    --h: 104px;
+    top: calc(var(--haut) + 66px + min(22.6cqw,11.1cqh));
   }
 }
 
-:where(#onb) .e-brocco .tete {
-  transition: transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s;
-  transform-origin: 50% 0;
+:where(#onb) .elus {
+  pointer-events: none;
+  z-index: 3;
 }
 
-:where(#onb) .tape .tete {
-  transform: translateY(-12px) scale(.84);
-}
-
-:where(#onb) .tape .tendu {
-  --h: 104px;
-  --pied: calc(var(--clavier) + 86px);
-  --titre: calc(52px + min(18.6cqw,9.2cqh));
-}
-
-@container (max-height:600px) {
-  :where(#onb) .tape .tete {
-    opacity: 0;
-  }
-
-  :where(#onb) .tape .tendu {
-    --titre: 58px;
-  }
+:where(#onb) .elus article {
+  visibility: hidden;
+  will-change: transform;
 }
 
 :where(#onb) .e-essayer .ciel {
