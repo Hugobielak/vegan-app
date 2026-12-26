@@ -1,0 +1,43 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "categories": [
+      "FOOD_AND_DRINK",
+      "LIFESTYLE"
+    ],
+    "info": {
+      "fr-FR": {
+        "title": "Vegato : Recette Vegan & Scan",
+        "subtitle": "Menu végétarien, idées repas",
+        "description": "On mange quoi ce soir ? Et ce produit, il est vegan ou pas ? Vegato répond aux deux.\n\nScanne tes produits, choisis parmi 155 recettes 100 % vegan et pars faire tes courses avec une liste déjà rangée. Que tu sois vegan, végétarien ou simplement curieux, Brocco le brocoli te guide.\n\nVEGAN OU PAS ? SCANNE, TU SAIS\n• Une réponse claire : vegan, végétarien, pas vegan ou à vérifier\n• L’ingrédient qui pose problème est nommé, additifs compris\n• Une idée pour remplacer beaucoup de produits qui ne sont pas vegan\n• Un doute ? Vegato te le dit, au lieu de deviner\n• Scans illimités et gratuits\n\nDES RECETTES VEGAN QUI NE COÛTENT PAS CHER\n• Plus de 100 recettes qui reviennent à 2 € ou moins par personne (prix estimé)\n• Près de 90 recettes prêtes en 30 minutes ou moins\n• Currys, burgers, pâtes, soupes, brunchs, brownies et cookies\n• Protéines estimées, et quantités qui suivent le nombre de personnes\n• Mode cuisine pas à pas, avec les minuteurs\n\nCUISINE AVEC CE QUE TU AS\nTouche tes ingrédients, lance le mélange et découvre les recettes qui vont avec. Tu vois aussi ce qu’il te manque.\n\nTA RECETTE PRÉFÉRÉE, EN VERSION VEGAN\nColle le lien d’une recette trouvée sur un site de cuisine. Vegato repère les ingrédients d’origine animale et te propose par quoi les remplacer. Ajoute aussi tes propres recettes à ton carnet.\n\nTA SEMAINE EST PRÊTE (AVEC PREMIUM)\n1. Vegato te propose sept dîners selon tes goûts.\n2. Tu changes ceux qui ne te tentent pas.\n3. Les ingrédients partent dans ta liste de courses, additionnés et rangés par rayon.\n\nSIMPLE, DÈS LA PREMIÈRE MINUTE\n• Aucun compte à créer\n• Aucune publicité\n• Recettes et liste de courses disponibles sans réseau\n\nGRATUIT\nScans illimités, 30 recettes, 1 mélange par jour, liste de courses et tes propres recettes.\n\nVEGATO PREMIUM\nLes 155 recettes, les mélanges illimités et le menu de la semaine. À l’année, tu choisis ton prix parmi trois, pour les mêmes fonctions. Un abonnement au mois existe aussi. Le prix est toujours affiché avant l’achat, et les nouveaux abonnés ont une semaine d’essai gratuit.\n\nLe paiement est prélevé sur ton compte Apple, à la fin de l’essai s’il y en a un. L’abonnement se renouvelle automatiquement, sauf si tu l’annules au moins 24 heures avant la fin de la période en cours. Tu peux le gérer ou l’annuler dans les réglages de ton compte Apple.\n\nLes informations sur les produits viennent d’Open Food Facts, une base libre et collaborative (licence ODbL). Elles peuvent être incomplètes : en cas d’allergie, vérifie toujours l’emballage.\n\nConditions d’utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nConfidentialité : https://claude.ai/artifact/HNydTzzCXagYvya4zgnhgu",
+        "keywords": [
+          "végétalien",
+          "végane",
+          "scanner",
+          "produit",
+          "ingrédient",
+          "courses",
+          "liste",
+          "protéine",
+          "végétale",
+          "lactose",
+          "semaine",
+          "facile"
+        ],
+        "promoText": "C’est le lancement ! Envie de manger plus vegan en janvier ? Scanne tes produits, c’est gratuit et illimité. Et ce soir, on mange quoi ? Brocco a des idées pas chères.",
+        "privacyPolicyUrl": "https://claude.ai/artifact/HNydTzzCXagYvya4zgnhgu",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            ".expo/vegato-store/v10/1-accueil-v10.png",
+            ".expo/vegato-store/v10/2-scan-v10.png",
+            ".expo/vegato-store/v10/3-aliments-v10.png",
+            ".expo/vegato-store/v10/4-recettes-v10.png",
+            ".expo/vegato-store/v10/5-menu-v10.png",
+            ".expo/vegato-store/v10/6-courses-v10.png",
+            ".expo/vegato-store/v10/7-cuisine-v10.png"
+          ]
+        }
+      }
+    }
+  }
+}
