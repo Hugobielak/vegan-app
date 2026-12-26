@@ -9,6 +9,10 @@ const q = (s) => el.querySelector(s), qa = (s) => [...el.querySelectorAll(s)];
 /** Alimentation, kg de CO2 par jour : Scarborough et al., Nature Food, 2023. */
 const CO2 = { vegan: 2.47, vege: 4.16, parfois: 5.37, souvent: 10.24 };
 const SEMAINES = 52, DINERS = 5;
+/** Les gains restent prudents : 3 dîners remplacés par semaine, même si l'app en propose 5, et pour une seule personne. */
+const COMPTES = 3;
+/** Départ du curseur, notre estimation : un couple dépense environ 445 € par mois à la maison (Insee, 2017), soit 3 à 4 € par dîner et par personne, un peu plus avec les prix d'aujourd'hui et les sorties. */
+const BUDGET = 5;
 const plat = (id) => app.plats.find((p) => p.id === id);
 const passe = (p, o = rep) => !o.regime.some((x) => p.r.includes(x));
 /** Toutes les recettes permises, dîners ou non : c'est le nombre annoncé dans l'app. */
@@ -29,9 +33,9 @@ function semaine() {
 }
 const moyenne = (l, k = 'p') => l.reduce((s, p) => s + p[k], 0) / l.length;
 const parDiner = () => moyenne(bons().length ? bons() : app.plats.filter((p) => passe(p)));
-const gainEuros = () => Math.max(0, Math.round((rep.budget - parDiner()) * DINERS * SEMAINES * rep.table / 10) * 10);
+const gainEuros = () => Math.max(0, Math.round((rep.budget - parDiner()) * COMPTES * SEMAINES / 10) * 10);
 /** Un dîner compte pour un tiers de la journée. */
-const gainCO2 = () => Math.round(((CO2[rep.profil] - CO2.vegan) / 3) * DINERS * SEMAINES / 10) * 10;
+const gainCO2 = () => Math.round(((CO2[rep.profil] - CO2.vegan) / 3) * COMPTES * SEMAINES / 10) * 10;
 const propre = (s) => { const n = [...s.replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim(); return n.charAt(0).toLocaleUpperCase('fr') + n.slice(1); };
 
 /* ---------- Décor : la photo suivante s'ouvre depuis l'endroit touché ---------- */
@@ -490,7 +494,7 @@ S.ouvre = {
 S.compare = {
   html: () => {
     const a = rep.budget, b = parDiner(), d = a - b, ok = d > 0.3;
-    return `<div class="toi"><span>${rep.nom ? `${rep.nom}, ton repas` : 'Ton repas'}</span><strong>${eur(a)}</strong></div><div class="lever"><div class="butte"></div><div class="soleil"><img src="${as('tahini')}" alt=""></div>${ok ? `<div class="tampon">−${Math.round(d / a * 100)}${NB}%</div>` : ''}<div class="chez"><span>Un dîner Vegato, en moyenne</span><strong>${eur(b)}</strong><p>${ok ? `<b>${eur(d)}</b> gardés à chaque repas` : 'Tu gères déjà. On t’aide à varier.'}</p></div></div><p class="note">Par personne. Prix de nos recettes estimé en magasin.</p>`;
+    return `<div class="toi"><span>${rep.nom ? `${rep.nom}, ton dîner` : 'Ton dîner'}</span><strong>${eur(a)}</strong></div><div class="lever"><div class="butte"></div><div class="soleil"><img src="${as('tahini')}" alt=""></div>${ok ? `<div class="tampon">−${Math.round(d / a * 100)}${NB}%</div>` : ''}<div class="chez"><span>Un dîner Vegato, en moyenne</span><strong>${eur(b)}</strong><p>${ok ? `<b>${eur(d)}</b> gardés à chaque dîner` : 'Tu gères déjà. On t’aide à varier.'}</p></div></div><p class="note">Par personne. Prix de nos recettes estimé en magasin.</p>`;
   },
   entre() {
     fond(null);
@@ -575,8 +579,8 @@ S.scanner = {
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 S.annee = {
   html: () => {
-    const e = gainEuros(), c = gainCO2(), n = DINERS * SEMAINES;
-    return `<div class="rayons"></div><div class="halo"></div><div class="colline"></div><div class="bocal"><i></i><img src="${as('bocal-arriere')}" alt=""><img class="saute" src="${as('b-joie')}" alt=""><div class="pieces"></div><u></u><img src="${as('bocal-avant')}" alt="">${e ? `<div class="etiquette"><span>${rep.nom ? 'La cagnotte' : 'Ma'}</span><b>${rep.nom ? (/^[aeiouyhàâéèêëîïôöùûü]/i.test(rep.nom) ? 'd’' : 'de ') + rep.nom : 'cagnotte'}</b></div>` : ''}${[[18, 40], [80, 32], [30, 74], [72, 66]].map(([x, y]) => `<em style="left:${x}%;top:${y}%"></em>`).join('')}</div><div class="an"><div class="mois12"><span aria-hidden="true"></span><u><i></i></u></div><p class="intro">${e ? 'En un an, tu peux garder' : 'En un an, c’est'}</p><strong class="somme${e >= 10000 ? ' long' : ''}" data-v="${e || n}" data-u="${e ? '€' : ''}"></strong><p class="par">${e ? `soit <b>${rond(e / 12)}${NB}€ par mois</b>${rep.table > 1 ? `, à ${rep.table}` : ''}` : 'dîners déjà choisis'}</p></div><div class="faits">${e ? `<div class="fait"><b data-v="${n}"></b>dîners déjà choisis</div>` : ''}${c ? `<div class="fait"><b data-v="${c}" data-u="kg"></b>de CO₂ évités</div>` : ''}</div><p class="note">Estimation pour ${DINERS} dîners par semaine, selon tes réponses.${c ? ` CO₂${NB}: Oxford, 2023.` : ''}</p>`;
+    const e = gainEuros(), c = gainCO2(), n = COMPTES * SEMAINES;
+    return `<div class="rayons"></div><div class="halo"></div><div class="colline"></div><div class="bocal"><i></i><img src="${as('bocal-arriere')}" alt=""><img class="saute" src="${as('b-joie')}" alt=""><div class="pieces"></div><u></u><img src="${as('bocal-avant')}" alt="">${e ? `<div class="etiquette"><span>${rep.nom ? 'La cagnotte' : 'Ma'}</span><b>${rep.nom ? (/^[aeiouyhàâéèêëîïôöùûü]/i.test(rep.nom) ? 'd’' : 'de ') + rep.nom : 'cagnotte'}</b></div>` : ''}${[[18, 40], [80, 32], [30, 74], [72, 66]].map(([x, y]) => `<em style="left:${x}%;top:${y}%"></em>`).join('')}</div><div class="an"><div class="mois12"><span aria-hidden="true"></span><u><i></i></u></div><p class="intro">${e ? 'En un an, tu peux garder' : 'En un an, c’est'}</p><strong class="somme${e >= 10000 ? ' long' : ''}" data-v="${e || n}" data-u="${e ? '€' : ''}"></strong><p class="par">${e ? `soit <b>${rond(e / 12)}${NB}€ par mois</b>, rien que pour toi` : 'dîners déjà choisis'}</p></div><div class="faits">${e ? `<div class="fait"><b data-v="${n}"></b>dîners déjà choisis</div>` : ''}${c ? `<div class="fait"><b data-v="${c}" data-u="kg"></b>de CO₂ évités</div>` : ''}</div><p class="note">Estimation pour ${COMPTES} dîners par semaine et une personne, selon tes réponses.${c ? ` CO₂${NB}: Oxford, 2023.` : ''}</p>`;
   },
   entre() {
     fond(null);
@@ -737,7 +741,7 @@ export function clavier(h) {
 const SERVICE = ['arc-en-ciel', 'veloute-tomate', 'tahini', 'mexicain', 'bowl-quinoa-avocat', 'patate-douce', 'pois-chiches-avocat'];
 const MINI = 2, MAXI = 15, PX = 26;
 S.repas = {
-  html: () => `${tete(`Un repas te coûte<br>combien${NB}?`)}<div class="nappe"></div><div class="col"><div class="combien"><strong id="b1"></strong><span>par personne, en moyenne</span></div><div class="cadran"><input id="cur" type="range" min="${MINI}" max="${MAXI}" step="0.5" aria-label="Prix d’un repas par personne"><div class="graduations">${Array.from({ length: (MAXI - MINI) * 2 + 1 }, (_, i) => `<i class="${i % 2 ? '' : 'g'}" style="left:${i * PX / 2}px"></i>`).join('')}</div><u></u></div><div class="font" aria-live="polite"><strong></strong><span></span></div><div class="service">${Array.from({ length: 12 }, (_, i) => `<img src="${as(SERVICE[i % SERVICE.length])}" alt="">`).join('')}</div><p class="note">Un dîner chez nous${NB}: <b>${eur(parDiner())}</b> en moyenne</p></div>`,
+  html: () => `${tete(`Un dîner te coûte<br>combien${NB}?`)}<div class="nappe"></div><div class="col"><div class="combien"><strong id="b1"></strong><span>par personne, en moyenne</span></div><div class="cadran"><input id="cur" type="range" min="${MINI}" max="${MAXI}" step="0.5" aria-label="Prix d’un dîner par personne"><div class="graduations">${Array.from({ length: (MAXI - MINI) * 2 + 1 }, (_, i) => `<i class="${i % 2 ? '' : 'g'}" style="left:${i * PX / 2}px"></i>`).join('')}</div><u></u></div><div class="font" aria-live="polite"><strong></strong><span></span></div><div class="service">${Array.from({ length: 12 }, (_, i) => `<img src="${as(SERVICE[i % SERVICE.length])}" alt="">`).join('')}</div><p class="note">Un dîner chez nous${NB}: <b>${eur(parDiner())}</b> en moyenne</p></div>`,
   entre() {
     fond(null);
     entete();
@@ -836,8 +840,8 @@ S.choisir = {
     qa('.gagne li').forEach((e, i) => surgit(e, 0.25 + i * 0.1));
     anime(q('.caisse'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 0.7);
     bouton(sansEssai() ? 'M’abonner' : 'Commencer mes 7 jours gratuits');
-    // Ce que la personne garde à chaque dîner, d'après ses réponses.
-    const garde = rep.budget ? (rep.budget - parDiner()) * rep.table : 0;
+    // Ce qu'une personne garde à chaque dîner, d'après ses réponses.
+    const garde = rep.budget ? rep.budget - parDiner() : 0;
     const m = qa('.scene button'), sc = q('.scene'), lui = q('.lui'), [un, deux] = lui.children, s = { x: 0.5, y: 0, saut: 1, e: 0, ve: 0 };
     let de = { x: 0.5, y: 0 }, vers = de, joie = false;
     const cible = () => (rep.mois ? { x: 0.5, y: 0.44 } : { x: (rep.prix + 0.5) / 3, y: MARCHES[rep.prix] });
@@ -937,7 +941,7 @@ export async function demarre(hote, options) {
   app = { ...options, plats: options.plats.filter((p) => photos[p.id]) };
   const paywall = app.depart === 'paywall', su = app.reponses;
   ordre = paywall ? ['essayer', 'choisir'] : ['ouvre', 'brocco', 'profil', 'reglages', 'regime', 'scanner', 'repas', 'compare', 'swipe', 'tri', 'cartes', 'annee', ...(app.premium ? [] : ['essayer', 'choisir']), 'fin'];
-  rep = { nom: su.nom, aime: su.aime, envies: [], non: [], profil: '', table: su.table, regime: su.evite, sans: false, minutes: su.minutes, budget: su.budget ?? (paywall ? 0 : 8), menu: [], prix: Math.max(0, app.prix.indexOf(app.prixConseille)), mois: false, rappel: false, paye: false };
+  rep = { nom: su.nom, aime: su.aime, envies: [], non: [], profil: '', table: su.table, regime: su.evite, sans: false, minutes: su.minutes, budget: su.budget ?? (paywall ? 0 : BUDGET), menu: [], prix: Math.max(0, app.prix.indexOf(app.prixConseille)), mois: false, rappel: false, paye: false };
   if (paywall) rep.menu = semaine();
   // L'essai a-t-il déjà servi ? Alors son écran saute, et le prix ne le promet plus.
   const essai = app.essaiOffert().catch(() => false).then((offert) => { app.essai = offert; if (!offert) ordre = ordre.filter((id) => id !== 'essayer'); });

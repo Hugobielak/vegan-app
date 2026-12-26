@@ -87,6 +87,7 @@ Tout est en Nunito, les titres en 900 (`fonts.black`). Caprasimo a été essayé
 - Seulement des plats entiers, bien détourés et appétissants (`SERVICE`, `ASSIETTES`, `VITRINE`) ; les plus belles photos passent devant (`BEAUX`). Jamais d'yeux sur un aliment.
 - Rien n'utilise `setTimeout` : passer par `apres` et `chaque`, qui s'arrêtent quand on change d'écran.
 - Les tailles suivent l'écran (`cqw`, `cqh`) : vérifier en 390 × 844, 360 × 640 et 320 × 568.
+- Les gains en euros (`gainEuros`) et « Rentabilisé en X dîners » restent prudents : 3 dîners par semaine, une seule personne, curseur à 5 € au départ. Un chiffre énorme ne paraît pas crédible, même s'il est juste.
 - Les réponses règlent l'app : prénom, personnes et budget dans le profil, temps, régime et plats aimés dans `src/lib/gouts.ts`. Ne jamais poser une question dont la réponse ne sert à rien.
 - Les chiffres viennent des réponses et des prix de nos recettes ; le CO₂ vient de Scarborough et al., Nature Food, 2023. Pas de note, d'avis ni de promesse de santé inventés.
 - Paywall : ce que Premium ouvre en trois images, la vraie date du premier paiement, le renouvellement écrit noir sur blanc ; trois prix par an en marches où Brocco saute, un prix au mois. Il remercie toujours. « Rentabilisé en… » ne s'affiche que si la personne a donné le prix de ses repas.
