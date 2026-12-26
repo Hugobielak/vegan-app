@@ -15,9 +15,9 @@ for f in sorted(os.listdir('out')):
         im=ImageEnhance.Color(Image.merge('RGB',(r,g,b))).enhance(1.45 if 'flamme' in f else 1.1);im.putalpha(A);im.save(R+'objets/'+f[2:-4]+'.webp',quality=88,method=6)
     elif f.startswith('m-'):
         os.makedirs(R+'medailles',exist_ok=True)
-        im=Image.open(p).convert('RGBA');im=im.crop((60,50,420,410)) if im.width==480 else im
+        im=Image.open(p).convert('RGBA');u=im.width/480;im=im.crop(tuple(round(v*u) for v in(60,50,420,410)))  # rendre en 960 : la médaille s'affiche en grand à l'ouverture
         A=im.getchannel('A');rgb=im.convert('RGB')
         g=ImageEnhance.Color(rgb).enhance(1.38);g=ImageEnhance.Contrast(g).enhance(1.06);g.putalpha(A);g.save(R+'medailles/'+f[2:-4]+'.webp',quality=88,method=6)
-        # pas encore gagnée : la même médaille, moulée dans l'argile crème
-        l=np.asarray(rgb.convert('L')).astype(float)/255;l=np.clip(.80+(l-.55)*.34,0,1)
-        c=np.stack([l*1.03,l*.975,l*.9],-1);k=Image.fromarray((np.clip(c,0,1)*255).astype('uint8'));k.putalpha(A);k.resize((240,240),Image.LANCZOS).save(R+'medailles/'+f[2:-4]+'-argile.webp',quality=84,method=6)
+        # pas encore gagnée : la même médaille, moulée dans une argile vert sombre
+        l=np.asarray(rgb.convert('L')).astype(float)/255;l=np.clip(.82+(l-.55)*.62,0,1.12)
+        c=np.clip(np.stack([l*1.03,l*.975,l*.9],-1),0,1)*(np.array([0x62,0x80,0x6D])/255);k=Image.fromarray((c*255).astype('uint8'));k.putalpha(A);k.save(R+'medailles/'+f[2:-4]+'-argile.webp',quality=86,method=6)

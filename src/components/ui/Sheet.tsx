@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, useWindowDimensions, 
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { holdMotion, MotionContext } from '@/components/motion';
 import { colors } from '@/theme/theme';
 
 type Props = { visible: boolean; onClose: () => void; children: ReactNode; label: string; /** Objet posé à cheval sur le bord haut, dont on donne la taille. */ crown?: { node: ReactNode; size: number } };
@@ -30,12 +31,15 @@ export function Sheet({ visible, onClose, children, label, crown }: Props) {
     }));
   }, [mounted, reduced, t, visible]);
 
+  useEffect(() => (mounted ? holdMotion() : undefined), [mounted]);
+
   const scrim = useAnimatedStyle(() => ({ opacity: t.get() }));
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.get()) * height * 0.7 }] }));
   if (!mounted) return null;
 
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
+      <MotionContext.Provider value={visible}>
       <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.scrim }, scrim]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
@@ -49,6 +53,7 @@ export function Sheet({ visible, onClose, children, label, crown }: Props) {
           </View>
         </Animated.View>
       </KeyboardAvoidingView>
+      </MotionContext.Provider>
     </Modal>
   );
 }

@@ -12,14 +12,14 @@ const PIECES = Array.from({ length: 26 }, (_, i) => {
   return { dx: Math.cos(angle) * 230 * power, up: Math.sin(angle) * 190 * power, turn: 260 + ((i * 83) % 420), w: 7 + (i % 3) * 2, h: 11 + (i % 2) * 4, color: PALETTE[i % PALETTE.length] };
 });
 
-function Piece({ p, t }: { p: (typeof PIECES)[number]; t: SharedValue<number> }) {
+function Piece({ p, t, fall }: { p: (typeof PIECES)[number]; t: SharedValue<number>; fall: number }) {
   const style = useAnimatedStyle(() => {
     const k = t.get();
     return {
       opacity: k === 0 ? 0 : k < 0.7 ? 1 : (1 - k) / 0.3,
       transform: [
         { translateX: p.dx * (1 - (1 - k) * (1 - k)) },
-        { translateY: p.up * 2 * k + 420 * k * k },
+        { translateY: p.up * 2 * k + fall * k * k },
         { rotate: `${p.turn * k}deg` },
         { rotateX: `${p.turn * 1.6 * k}deg` },
       ],
@@ -28,8 +28,8 @@ function Piece({ p, t }: { p: (typeof PIECES)[number]; t: SharedValue<number> })
   return <Animated.View style={[{ position: 'absolute', width: p.w, height: p.h, borderRadius: 3, backgroundColor: p.color }, style]} />;
 }
 
-/** Une salve de confettis, tirée au montage depuis le centre du parent. */
-export function Confetti({ delay = 0 }: { delay?: number }) {
+/** Une salve de confettis, tirée au montage depuis le centre du parent. `fall` plus petit : ils disparaissent avant de retomber sur le texte. */
+export function Confetti({ delay = 0, fall = 420 }: { delay?: number; fall?: number }) {
   const t = useSharedValue(0);
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -38,7 +38,7 @@ export function Confetti({ delay = 0 }: { delay?: number }) {
   if (reduced) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-      {PIECES.map((p, i) => <Piece key={i} p={p} t={t} />)}
+      {PIECES.map((p, i) => <Piece key={i} p={p} t={t} fall={fall} />)}
     </View>
   );
 }

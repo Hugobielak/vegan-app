@@ -6,10 +6,9 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Flashlight, FlashlightOff, Keyboard, X } from 'lucide-react-native';
-import { AppText, Button, IconButton, PressableScale, Sheet, TextField } from '@/components/ui';
+import { AppText, Button, IconButton, PressableScale, ScreenMotion, Sheet, TextField } from '@/components/ui';
 import { Image } from 'expo-image';
 import { Brocco, type BroccoMood } from '@/components/Brocco';
-import { MotionContext } from '@/components/motion';
 import { Seal } from '@/components/Object3D';
 import { productLabel } from '@/lib/label';
 import { openProduct } from '@/lib/openProduct';
@@ -92,7 +91,7 @@ export default function ScanScreen() {
   const roomy = height > 760;
 
   return (
-    <MotionContext.Provider value={focused}>
+    <ScreenMotion>
     <View style={{ flex: 1, backgroundColor: colors.camera }}>
       {focused ? <StatusBar style="light" /> : null}
       {granted && focused ? (
@@ -156,7 +155,7 @@ export default function ScanScreen() {
         </View>
       </Sheet>
     </View>
-    </MotionContext.Provider>
+    </ScreenMotion>
   );
 }
 

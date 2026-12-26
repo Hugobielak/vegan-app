@@ -8,7 +8,7 @@ import Animated, {
   Easing, FadeIn, FadeInDown, FadeOut, FadeOutDown, interpolateColor, makeMutable, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Button, Headline, IconButton } from '@/components/ui';
+import { AppText, Button, Headline, IconButton, ScreenMotion } from '@/components/ui';
 import { FOODS, PALE, SAUCE, type FoodId } from '@/components/Food3D';
 import { Bowl, Chunks } from '@/components/melange/Bowl';
 import { CookBody, CookHand, CookSpoon, type CookMotion } from '@/components/melange/Cook';
@@ -17,7 +17,6 @@ import { DECOR } from '@/components/melange/layers';
 import { Results } from '@/components/melange/Results';
 import { Shelf } from '@/components/melange/Shelf';
 import { makeStage, MAX_FOODS, MIX, ramp, sinkAt, TITLE, type Clock } from '@/components/melange/stage';
-import { MotionContext } from '@/components/motion';
 import { haptics } from '@/lib/haptics';
 import { mixRecipes, possibilities, type Mix } from '@/lib/melange';
 import { offerRecipe, takeFreeMix, usePremium } from '@/lib/premium';
@@ -194,7 +193,7 @@ export default function Melange() {
   const heart = stage.cy * zoom + down;
 
   return (
-    <MotionContext.Provider value={focused}>
+    <ScreenMotion>
       {focused ? <StatusBar style="light" /> : null}
       <View style={{ flex: 1, backgroundColor: colors.bg, overflow: 'hidden' }}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width, height: room }, camera]}>
@@ -262,6 +261,6 @@ export default function Melange() {
           </Animated.View>
         ) : null}
       </View>
-    </MotionContext.Provider>
+    </ScreenMotion>
   );
 }

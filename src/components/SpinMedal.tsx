@@ -1,11 +1,31 @@
+import { useEffect } from 'react';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { Medal, type MedalId } from '@/components/Medal';
 
-/** Une médaille qu'on fait tourner au doigt, comme une vraie pièce. Elle se remet toujours de face. */
-export function SpinMedal({ id, won, size }: { id: MedalId; won: boolean; size: number }) {
-  const angle = useSharedValue(0);
+/** Le temps que la fenêtre finisse de monter, puis celui du demi-tour. */
+const LANDED = 400;
+const TURN = 900;
+/** Le moment où l'or apparaît : la médaille est de profil. */
+export const GOLD_AT = LANDED + TURN / 2;
+
+/**
+ * Une médaille qu'on fait tourner au doigt, comme une vraie pièce. Elle se remet toujours de face.
+ * Avec `reveal`, elle arrive côté argile, attend que la fenêtre soit posée, puis fait un seul demi-tour vers l'or.
+ */
+export function SpinMedal({ id, won, size, reveal = false }: { id: MedalId; won: boolean; size: number; reveal?: boolean }) {
+  const reduced = useReducedMotion();
+  const turning = reveal && !reduced;
+  const angle = useSharedValue(turning ? -180 : 0);
   const start = useSharedValue(0);
+  const here = useSharedValue(turning ? 0 : 1);
+
+  useEffect(() => {
+    if (!turning) return;
+    here.set(withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) }));
+    angle.set(withDelay(LANDED, withTiming(0, { duration: TURN, easing: Easing.inOut(Easing.cubic) })));
+  }, [angle, here, turning]);
+
   const pan = usePanGesture({
     onActivate: () => {
       'worklet';
@@ -25,7 +45,8 @@ export function SpinMedal({ id, won, size }: { id: MedalId; won: boolean; size: 
     'worklet';
     return Math.cos((deg * Math.PI) / 180);
   };
-  const turn = useAnimatedStyle(() => ({ transform: [{ perspective: 900 }, { rotateY: `${angle.get()}deg` }] }));
+  // De profil, la médaille s'approche un peu : le demi-tour a du volume.
+  const turn = useAnimatedStyle(() => ({ opacity: here.get(), transform: [{ perspective: 900 }, { rotateY: `${angle.get()}deg` }, { scale: 0.86 + 0.14 * here.get() + 0.06 * (1 - Math.abs(side(angle.get()))) }] }));
   const front = useAnimatedStyle(() => ({ opacity: side(angle.get()) >= 0 ? 1 : 0 }));
   const back = useAnimatedStyle(() => ({ opacity: side(angle.get()) < 0 ? 1 : 0 }));
   return (

@@ -53,6 +53,13 @@ Les décors et les objets sont calculés avec Blender, dans la même lumière qu
 ## Médailles
 
 - Une médaille gagnée n'ouvre jamais de fenêtre toute seule. Un point vert l'annonce sur le bouton de profil, elle attend dans le profil, et c'est la personne qui l'ouvre.
+- Quand on l'ouvre, c'est la médaille touchée qui apparaît, côté argile ; elle attend que la fenêtre soit posée, puis fait un seul demi-tour vers l'or (`SpinMedal reveal`). Les autres suivent une par une. Le texte est là dès le début.
+- Une fenêtre ouverte met en pause tout ce qui bouge derrière elle (`ScreenMotion`, `holdMotion`).
+- Médailles rendues en 960 px (`scripts/3d/medal.py NOM 960 48`, puis `post.py`).
+
+## Photos des recettes
+
+- 1170 px de large, format 4:5, refaites depuis les originales par `scripts/photos.py` (liste dans `scripts/photos.json`). Avant d'ajouter une photo, la regarder en grand : ni viande, ni poisson, ni fromage, nette, lumineuse.
 
 ## Le mode cuisine (`/cuisine/[id]`)
 

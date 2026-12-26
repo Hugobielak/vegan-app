@@ -6,6 +6,7 @@ export * from './Chip';
 export * from './PressableScale';
 export * from './ProgressBar';
 export * from './Screen';
+export * from './ScreenMotion';
 export * from './Segmented';
 export * from './TextField';
 export * from './Sheet';

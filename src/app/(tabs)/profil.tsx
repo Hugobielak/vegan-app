@@ -76,7 +76,7 @@ export default function Profil() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, marginHorizontal: -6 }}>
           {badges.map((b) => (
-            <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${isNew(b) ? 'à découvrir' : b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => (isNew(b) ? reveal() : setDetail(b))} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
+            <PressableScale key={b.id} accessibilityLabel={`${b.title}, ${b.how}, ${isNew(b) ? 'à découvrir' : b.earned ? 'gagnée' : `${b.value} sur ${b.goal}`}`} onPress={() => (isNew(b) ? reveal(b.id) : setDetail(b))} style={{ width: '33.33%', alignItems: 'center', gap: 6 }}>
               <Medal id={b.id} won={b.earned || isNew(b)} size={84} />
               {isNew(b) ? (
                 <View style={{ position: 'absolute', top: 0, right: 8, height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: colors.greenBg }}>
@@ -131,9 +131,24 @@ export default function Profil() {
   );
 }
 
-/** La médaille la plus proche, en une ligne : l'envie de revenir demain. */
+/** La médaille à ouvrir s'il y en a une, sinon la plus proche, en une ligne : l'envie de revenir demain. */
 function NextMedal() {
+  const { fresh, reveal } = useFreshBadges();
   const next = useBadges().filter((b) => !b.earned && !b.reached).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
+  if (fresh[0]) return (
+    <Appear index={2}>
+      <PressableScale accessibilityLabel={`Ouvrir ta nouvelle médaille, ${fresh[0].title}`} onPress={() => reveal(fresh[0].id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Medal id={fresh[0].id} won={false} size={56} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="label">{fresh.length > 1 ? `${fresh.length} nouvelles médailles` : 'Nouvelle médaille'}</AppText>
+          <AppText variant="caption">Touche pour la découvrir</AppText>
+        </View>
+        <View style={{ height: 34, borderRadius: 17, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.greenBg }}>
+          <AppText variant="label" style={{ color: colors.white }}>Ouvrir</AppText>
+        </View>
+      </PressableScale>
+    </Appear>
+  );
   if (!next) return null;
   return (
     <Appear index={2} style={{ gap: 9 }}>

@@ -7,7 +7,7 @@ import { ArrowRight, Barcode, Flame, Scan, User } from 'lucide-react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, FadeIn, interpolateColor, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear, AppText, PressableScale } from '@/components/ui';
+import { Appear, AppText, PressableScale, ScreenMotion } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
 import { barCloth } from '@/components/barCloth';
 import { DailyQuiz } from '@/components/DailyQuiz';
@@ -94,7 +94,7 @@ export default function Home() {
   useAnimatedReaction(() => shade(pos.get(), bar), (color) => barCloth.set(color));
 
   return (
-    <MotionContext.Provider value={focused}>
+    <ScreenMotion>
       {focused ? <StatusBar style="light" /> : null}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View style={[{ flex: 1 }, cloth]}>
@@ -130,7 +130,7 @@ export default function Home() {
           </Animated.ScrollView>
         </Animated.View>
       </GestureHandlerRootView>
-    </MotionContext.Provider>
+    </ScreenMotion>
   );
 }
 

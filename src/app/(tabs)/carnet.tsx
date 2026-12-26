@@ -4,9 +4,8 @@ import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { ArrowRight, Play, Plus, Search, X } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { Appear, AppText, Button, PressableScale, Screen, TextField } from '@/components/ui';
+import { Appear, AppText, Button, PressableScale, Screen, ScreenMotion, TextField } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
-import { MotionContext } from '@/components/motion';
 import { Object3D } from '@/components/Object3D';
 import { FilterBar } from '@/components/recettes/FilterBar';
 import { RecipeCard } from '@/components/recettes/RecipeCard';
@@ -144,7 +143,7 @@ export default function Carnet() {
       {current && cooking ? <Resume recipe={current} step={cooking.step} /> : null}
 
       {!query && ideas.length > 2 ? (
-        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><MotionContext.Provider value={focused && !away}><Ideas ideas={ideas} moving={focused && !away} /></MotionContext.Provider></Appear></Animated.View>
+        <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={2}><ScreenMotion on={!away}><Ideas ideas={ideas} moving={focused && !away} /></ScreenMotion></Appear></Animated.View>
       ) : null}
 
       {!query ? <Animated.View layout={layout} exiting={FadeOut.duration(120)}><Appear index={3}><WeekStrip days={weekAhead(menu, carnet, today)} locked={!premium} /></Appear></Animated.View> : null}
