@@ -1,22 +1,16 @@
 """Détoure les assiettes de l'accueil : un cercle net pris dans la photo d'une recette.
 python3 scripts/assiettes/detourer.py [dossier]   écrit assets/images/assiettes/*.webp
 Le dossier garde les photos entières téléchargées. Repères (centre x, centre y, demi-largeur, demi-hauteur) en pixels de la photo ; une assiette vue de biais est redressée en cercle."""
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from pathlib import Path
 from urllib.request import urlretrieve
 import sys
 R = Path(__file__).resolve().parents[2] / 'assets/images'
-SIZE = 760
+SIZE = 1080
 P = {
-    'artichauts-rotis': (448, 562, 401, 401),
-    'artichauts-vapeur': (443, 556, 420, 420),
     'bouillon-champignons': (459, 450, 432, 432),
-    'curry-pois-chiches': (445, 597, 441, 459),
     'dal-courge': (491, 620, 335, 317),
     'haricots-blancs-tomate': (422, 620, 404, 413),
-    'penne-lentilles': (473, 450, 422, 422),
-    'tian-aubergine': (448, 661, 441, 413),
-    'veloute-blanc': (464, 602, 377, 390),
 }
 # Photos entières (images.unsplash.com/photo-<id>, largeur 2400) : l'app n'en montre qu'un morceau, trop serré pour l'assiette.
 U = {
@@ -30,18 +24,22 @@ U = {
     'bowl-avocat-orange': ('1675092789086-4bd2b93ffc69', 1169, 879, 622, 645),
     'riz-saute': ('1664717698774-84f62382613b', 1214, 794, 837, 758),
     'veloute-brocoli': ('1594756202469-9ff9799b2e4e', 1321, 2439, 1024, 1034),
-    'couscous-legumes': ('1541518763669-27fef04b14ea', 1188, 929, 855, 831),
     'borsch': ('1526401363794-c96708fb8089', 1480, 2270, 846, 813),
+    'artichauts-rotis': ('1519077336050-4ca5cac9d64f', 1194, 804, 569, 569),
+    'artichauts-vapeur': ('1615421461965-64d52bc8399f', 1188, 1792, 1134, 1144),
+    'curry-pois-chiches': ('1609595781576-1580ff3ee291', 1187, 1692, 1176, 1224),
+    'penne-lentilles': ('1621996346565-e3dbc646d9a9', 1261, 1200, 1125, 1125),
+    'tian-aubergine': ('1652622550740-f90d03edfbf0', 1195, 1863, 1176, 1101),
     'veloute-champignons': ('1659603851579-17755833517e', 1182, 1798, 973, 978),
 }
 # Photo trop sombre une fois isolée : éclaircie.
-CLAIR = {'couscous-legumes': 0.7, 'risotto-champignons': 0.86}
+CLAIR = {'risotto-champignons': 0.86}
 
 if __name__ == '__main__':
     out = R / 'assiettes'
     out.mkdir(exist_ok=True)
-    mask = Image.new('L', (SIZE * 3, SIZE * 3))
-    ImageDraw.Draw(mask).ellipse((18, 18, SIZE * 3 - 18, SIZE * 3 - 18), fill=255)
+    mask = Image.new('L', (SIZE * 2, SIZE * 2))
+    ImageDraw.Draw(mask).ellipse((6, 6, SIZE * 2 - 6, SIZE * 2 - 6), fill=255)
     mask = mask.resize((SIZE, SIZE), Image.LANCZOS)
     cache = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/orig')
     cache.mkdir(exist_ok=True)
@@ -58,7 +56,8 @@ if __name__ == '__main__':
         if box[0] < 0 or box[1] < 0 or box[2] > photo.width or box[3] > photo.height:
             print('dépasse la photo :', name, box, photo.size)
         plate = photo.crop(tuple(round(v) for v in box)).resize((SIZE, SIZE), Image.LANCZOS)
+        plate = plate.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
         if name in CLAIR:
             plate = plate.point([round(255 * (v / 255) ** CLAIR[name]) for v in range(256)] * 3)
         plate.putalpha(mask)
-        plate.save(out / f'{name}.webp', quality=84, method=6)
+        plate.save(out / f'{name}.webp', quality=82, method=5)

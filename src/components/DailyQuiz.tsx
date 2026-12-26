@@ -6,14 +6,16 @@ import { AppText, Button, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
 import { Confetti } from '@/components/Confetti';
-import { HomeRow } from '@/components/HomeRow';
+import { HomeTile, type TilePhoto } from '@/components/HomeTile';
 import { answerQuiz, dayKey, dismissReminder, useHabits } from '@/lib/habits';
 import { haptics } from '@/lib/haptics';
 import { quizFor } from '@/lib/quiz';
 import { enableReminder, remindersSupported, syncReminders } from '@/lib/reminders';
 import { colors, fonts } from '@/theme/theme';
 
-/** Le défi du jour tient en une ligne ; la question s'ouvre dans une fenêtre. Dix secondes par jour. */
+const PHOTOS: TilePhoto[] = [{ name: 'citron', style: { width: 150, height: 150, right: -34, top: -34 } }];
+
+/** Le défi du jour tient dans une tuile ; la question s'ouvre dans une fenêtre. Dix secondes par jour. */
 export function DailyQuiz() {
   const { lastQuiz } = useHabits();
   const [open, setOpen] = useState(false);
@@ -22,7 +24,7 @@ export function DailyQuiz() {
   const text = played ? 'Fait, à demain' : `${quiz.name}, vegan ou pas\u00A0?`;
   return (
     <>
-      <HomeRow title="Défi du jour" text={text} label={`Défi du jour. ${text}`} done={played} onPress={() => setOpen(true)} />
+      <HomeTile title="Défi du jour" text={text} label={`Défi du jour. ${text}`} done={played} photos={PHOTOS} onPress={() => setOpen(true)} />
       <Sheet visible={open} onClose={() => setOpen(false)} label="Défi du jour"><Question onClose={() => setOpen(false)} /></Sheet>
     </>
   );

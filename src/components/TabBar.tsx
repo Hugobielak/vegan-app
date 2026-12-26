@@ -92,7 +92,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         if (route.name === 'scan') {
           return (
             <PressableScale key={route.key} onPress={go} accessibilityLabel="Scanner un produit" scaleTo={0.9} style={{ marginTop: -22 }}>
-              <View style={{ width: 60, height: 60, borderRadius: 22, backgroundColor: colors.strong,
+              <View style={{ width: 60, height: 60, borderRadius: 22, backgroundColor: atHome ? colors.ink : colors.strong,
                 alignItems: 'center', justifyContent: 'center', ...shadow }}>
                 <tab.icon size={26} color={colors.onStrong} strokeWidth={2.1} />
               </View>

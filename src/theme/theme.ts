@@ -4,6 +4,8 @@ export const colors = {
   surface: '#17271F',
   /** Contour d'un bouton rond posé sur la nappe. */
   outline: 'rgba(243, 238, 220, 0.5)',
+  /** Voile sombre d'une tuile posée sur la nappe. */
+  tile: 'rgba(3, 8, 5, 0.26)',
   outlineSoft: 'rgba(243, 238, 220, 0.14)',
   // Le texte
   ink: '#F3EEDC',
@@ -47,12 +49,11 @@ export const colors = {
 
 /** Fonds de l'accueil : la nappe change avec l'assiette. Tous assez sombres pour un texte crème. */
 export const cloths = {
-  foret: '#14392A',
-  brique: '#74301A',
-  petrole: '#113A42',
-  ocre: '#62440D',
-  prune: '#43233B',
-  olive: '#3A4116',
+  foret: '#123F2E',
+  brique: '#7A2E18',
+  petrole: '#0E3F49',
+  prune: '#4A2140',
+  nuit: '#1C2C4E',
 } as const;
 
 export const fonts = {
@@ -72,15 +73,6 @@ export const lift = {
   shadowRadius: 26,
   shadowOffset: { width: 0, height: 16 },
   elevation: 9,
-} as const;
-
-/** Ombre des assiettes de l'accueil, posées bien au-dessus de la nappe. */
-export const plateShadow = {
-  shadowColor: '#000000',
-  shadowOpacity: 0.42,
-  shadowRadius: 30,
-  shadowOffset: { width: 0, height: 26 },
-  elevation: 14,
 } as const;
 
 export const shadow = {
