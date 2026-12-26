@@ -1,38 +1,40 @@
+import { useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowRight, Flame, Shuffle, User } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInUp, useAnimatedScrollHandler, useSharedValue, ZoomIn } from 'react-native-reanimated';
+import { ArrowRight, Flame, ScanBarcode, User } from 'lucide-react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeIn, interpolateColor, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear, AppText, Headline, PressableScale } from '@/components/ui';
+import { Appear, AppText, PressableScale } from '@/components/ui';
 import { useFreshBadges } from '@/components/BadgeMoment';
-import { Brocco } from '@/components/Brocco';
+import { barCloth } from '@/components/barCloth';
 import { DailyQuiz } from '@/components/DailyQuiz';
-import { MixEntry } from '@/components/melange/MixEntry';
+import { HomeRow } from '@/components/HomeRow';
 import { MotionContext } from '@/components/motion';
-import { Object3D } from '@/components/Object3D';
-import { PhotoShade } from '@/components/PhotoShade';
+import { PlateTable, useTableSize } from '@/components/PlateTable';
 import { ProductShelf } from '@/components/ProductShelf';
-import { RecipePhoto } from '@/components/recettes/RecipePhoto';
-import { Scene, useSceneSize } from '@/components/Scene';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
-import { daylightAt, useNow } from '@/lib/daylight';
 import { isFresh, useCooking } from '@/lib/cooking';
-import { streakOf, useHabits, weekOf } from '@/lib/habits';
-import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
-import { useSemaine, weekAhead } from '@/lib/semaine';
+import { useNow } from '@/lib/daylight';
+import { useTastes } from '@/lib/gouts';
+import { streakOf, useHabits } from '@/lib/habits';
+import { findRecipe, useCarnet } from '@/lib/recipes';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
-import { colors, fonts, lift, radius, shadow } from '@/theme/theme';
+import { useSemaine, weekAhead } from '@/lib/semaine';
+import { clothOf, tableOfTheDay } from '@/lib/table';
+import { cloths, colors, fonts, radius } from '@/theme/theme';
 
-/** Assez basse pour que « Mélanger » se devine dessous. */
-const PHOTO = 176;
+/** La même nappe, en plus sombre : pour la barre d'onglets. */
+const darker = (hex: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.68).toString(16).padStart(2, '0')).join('')}`;
 
-/** L'accueil : scanner, le dîner de ce soir, mélanger, le défi du jour, et tout en bas les derniers produits. */
+/** L'accueil : une assiette sur sa nappe, le scanner, puis mélanger, le défi du jour et les derniers produits. */
 export default function Home() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const scene = useSceneSize();
+  const reduced = useReducedMotion();
+  const { compact } = useTableSize();
   const { profile } = useAuth();
   const { days } = useHabits();
   useScanSync();
@@ -41,109 +43,99 @@ export default function Home() {
   const menu = useSemaine();
   const cooking = useCooking();
   const { fresh } = useFreshBadges();
-  const scroll = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => scroll.set(e.contentOffset.y));
+  // Des goûts changés dans les réglages changent la table.
+  useTastes();
 
   const now = useNow();
-  const light = daylightAt(now);
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
   const planned = weekAhead(menu, carnet, now)[0].recipe;
-  const tonight = inProgress ?? planned ?? ideasOfTheDay(carnet, now, 1)[0];
+  const recipes = tableOfTheDay(now, inProgress ?? planned);
   const name = profile.first_name;
-  // Sa taille suit celle du décor, comme son ombre.
-  const brocco = Math.min(210, scene.width * 0.47);
-  // Le point du décor où tombe son ombre (scripts/3d/jardin.py).
-  const feet = scene.at(0.5, 0.8);
+
+  // À l'ouverture, la table arrive en tournant.
+  const pos = useSharedValue(reduced ? 0 : -1.4);
+  const table = recipes.map((r) => r.id).join();
+  useEffect(() => {
+    // La table a changé (nouveau jour, plat prévu) : on repart du premier plat.
+    pos.set(withSpring(0, { stiffness: 46, damping: 12.5, mass: 1 }));
+  }, [pos, table]);
+
+  const n = recipes.length;
+  const steps = Array.from({ length: n + 1 }, (_, k) => k);
+  const ground = steps.map((k) => cloths[clothOf(recipes[k % n])]);
+  const bar = ground.map(darker);
+  // `at` est lu par l'appelant : Reanimated ne suit pas une valeur lue dans une fonction imbriquée.
+  const shade = (at: number, list: string[]) => {
+    'worklet';
+    const p = ((at % n) + n) % n;
+    const f = p - Math.floor(p);
+    return interpolateColor(Math.floor(p) + f * f * (3 - 2 * f), steps, list);
+  };
+  const cloth = useAnimatedStyle(() => ({ backgroundColor: shade(pos.get(), ground) }));
+  useAnimatedReaction(() => shade(pos.get(), bar), (color) => barCloth.set(color));
 
   return (
     <MotionContext.Provider value={focused}>
-      {focused ? <StatusBar style={light === 'nuit' ? 'light' : 'dark'} /> : null}
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 12 }}>
-          <Scene name={light} scroll={scroll}>
-            <Animated.View entering={FadeInUp.duration(420)} style={{ position: 'absolute', top: insets.top + 16, left: 22, right: 140 }}>
-              <Headline lead={evening ? 'Bonsoir' : 'Bonjour'} strong={name || 'toi'} color={light === 'nuit' ? colors.ink : colors.onStrong} />
+      {focused ? <StatusBar style="light" /> : null}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Animated.View style={[{ flex: 1 }, cloth]}>
+          <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 12 }}>
+            <Animated.View entering={FadeIn.duration(420)} style={{ height: 48, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              <AppText accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ flex: 1, fontFamily: fonts.heavy, fontSize: 18, lineHeight: 25 }}>{evening ? 'Bonsoir' : 'Bonjour'}{name ? ` ${name}` : ''}</AppText>
+              <Me streak={streak} name={name} fresh={fresh.length} />
             </Animated.View>
-            <Me streak={streak} name={name} fresh={fresh.length} top={insets.top + 14} />
-            <Animated.View entering={FadeIn.delay(100).duration(420)} style={{ position: 'absolute', left: feet.x - brocco / 2, top: feet.y - brocco * 1.2 * 0.94 }}>
-              <Brocco mood={days.length && !weekOf(days, now).some((d) => d.today && d.active) ? 'wave' : 'happy'} size={brocco} playful />
-            </Animated.View>
-          </Scene>
-
-          <View style={{ marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: colors.bg, paddingHorizontal: 20 }}>
-            <Appear index={1} style={{ marginTop: -30 }}><ScanBar /></Appear>
-            {tonight ? <Appear index={2} style={{ marginTop: 18 }}><Tonight recipe={tonight} height={PHOTO} when={inProgress ? 'Tu en étais là' : evening ? 'Ce soir' : 'Aujourd’hui'} resume={!!inProgress} /></Appear> : null}
-            <Appear index={3} style={{ marginTop: 14 }}><MixEntry /></Appear>
-            <Appear index={4} style={{ marginTop: 12 }}><DailyQuiz /></Appear>
-            <Appear index={5} style={{ marginTop: 20, gap: 4 }}>
-              <AppText variant="h2" accessibilityRole="header">Tes derniers produits</AppText>
-              {scans.length ? <ProductShelf scans={scans} /> : <AppText variant="caption" style={{ paddingBottom: 12 }}>Scanne un paquet : il s’affichera ici, avec son verdict.</AppText>}
-            </Appear>
-          </View>
-        </Animated.ScrollView>
-      </View>
+            <View style={{ marginTop: 6 }}>
+              <PlateTable recipes={recipes} pos={pos} first={inProgress ? 'en cours' : planned ? 'prévu' : undefined} evening={evening} />
+            </View>
+            <View style={{ paddingHorizontal: 20 }}>
+              <Appear index={2} style={{ marginTop: compact ? 14 : 22, marginBottom: 14 }}><ScanBar /></Appear>
+              <HomeRow title="Mélanger" text="Tes aliments deviennent un plat." label="Mélanger mes aliments pour trouver une recette" onPress={() => router.push('/melange')} first />
+              <DailyQuiz />
+              <View style={{ borderTopWidth: 1, borderColor: colors.outlineSoft, paddingTop: 20, gap: 2 }}>
+                <AppText variant="h2" accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26 }}>Tes derniers produits</AppText>
+                {scans.length ? <ProductShelf scans={scans} /> : <AppText style={{ fontFamily: fonts.regular, opacity: 0.78, paddingBottom: 12 }}>Scanne un paquet{'\u00A0'}: il s’affichera ici, avec son verdict.</AppText>}
+              </View>
+            </View>
+          </Animated.ScrollView>
+        </Animated.View>
+      </GestureHandlerRootView>
     </MotionContext.Provider>
   );
 }
 
 /** Série et profil dans un seul bouton. Un point vert dit qu'une médaille attend. */
-function Me({ streak, name, fresh, top }: { streak: number; name: string | null; fresh: number; top: number }) {
+function Me({ streak, name, fresh }: { streak: number; name: string | null; fresh: number }) {
   return (
     <PressableScale accessibilityLabel={['Mon profil', streak ? `${streak} jour${streak > 1 ? 's' : ''} actif${streak > 1 ? 's' : ''}` : null, fresh ? 'une médaille à ouvrir' : null].filter(Boolean).join(', ')} hitSlop={8} scaleTo={0.92} onPress={() => router.navigate('/profil')}
-      style={[{ position: 'absolute', top, right: 20, height: 48, minWidth: 48, borderRadius: 24, paddingHorizontal: 14, gap: 10, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }, shadow]}>
+      style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       {streak ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Flame size={18} color={colors.honey} fill={colors.honey} strokeWidth={2.2} />
-          <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 16 }}>{streak}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Flame size={17} color={colors.honey} fill={colors.honey} strokeWidth={2.2} />
+          <AppText variant="label" maxFontSizeMultiplier={1.1} style={{ fontSize: 15, lineHeight: 21 }}>{streak} jour{streak > 1 ? 's' : ''}</AppText>
         </View>
       ) : null}
-      {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 19, lineHeight: 26 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={20} color={colors.ink} strokeWidth={2.4} />}
-      {fresh ? <Animated.View entering={ZoomIn.delay(500).duration(260)} style={{ position: 'absolute', top: -1, right: 3, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.strong }} /> : null}
+      <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: colors.outline, alignItems: 'center', justifyContent: 'center' }}>
+        {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 17, lineHeight: 23 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={19} color={colors.ink} strokeWidth={2.2} />}
+        {fresh ? <Animated.View entering={ZoomIn.delay(500).duration(260)} style={{ position: 'absolute', top: -2, right: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: colors.strong }} /> : null}
+      </View>
     </PressableScale>
   );
 }
 
-/** Le geste principal de l'app : l'objet dépasse de la barre, on a envie de l'attraper. */
+/** Le geste principal de l'app, toujours visible sans défiler. */
 function ScanBar() {
   const small = useWindowDimensions().width < 360;
   return (
     <PressableScale accessibilityLabel="Scanner un produit" onPress={() => router.navigate('/scan')} scaleTo={0.975}
-      style={[{ height: 80, borderRadius: 28, backgroundColor: colors.strong, paddingLeft: small ? 98 : 116, paddingRight: 16, flexDirection: 'row', alignItems: 'center' }, lift]}>
-      <View style={{ position: 'absolute', left: -4, bottom: 0 }}><Object3D name="scan" size={116} /></View>
+      style={{ height: 76, borderRadius: radius.lg, backgroundColor: colors.strong, paddingHorizontal: small ? 16 : 20, gap: small ? 12 : 16, flexDirection: 'row', alignItems: 'center' }}>
+      <ScanBarcode size={30} color={colors.onStrong} strokeWidth={2.1} />
       <View style={{ flex: 1 }}>
-        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: small ? 15.5 : 19, lineHeight: 25, color: colors.onStrong }}>Scanner un produit</AppText>
-        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onStrong, opacity: 0.66 }}>{small ? 'Vegan ou pas\u00A0?' : 'Vegan ou pas, tout de suite'}</AppText>
+        <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: small ? 17 : 19, lineHeight: 25, color: colors.onStrong }}>Scanner un produit</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onStrong, opacity: 0.72 }}>{small ? 'Vegan ou pas\u00A0?' : 'Vegan ou pas, tout de suite'}</AppText>
       </View>
       <ArrowRight size={22} color={colors.onStrong} strokeWidth={2.4} />
     </PressableScale>
-  );
-}
-
-/** Le dîner du jour. Le bouton du haut mène aux autres idées. */
-function Tonight({ recipe, height, when, resume }: { recipe: Recipe; height: number; when: string; resume: boolean }) {
-  const facts = [recipe.minutes ? duration(recipe.minutes) : null, recipe.price !== null ? `${euros(recipe.price)}/pers.` : null].filter(Boolean).join('  ·  ');
-  return (
-    <View>
-      <PressableScale accessibilityLabel={`${when}\u00A0: ${recipe.title}`} scaleTo={0.98}
-        onPress={() => router.push({ pathname: resume ? '/cuisine/[id]' : '/recette/[id]', params: { id: recipe.id } })}
-        style={{ height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.photoShade }}>
-        <RecipePhoto recipe={recipe} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} iconSize={90} />
-        <PhotoShade from={0.2} />
-        <View style={{ position: 'absolute', left: 18, right: 18, bottom: 16, gap: 2 }}>
-          <AppText variant="label" style={{ color: colors.white }}>{when}</AppText>
-          <AppText variant="title" numberOfLines={2} style={{ fontSize: 25, lineHeight: 28, color: colors.white }}>{recipe.title}</AppText>
-          {facts ? <AppText variant="caption" style={{ color: colors.white, opacity: 0.86, marginTop: 3 }}>{facts}</AppText> : null}
-        </View>
-      </PressableScale>
-      {resume ? null : (
-        <PressableScale accessibilityLabel="Autres idées" onPress={() => router.push('/idees')} scaleTo={0.92} hitSlop={8}
-          style={{ position: 'absolute', top: 12, right: 12, height: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: colors.bar, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-          <Shuffle size={15} color={colors.ink} strokeWidth={2.6} />
-          <AppText variant="label" maxFontSizeMultiplier={1.1}>Autre idée</AppText>
-        </PressableScale>
-      )}
-    </View>
   );
 }

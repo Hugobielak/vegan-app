@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Bell, Check, ChevronRight } from 'lucide-react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { Bell } from 'lucide-react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { AppText, Button, PressableScale, Sheet } from '@/components/ui';
 import { Brocco } from '@/components/Brocco';
 import { Object3D } from '@/components/Object3D';
 import { Confetti } from '@/components/Confetti';
+import { HomeRow } from '@/components/HomeRow';
 import { answerQuiz, dayKey, dismissReminder, useHabits } from '@/lib/habits';
 import { haptics } from '@/lib/haptics';
 import { quizFor } from '@/lib/quiz';
 import { enableReminder, remindersSupported, syncReminders } from '@/lib/reminders';
-import { colors, fonts, springs } from '@/theme/theme';
+import { colors, fonts } from '@/theme/theme';
 
 /** Le défi du jour tient en une ligne ; la question s'ouvre dans une fenêtre. Dix secondes par jour. */
 export function DailyQuiz() {
@@ -21,20 +22,7 @@ export function DailyQuiz() {
   const text = played ? 'Fait, à demain' : `${quiz.name}, vegan ou pas\u00A0?`;
   return (
     <>
-      <PressableScale accessibilityLabel={`Défi du jour. ${text}`} onPress={() => setOpen(true)} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60 }}>
-        <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-          {played ? (
-            <Animated.View entering={ZoomIn.springify().damping(springs.pop.damping).stiffness(springs.pop.stiffness)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.greenBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={18} color={colors.white} strokeWidth={3.4} />
-            </Animated.View>
-          ) : <Object3D name="question" size={68} />}
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="h2" style={{ fontSize: 17, lineHeight: 23 }}>Défi du jour</AppText>
-          <AppText variant="caption" numberOfLines={1}>{text}</AppText>
-        </View>
-        <ChevronRight size={20} color={colors.faint} strokeWidth={2.4} />
-      </PressableScale>
+      <HomeRow title="Défi du jour" text={text} label={`Défi du jour. ${text}`} done={played} onPress={() => setOpen(true)} />
       <Sheet visible={open} onClose={() => setOpen(false)} label="Défi du jour"><Question onClose={() => setOpen(false)} /></Sheet>
     </>
   );

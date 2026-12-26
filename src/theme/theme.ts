@@ -2,6 +2,9 @@
 export const colors = {
   bg: '#0C1712',
   surface: '#17271F',
+  /** Contour d'un bouton rond posé sur la nappe. */
+  outline: 'rgba(243, 238, 220, 0.5)',
+  outlineSoft: 'rgba(243, 238, 220, 0.14)',
   // Le texte
   ink: '#F3EEDC',
   muted: '#A3B5A6',
@@ -42,6 +45,16 @@ export const colors = {
   photoShade: '#0B0F0A',
 } as const;
 
+/** Fonds de l'accueil : la nappe change avec l'assiette. Tous assez sombres pour un texte crème. */
+export const cloths = {
+  foret: '#14392A',
+  brique: '#74301A',
+  petrole: '#113A42',
+  ocre: '#62440D',
+  prune: '#43233B',
+  olive: '#3A4116',
+} as const;
+
 export const fonts = {
   regular: 'Nunito_600SemiBold',
   bold: 'Nunito_700Bold',
@@ -59,6 +72,15 @@ export const lift = {
   shadowRadius: 26,
   shadowOffset: { width: 0, height: 16 },
   elevation: 9,
+} as const;
+
+/** Ombre des assiettes de l'accueil, posées bien au-dessus de la nappe. */
+export const plateShadow = {
+  shadowColor: '#000000',
+  shadowOpacity: 0.42,
+  shadowRadius: 30,
+  shadowOffset: { width: 0, height: 26 },
+  elevation: 14,
 } as const;
 
 export const shadow = {

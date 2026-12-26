@@ -7,6 +7,7 @@ export type Tastes = { minutes: number | null; avoid: string[]; likes: string[] 
 const store = createStore<Tastes>('gouts.v2', { minutes: null, avoid: [], likes: [] });
 export const getTastes = store.get;
 export const setTastes = store.set;
+export const useTastes = store.useValue;
 
 /**
  * Ce qu'on peut écarter, avec les mots à chercher dans les ingrédients. Prudent : au doute, la recette est écartée.

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpen, House, ScanBarcode, ShoppingCart, Soup, type LucideIcon } from 'lucide-react-native';
+import { barCloth } from '@/components/barCloth';
 import { AppText } from '@/components/ui/AppText';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { remaining, useCourses } from '@/lib/courses';
@@ -27,7 +28,7 @@ function TabItem({ label, icon: Icon, focused, badge, onPress, onPlace }: { labe
     on.set(withSpring(focused ? 1 : 0, springs.soft));
   }, [focused, on]);
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: on.get() * -1 }, { scale: interpolate(on.get(), [0, 1], [1, 1.1]) }] }));
-  const c = focused ? colors.ink : colors.faint;
+  const c = focused ? colors.ink : colors.muted;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityLabel={badge > 0 ? `${label}, ${badge} à acheter` : label}
       aria-selected={focused} hitSlop={6} onLayout={onPlace ? (e) => onPlace(e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2) : undefined} style={{ width: 62, alignItems: 'center', gap: 3 }}>
@@ -65,15 +66,21 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const toBuy = remaining(useCourses());
   const [places, setPlaces] = useState<Record<string, number>>({});
+  // Sur l'accueil, la barre prend la couleur de la nappe, en plus sombre.
+  const home = useSharedValue(1);
+  const atHome = state.routes[state.index]?.name === 'index';
+  useEffect(() => {
+    home.set(withTiming(atHome ? 1 : 0, { duration: 220 }));
+  }, [atHome, home]);
+  const cloth = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(home.get(), [0, 1], [colors.surface, barCloth.get()]) }));
   return (
-    <View
-      style={{
+    <Animated.View
+      style={[{
         position: 'absolute', left: 0, right: 0, bottom: 0,
         height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom, paddingTop: 10, paddingHorizontal: 8,
-        backgroundColor: colors.surface, 
         flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start',
         borderTopWidth: 1, borderColor: colors.hairline,
-      }}>
+      }, cloth]}>
       <Glider x={places[state.routes[state.index]?.name]} />
       {state.routes.map((route, i) => {
         const tab = TABS[route.name];
@@ -102,6 +109,6 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         );
       })}
       <TabItem label="Mélanger" icon={Soup} focused={false} badge={0} onPress={() => { haptics.select(); router.push('/melange'); }} />
-    </View>
+    </Animated.View>
   );
 }
