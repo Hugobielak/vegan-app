@@ -92,8 +92,8 @@ wisp *= np.clip(yy / 210, 0, 1) ** 1.5 * np.clip((h - yy) / 110, 0, 1) * np.clip
 save('vapeur', (255, 250, 240), blur(wisp, 5) * .8, 70)
 
 # Les ingrédients, chacun avec son ombre. (rotation, taille du plus grand côté, hauteur au-dessus de la table)
-PROPS = {'epinard': (35, 380, 9), 'coriandre': (0, 440, 8), 'persil': (-50, 460, 6), 'tomate': (0, 400, 13), 'grappe': (0, 500, 20), 'citron': (0, 400, 11), 'aubergine': (0, 480, 18),
-         'pois': (20, 440, 12), 'piment': (-35, 420, 11), 'ail': (20, 400, 18), 'champignon': (0, 360, 20), 'champignon2': (0, 360, 20), 'poivre': (0, 420, 5)}
+PROPS = {'epinard': (35, 380, 9), 'coriandre': (0, 440, 8), 'persil': (-50, 460, 6), 'tomate': (0, 400, 13), 'grappe': (0, 500, 20), 'citron': (0, 400, 11),
+         'pois': (20, 440, 12), 'piment': (-35, 420, 11), 'champignon': (0, 360, 20), 'poivre': (0, 420, 5)}
 for n, (turn, size, lift) in PROPS.items():
     i = Image.open(CUT / f'{n}.png').rotate(turn, Image.BICUBIC, expand=True)
     i = i.crop(i.getchannel('A').getbbox())
