@@ -23,6 +23,7 @@ import { haptics } from '@/lib/haptics';
 import { analyzeVegan, fetchProduct, inSentence, productName, type OffProduct } from '@/lib/openFoodFacts';
 import { listLabel, productLabel } from '@/lib/label';
 import type { IngredientStatus, VeganAnalysis } from '@/lib/verdict';
+import { originLabel } from '@/lib/origins';
 import { recipesWith } from '@/lib/pairings';
 import { usePremium } from '@/lib/premium';
 import { timesCooked, useCarnet } from '@/lib/recipes';
@@ -54,12 +55,17 @@ function subtitle(a: VeganAnalysis) {
   return `${a.culprits.length} ingrédient${a.culprits.length > 1 ? 's' : ''} d’origine animale`;
 }
 
+const ALLERGENS: Record<string, string> = { 'en:milk': 'du lait', 'en:eggs': 'de l’œuf', 'en:fish': 'du poisson', 'en:crustaceans': 'des crustacés', 'en:molluscs': 'des mollusques' };
+
 /** Ce qu'il faut regarder sur le paquet, en une phrase. */
-function whatToCheck(a: VeganAnalysis) {
+function whatToCheck(a: VeganAnalysis, allergens: string[] = []) {
   if (a.uncertain) return 'Lis la liste sur le paquet, ou cherche un logo vegan.';
   const names = [...new Set(a.doubts.map((d) => inSentence(d.name)))];
   if (a.unreadable && !names.length) return 'Une partie de la liste ne se lit pas dans la fiche. Regarde les ingrédients sur le paquet.';
-  if (!names.length) return 'La fiche signale du lait, de l’œuf ou du poisson parmi les allergènes, mais pas dans la liste. Regarde le paquet.';
+  if (!names.length) {
+    const found = Object.keys(ALLERGENS).filter((t) => allergens.includes(t)).map((t) => ALLERGENS[t]);
+    return `La fiche signale ${found.join(', ').replace(/, ([^,]*)$/, ' et $1') || 'un produit animal'} parmi les allergènes, mais pas dans la liste. Regarde le paquet.`;
+  }
   if (names.length === 1 && /^vitamine d/i.test(names[0])) return 'Un seul doute\u00A0: la vitamine D. Elle vient souvent de la laine de mouton, et le paquet ne le dit pas toujours.';
   const list = names.length > 3 ? `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres` : names.join(', ').replace(/, ([^,]*)$/, ' et $1');
   return `Un seul doute\u00A0: ${list}. Cherche «\u00A0origine végétale\u00A0» ou un logo vegan sur le paquet.`.replace('Un seul doute', names.length > 1 ? 'À regarder' : 'Un seul doute');
@@ -173,14 +179,16 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
   const { verdict } = analysis;
   const vegan = verdict === 'vegan';
   const name = productName(product);
+  const banned = verdict === 'non_vegan' || verdict === 'vegetarien';
   const listed = hasItem(courses, name);
-  const swap = verdict === 'non_vegan' || verdict === 'vegetarien' ? alternativeFor(product) : null;
+  const swap = banned ? alternativeFor(product, analysis.culprits.map((c) => c.name)) : null;
   const swapListed = !!swap && hasItem(courses, swap.item);
   const meta = [productLabel(product.brands?.split(',')[0]), product.quantity?.replace(/\s*[e℮]$/, '')].filter(Boolean).join(' · ');
   const image = photoOf(product);
   const carnet = useCarnet();
   const { opens } = usePremium();
-  const cook = recipesWith(carnet, swap ? null : product, swap?.item ?? name);
+  // Un produit écarté sans remplaçant ne donne pas d'idée de recette : « Avec ça, tu cuisines » n'aurait pas de sens.
+  const cook = banned && !swap ? null : recipesWith(carnet, swap ? null : product, swap?.item ?? name);
   // Le titre ne prend la couleur que si la nouvelle est tranchée.
   const ink = vegan ? colors.green : verdict === 'non_vegan' ? colors.roseInk : colors.ink;
   // Le dessus du podium, dans le décor.
@@ -219,7 +227,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
 
           {verdict === 'inconnu' ? (
             <Appear index={5} style={{ borderRadius: 28, backgroundColor: colors.lav, padding: 20 }}>
-              <AppText style={{ fontFamily: fonts.bold, fontSize: 16.5, lineHeight: 24 }}>{whatToCheck(analysis)}</AppText>
+              <AppText style={{ fontFamily: fonts.bold, fontSize: 16.5, lineHeight: 24 }}>{whatToCheck(analysis, product.allergens_tags)}</AppText>
             </Appear>
           ) : null}
 
@@ -228,7 +236,7 @@ function Fiche({ product, analysis, fresh, serving, onBack }: { product: OffProd
               {analysis.culprits.map((c, k) => (
                 <View key={`${c.name}-${k}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: k === analysis.culprits.length - 1 ? 1 : 0, borderColor: colors.hairline }}>
                   <AppText variant="h2" style={{ flex: 1, fontSize: 17, lineHeight: 23 }}>{c.name}</AppText>
-                  <AppText variant="label" style={{ color: c.status === 'non' ? colors.roseInk : colors.butterInk }}>{c.status === 'non' ? 'Origine animale' : 'Lait, œuf ou miel'}</AppText>
+                  <AppText variant="label" style={{ color: c.status === 'non' ? colors.roseInk : colors.butterInk }}>{originLabel(c.name)}</AppText>
                 </View>
               ))}
             </Appear>

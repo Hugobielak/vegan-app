@@ -42,3 +42,8 @@ Sur les 949 fiches : « à vérifier » passe de 113 à 101, et une sauce au par
 ## Produit sans liste d’ingrédients
 
 Des œufs, du miel ou du lait n’ont souvent pas de liste. Leur rayon dans Open Food Facts, ou le début de leur nom pour les œufs et le miel, donne alors le verdict (`ANIMAL_AISLES`, `TITLES`). Les substituts végétaux en sont exclus.
+
+## Texte selon l’ingrédient en cause
+
+`src/lib/origins.ts` lit d’où vient chaque ingrédient animal (lait, œuf, abeilles, insectes…) et donne l’étiquette de la fiche. Si l’origine n’est pas sûre, l’étiquette reste « Origine animale ».
+`src/lib/alternatives.ts` propose un produit d’après le rayon. Un conseil qui parle d’un ingrédient précis (`about`) n’est montré que si c’est bien lui, et lui seul, qui écarte le produit ; sinon le conseil nomme les vrais ingrédients.

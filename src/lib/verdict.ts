@@ -30,7 +30,7 @@ export type VeganAnalysis = {
 };
 
 /** Minuscules, sans accents ni ligatures, pour comparer les mots de l'emballage. */
-const plain = (t = '') => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_*’'-]/g, ' ').replace(/\s+/g, ' ').trim();
+export const plain = (t = '') => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_*’'-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Open Food Facts les classe « peut-être vegan ». En Europe, ils ne sont pas d'origine animale, ou l'allergène serait écrit
 // (la lécithine d'œuf doit être signalée comme œuf, le lait du chocolat noir comme lait).
@@ -40,7 +40,7 @@ const FLAVOUR = /flavou?r|^fr:aromes?\b/;
 // Filet de sécurité : ces mots l'emportent quand Open Food Facts n'a pas reconnu l'ingrédient.
 const NUTS = 'coco|noix de coco|amandes?|soja|avoine|riz|cajou|noisettes?|cacahuetes?|arachides?|sesame|epeautre|chanvre|tournesol|pistaches?|quinoa';
 /** Laits, crèmes et beurres végétaux. « Yaourt au cacao » ou « fromage au sésame » n'en sont pas : ce sont des parfums. */
-const PLANT_MILK = new RegExp(
+export const PLANT_MILK = new RegExp(
   [
     `\\b(laits?|boissons?|cremes?) (de |d )?(${NUTS})\\b`,
     `\\b(beurres?|puree|cremes?) (de |d )(${NUTS}|cacao|karite|mangue|illipe|kokum)\\b`,
