@@ -24,10 +24,9 @@ U = {
     'veloute-carotte': ('1764015939059-2c5dee249315', 1230, 866, 552, 542),
     'bowl-proteine': ('1512621776951-a57141f2eefd', 1312, 786, 762, 748),
     'bowl-quinoa-avocat': ('1631311695255-8dde6bf96cb5', 1176, 1922, 1237, 1249),
-    'spaghettis-tomate': ('1598866594230-a7c12756260f', 989, 1051, 829, 833),
     'nouilles-tofu': ('1655427221151-870cc71a63c2', 1177, 1038, 1008, 987),
     'veloute-petits-pois': ('1613478881379-175a54184a27', 1204, 747, 858, 775),
-    'penne-lentilles': ('1621996346565-e3dbc646d9a9', 1386, 1377, 1417, 1379),
+    'penne-lentilles': ('1788599760197-81e54ec9c36a', 1210, 1810, 1290, 1390),
     'borsch': ('1526401363794-c96708fb8089', 1464, 2263, 830, 832),
     'veloute-courge': ('1476718406336-bb5a9690ee2a', 1327, 1934, 786, 790),
     'houmous': ('1637949385162-e416fb15b2ce', 1207, 809, 655, 655),
@@ -42,8 +41,8 @@ U = {
 # Lumière de chaque assiette, réglée à l'œil : clarté (moins de 1 éclaircit), contraste, couleur.
 REGLAGE = {
     'aloo-gobi': (0.92, 1.06, 1.12), 'artichauts-rotis': (0.92, 1.22, 1.2), 'artichauts-vapeur': (0.84, 1.04, 1.06), 'bouillon-champignons': (0.96, 1.06, 1.08),
-    'borsch': (0.86, 1.04, 1.02), 'bowl-proteine': (0.94, 1.05, 1.1), 'houmous': (0.82, 1.06, 1.16), 'penne-lentilles': (0.9, 1.06, 1.12),
-    'riz-saute': (0.9, 1.05, 1.12), 'spaghettis-tomate': (0.84, 1.08, 1.16), 
+    'borsch': (0.86, 1.04, 1.02), 'bowl-proteine': (0.94, 1.05, 1.1), 'houmous': (0.82, 1.06, 1.16), 'penne-lentilles': (0.62, 1.08, 1.05),
+    'riz-saute': (0.9, 1.05, 1.12),
     'veloute-carotte': (0.8, 1.1, 1.12), 'veloute-petits-pois': (1.08, 1.06, 0.84), 'nouilles-tofu': (0.86, 1.03, 1.02),
 }
 

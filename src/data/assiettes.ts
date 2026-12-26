@@ -38,7 +38,6 @@ export const PLATES: Record<string, Plate> = {
   'penne-courge': { image: require('../../assets/images/assiettes/penne-courge.webp'), cloth: 'prune', around: ['epinard', 'poivre', 'tomate'], hot: true },
   'penne-lentilles': { image: require('../../assets/images/assiettes/penne-lentilles.webp'), cloth: 'nuit', around: ['grappe', 'epinard', 'poivre'], hot: true },
   'riz-saute': { image: require('../../assets/images/assiettes/riz-saute.webp'), cloth: 'brique', around: ['pois', 'piment', 'coriandre'], hot: true },
-  'spaghettis-tomate': { image: require('../../assets/images/assiettes/spaghettis-tomate.webp'), cloth: 'foret', around: ['tomate', 'epinard', 'grappe'], hot: true },
   'veloute-brocoli': { image: require('../../assets/images/assiettes/veloute-brocoli.webp'), cloth: 'prune', around: ['persil', 'pois', 'poivre'], hot: true },
   'veloute-carotte': { image: require('../../assets/images/assiettes/veloute-carotte.webp'), cloth: 'nuit', around: ['coriandre', 'poivre', 'piment'], hot: true },
   'veloute-courge': { image: require('../../assets/images/assiettes/veloute-courge.webp'), cloth: 'foret', around: ['epinard', 'poivre', 'persil'], hot: true },

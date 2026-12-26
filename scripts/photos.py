@@ -55,9 +55,12 @@ def refait(f):
         else: boite = quatre_cinq(*cadre(vieux, im), im)
         im = im.crop(tuple(round(v) for v in boite)); taille = im.width
         k = min(1, W / im.width); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-    else: im = vieux; taille = 0
+    else:
+        im = vieux; taille = 0
+        if nom in CFG['recadrees']:  # un détail gênant au bord est laissé dehors
+            x, y, w = (v * im.width for v in CFG['recadrees'][nom]); im = im.crop((round(x), round(y), round(x + w), round(min(im.height, y + w * 1.25))))
     im = lumiere(im, CFG['eclaircies'].get(nom)).filter(ImageFilter.UnsharpMask(1.1, 45, 2))
-    if not photo and np.abs(np.asarray(im).astype(int) - np.asarray(vieux)).mean() < .4: return
+    if not photo and im.size == vieux.size and np.abs(np.asarray(im).astype(int) - np.asarray(vieux)).mean() < .4: return
     im.save(A + f, quality=80, optimize=True, progressive=False, subsampling='4:2:0')
     return nom, taille, im.size
 

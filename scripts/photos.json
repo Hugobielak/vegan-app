@@ -50,7 +50,6 @@
   "pancakes": "1528207776546-365bb710ee93",
   "pates-olives": "1597131628347-c769fc631754",
   "penne-courge": "1709201417401-5c72ed84f191",
-  "penne-lentilles": "1621996346565-e3dbc646d9a9",
   "pizza-rossa": "1602104980741-b87a33837f9f",
   "pois-chiches-tomate": "1543338861-24992308962f",
   "pommes-de-terre-aneth": "1593895648796-9139c6bee45c",
@@ -81,7 +80,6 @@
   "soupe-tomate-champignons": "1603105037880-880cd4edfb0d",
   "spaghettis-courgette": "1649952399680-21b9f6aceec7",
   "spaghettis-pesto-petits-pois": "1645775372267-c0299feab469",
-  "spaghettis-tomate": "1598866594230-a7c12756260f",
   "taboule": "1786174044919-c2119725afa1",
   "taboule-quinoa": "1656853834420-51980b12a920",
   "tacos": "1565299585323-38d6b0865b47",
@@ -142,6 +140,30 @@
     0,
     0.667
    ]
+  },
+  "spaghettis-tomate": {
+   "photo": "1626844131082-256783844137",
+   "cadre": [
+    0,
+    0.02,
+    1
+   ]
+  },
+  "penne-lentilles": {
+   "photo": "1788599760197-81e54ec9c36a",
+   "cadre": [
+    0,
+    0.055,
+    1
+   ]
+  },
+  "spaghettis-aubergine": {
+   "photo": "1627286400579-027de47e9e73",
+   "cadre": [
+    0.04,
+    0.17,
+    0.94
+   ]
   }
  },
  "eclaircies": {
@@ -150,6 +172,14 @@
   "veloute-champignons": 0.8,
   "veloute-betterave": 0.8,
   "salade-pommes-de-terre": 0.62,
-  "artichauts-vapeur": 0.75
+  "artichauts-vapeur": 0.75,
+  "penne-lentilles": 0.62
+ },
+ "recadrees": {
+  "gratin-haricots-verts": [
+   0.17,
+   0.17,
+   0.83
+  ]
  }
 }
