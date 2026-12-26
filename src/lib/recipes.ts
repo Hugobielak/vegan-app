@@ -112,11 +112,12 @@ export function searchRecipes(c: Carnet, filter: Filter, query: string): Recipe[
 const dayNumber = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 86_400_000);
 
 /** Idées du jour : les mêmes toute la journée, différentes demain. Ce qui te va d'abord, puis les plats, puis le reste. */
-export function ideasOfTheDay(c: Carnet, date: Date, count = 7): Recipe[] {
+export function ideasOfTheDay(c: Carnet, date: Date, count = 7, opens?: (r: Recipe) => boolean): Recipe[] {
   const day = dayNumber(date);
-  const pool = CATALOGUE.filter((r) => !c.saved.includes(r.id));
+  // En version gratuite, le choix est court : les recettes déjà gardées restent, mais passent après les autres.
+  const pool = CATALOGUE.filter((r) => (opens ? opens(r) : !c.saved.includes(r.id)));
   const rank = (r: Recipe) => ((CATALOGUE.indexOf(r) + 1) * 7919 + day * 104_729) % 1009;
-  const order = (r: Recipe) => Number(!suits(r)) * 4 + Number(!r.tags.includes('plat')) * 2 + affinity(r);
+  const order = (r: Recipe) => Number(!suits(r)) * 4 + Number(!r.tags.includes('plat')) * 2 + affinity(r) + Number(c.saved.includes(r.id)) * 8;
   return pool.sort((a, b) => order(a) - order(b) || rank(a) - rank(b)).slice(0, count);
 }
 

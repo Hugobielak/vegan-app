@@ -16,6 +16,7 @@ import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
 import { haptics } from '@/lib/haptics';
+import { usePremium } from '@/lib/premium';
 import { duration, euros, ideasOfTheDay, keepRecipe, menuPrice, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
 import { planRecipes, shopFor } from '@/lib/semaine';
 import { colors, lift, shadow, springs } from '@/theme/theme';
@@ -27,8 +28,9 @@ export default function Idees() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const carnet = useCarnet();
+  const { premium, opens } = usePremium();
   // Liste figée à l'ouverture : garder une recette ne doit pas changer la pile.
-  const [deck] = useState(() => ideasOfTheDay(carnet, new Date()));
+  const [deck] = useState(() => ideasOfTheDay(carnet, new Date(), 7, premium ? undefined : opens));
   const [at, setAt] = useState(0);
   const [kept, setKept] = useState<Recipe[]>([]);
   // La pile attend sous sa couverture.
@@ -209,6 +211,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
   const carnet = useCarnet();
   const { profile } = useAuth();
   const pantry = usePantry();
+  const { premium } = usePremium();
   const n = kept.length;
   const { width, height } = useWindowDimensions();
 
@@ -252,7 +255,7 @@ function Bilan({ kept }: { kept: Recipe[] }) {
               <Button variant="secondary" label="" icon={Share2} accessibilityLabel="Partager mon menu" onPress={() => setSharing(true)} style={{ width: 58, paddingHorizontal: 0, gap: 0 }} />
             </View>
           ) : null}
-          {n ? <Button variant="secondary" label="Mettre dans ma semaine" haptic={false} onPress={() => { planRecipes(kept, carnet); haptics.success(); router.replace('/semaine'); }} /> : <Button label="Retour au carnet" onPress={close} />}
+          {n ? <Button variant="secondary" label="Mettre dans ma semaine" haptic={false} onPress={() => { if (!premium) return router.push('/premium'); planRecipes(kept, carnet); haptics.success(); router.replace('/semaine'); }} /> : <Button label="Retour au carnet" onPress={close} />}
         </View>
       </Animated.View>
       <ShareSheet visible={sharing} onClose={() => setSharing(false)} title="Ton menu en affiche" poster={<MenuPoster recipes={kept} price={menuPrice(kept, people)} people={people} />} />

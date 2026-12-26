@@ -1,6 +1,8 @@
 import { purchase, restore, SIMULATED_PURCHASE, watchAccess, type Access } from './achats';
 import { useAuth } from './auth';
+import { isFree } from './gratuit';
 import { dayKey } from './habits';
+import type { Recipe } from './recipes';
 import { createStore } from './store';
 import { cancelTrialReminder } from './trial';
 
@@ -11,7 +13,7 @@ export const MONTHLY_PRICE = 6.99;
 const FREE_MIXES_PER_DAY = 1;
 
 /** `price` : l'achat simulé d'Expo Go. `active` : le vrai abonnement, d'après RevenueCat, gardé pour les moments sans réseau. */
-type Premium = { price: number | null; active?: boolean; mixes: { day: string; count: number } };
+type Premium = { price: number | null; active?: boolean; mixes: { day: string; count: number }; offered?: string[] };
 const store = createStore<Premium>('premium.v1', { price: null, mixes: { day: '', count: 0 } });
 const isPremium = (s: Premium) => (SIMULATED_PURCHASE ? s.price !== null : !!s.active);
 
@@ -48,7 +50,14 @@ export function usePremium() {
   const { profile } = useAuth();
   const s = store.useValue();
   const mine = isPremium(s);
-  return { premium: profile.premium || mine, simulated: SIMULATED_PURCHASE && mine };
+  const premium = profile.premium || mine;
+  return { premium, simulated: SIMULATED_PURCHASE && mine, opens: (r: Recipe) => premium || isFree(r, s.offered ?? []) };
+}
+
+/** Offre une recette pour de bon : le premier dîner choisi à l'accueil, et la première idée du mélange gratuit. */
+export function offerRecipe(id: string) {
+  const s = store.get();
+  if (!s.offered?.includes(id)) store.set({ ...s, offered: [...(s.offered ?? []), id] });
 }
 
 /** Compte un mélange, ou répond non si ceux du jour sont faits. */

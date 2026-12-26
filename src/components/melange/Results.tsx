@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowRight, Check, Clock as ClockIcon, Share2, ShoppingCart } from 'lucide-react-native';
+import { ArrowRight, Check, Clock as ClockIcon, Lock, Share2, ShoppingCart } from 'lucide-react-native';
 import Animated, { Easing, FadeIn, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { AppText, Button, IconButton, PressableScale } from '@/components/ui';
@@ -15,6 +15,7 @@ import { addFromRecipe } from '@/lib/courses';
 import { haptics } from '@/lib/haptics';
 import type { Mix } from '@/lib/melange';
 import { scale, type Ingredient } from '@/lib/quantities';
+import { usePremium } from '@/lib/premium';
 import { duration, euros } from '@/lib/recipes';
 import { colors, lift, radius } from '@/theme/theme';
 
@@ -121,6 +122,7 @@ type CardProps = { mix: Mix; index: number; width: number; height: number; step:
 
 function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: CardProps) {
   const { recipe, used } = mix;
+  const locked = !usePremium().opens(recipe);
   const style = useAnimatedStyle(() => {
     const b = birth.get();
     const away = Math.min(1, Math.abs(x.get() / step - index));
@@ -144,7 +146,7 @@ function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: Car
   const facts = [recipe.price !== null ? `${euros(recipe.price)} / pers.` : null, recipe.protein !== null ? `${Math.round(recipe.protein)}\u00A0g de protéines` : null].filter(Boolean).join('  ·  ');
   return (
     <Animated.View style={[{ width, height }, style]}>
-      <PressableScale accessibilityLabel={`Voir ${recipe.title}`} scaleTo={0.98} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: recipe.id } })}
+      <PressableScale accessibilityLabel={`Voir ${recipe.title}${locked ? ', avec Premium' : ''}`} scaleTo={0.98} onPress={() => router.push({ pathname: '/recette/[id]', params: { id: recipe.id } })}
         style={{ flex: 1 }}>
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, backgroundColor: colors.photoShade }, lift, plate]} />
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, overflow: 'hidden' }, plate]}>
@@ -164,7 +166,7 @@ function MixCard({ mix, index, width, height, step, x, birth, born, fromY }: Car
               {facts ? <AppText variant="caption" numberOfLines={1} style={{ color: colors.white, opacity: 0.84 }}>{facts}</AppText> : null}
             </View>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRight size={21} color={colors.onStrong} strokeWidth={2.6} />
+              {locked ? <Lock size={19} color={colors.onStrong} strokeWidth={2.6} /> : <ArrowRight size={21} color={colors.onStrong} strokeWidth={2.6} />}
             </View>
           </Animated.View>
         </Animated.View>

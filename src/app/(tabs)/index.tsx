@@ -20,6 +20,7 @@ import { useAuth } from '@/lib/auth';
 import { daylightAt, useNow } from '@/lib/daylight';
 import { isFresh, useCooking } from '@/lib/cooking';
 import { streakOf, useHabits, weekOf } from '@/lib/habits';
+import { usePremium } from '@/lib/premium';
 import { duration, euros, findRecipe, ideasOfTheDay, useCarnet, type Recipe } from '@/lib/recipes';
 import { useSemaine, weekAhead } from '@/lib/semaine';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
@@ -38,6 +39,7 @@ export default function Home() {
   useScanSync();
   const scans = uniqueByProduct(useScans()).slice(0, 8);
   const carnet = useCarnet();
+  const { premium, opens } = usePremium();
   const menu = useSemaine();
   const cooking = useCooking();
   const { fresh } = useFreshBadges();
@@ -49,8 +51,8 @@ export default function Home() {
   const evening = now.getHours() >= 17 || now.getHours() < 6;
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
-  const planned = weekAhead(menu, carnet, now)[0].recipe;
-  const tonight = inProgress ?? planned ?? ideasOfTheDay(carnet, now, 1)[0];
+  const planned = premium ? weekAhead(menu, carnet, now)[0].recipe : undefined;
+  const tonight = inProgress ?? planned ?? ideasOfTheDay(carnet, now, 1, premium ? undefined : opens)[0];
   const name = profile.first_name;
   // Sa taille suit celle du décor, comme son ombre.
   const brocco = Math.min(210, scene.width * 0.47);

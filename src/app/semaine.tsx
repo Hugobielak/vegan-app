@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,8 +13,9 @@ import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { ShareSheet } from '@/components/ShareSheet';
 import { useAuth } from '@/lib/auth';
 import { haptics } from '@/lib/haptics';
+import { usePremium } from '@/lib/premium';
 import { duration, euros, menuPrice, useCarnet, usePantry, type Recipe } from '@/lib/recipes';
-import { completeWeek, planDay, shopFor, suggestions, useSemaine, weekAhead, type Day } from '@/lib/semaine';
+import { completeWeek, planDay, planRecipes, shopFor, suggestions, useSemaine, weekAhead, type Day } from '@/lib/semaine';
 import { colors, lift, radius } from '@/theme/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/carnet'));
@@ -33,7 +34,17 @@ export default function Semaine() {
   const [picking, setPicking] = useState<Day | null>(null);
   const [sharing, setSharing] = useState(false);
 
-  const days = weekAhead(menu, carnet, now);
+  const { premium } = usePremium();
+  const mine = weekAhead(menu, carnet, now);
+  // Sans Premium, on montre la semaine que Brocco préparerait, avec les goûts de la personne.
+  const [example] = useState(() => (premium || mine.some((d) => d.recipe) ? null : suggestions(menu, carnet, now).slice(0, 7)));
+  const days = premium || !example ? mine : mine.map((d, i) => ({ ...d, recipe: example[i] }));
+  useEffect(() => {
+    // Premium vient d'être pris depuis cet écran : la semaine montrée devient la sienne.
+    if (premium && example) planRecipes(example, carnet, now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premium]);
+  const change = (d: Day) => (premium ? setPicking(d) : router.push('/premium'));
   const planned = days.flatMap((d) => (d.recipe ? [d.recipe] : []));
   const people = profile?.household_size ?? 1;
   const choices = suggestions(menu, carnet, now).slice(0, 24);
@@ -54,7 +65,7 @@ export default function Semaine() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: insets.bottom + 116, gap: 22 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <IconButton icon={ChevronLeft} label="Retour" onPress={close} />
-          {planned.length ? <IconButton icon={Share2} label="Partager ma semaine" onPress={() => setSharing(true)} /> : null}
+          {premium && planned.length ? <IconButton icon={Share2} label="Partager ma semaine" onPress={() => setSharing(true)} /> : null}
         </View>
 
         <Appear style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
@@ -66,20 +77,22 @@ export default function Semaine() {
                 <AppText variant="caption">{people > 1 ? `pour ${people}, estimé` : 'estimé'}</AppText>
               </View>
             ) : <AppText style={{ color: colors.muted, marginTop: 8 }}>Brocco s’occupe des idées.</AppText>}
+            {!premium && example ? <AppText variant="caption" style={{ marginTop: 2 }}>Un exemple, d’après tes goûts</AppText> : null}
           </View>
           <View style={{ marginBottom: -6 }}><Brocco mood="chef" size={width < 360 ? 82 : 108} label="" playful /></View>
         </Appear>
 
         {days.map((d, i) => (
           <Appear key={d.key} index={i + 1}>
-            {d.today && d.recipe ? <Tonight recipe={d.recipe} onSwap={() => setPicking(d)} /> : <Row day={d} onSwap={() => setPicking(d)} />}
+            {d.today && d.recipe ? <Tonight recipe={d.recipe} onSwap={() => change(d)} /> : <Row day={d} onSwap={() => change(d)} />}
           </Appear>
         ))}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 4, backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.hairline }}>
-        {planned.length < 7 ? <Button icon={Sparkles} label={planned.length ? 'Compléter' : 'Composer ma semaine'} haptic={false} onPress={() => { completeWeek(carnet, now); haptics.success(); }} variant={planned.length ? 'secondary' : 'primary'} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
-        {planned.length ? <Button label={planned.length < 7 ? 'Aux courses' : 'Tout ajouter aux courses'} haptic={false} onPress={shop} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
+        {premium ? null : <Button label="Débloquer ma semaine" onPress={() => router.push('/premium')} style={{ flex: 1 }} />}
+        {premium && planned.length < 7 ? <Button icon={Sparkles} label={planned.length ? 'Compléter' : 'Composer ma semaine'} haptic={false} onPress={() => { completeWeek(carnet, now); haptics.success(); }} variant={planned.length ? 'secondary' : 'primary'} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
+        {premium && planned.length ? <Button label={planned.length < 7 ? 'Aux courses' : 'Tout ajouter aux courses'} haptic={false} onPress={shop} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
       </View>
 
       <Sheet visible={!!picking} onClose={() => setPicking(null)} label={picking ? `Dîner de ${picking.name.toLowerCase()}` : 'Dîner'}>
