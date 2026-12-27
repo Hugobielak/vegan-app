@@ -13,6 +13,7 @@ import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { AROUND, PLATES, PROPS } from '@/data/assiettes';
 import { haptics } from '@/lib/haptics';
+import { plateShown } from '@/lib/ouverture';
 import { duration, euros, type Recipe } from '@/lib/recipes';
 import { useTilt } from '@/lib/tilt';
 import { colors, fonts, springs } from '@/theme/theme';
@@ -204,7 +205,7 @@ function Place({ recipe, k, n, size, top, pos, held, wind, intro, turn, tilt, ac
       <Animated.View style={[{ flex: 1 }, up]}>
         <Pressable accessible={false} onPress={onPress} onPressIn={() => press.set(withSpring(1, springs.press))} onPressOut={() => press.set(withSpring(0, springs.pop))} style={{ flex: 1, borderRadius: size / 2 }}>
           <Animated.View pointerEvents="none" style={[{ flex: 1 }, spin]}>
-            {plate ? <Image source={plate.image} style={{ position: 'absolute', left: -size * BLEED / 2, top: -size * BLEED / 2, width: size * (1 + BLEED), height: size * (1 + BLEED) }} contentFit="cover" priority={k < 2 ? 'high' : 'normal'} accessible={false} /> : (
+            {plate ? <Image source={plate.image} style={{ position: 'absolute', left: -size * BLEED / 2, top: -size * BLEED / 2, width: size * (1 + BLEED), height: size * (1 + BLEED) }} contentFit="cover" priority={k === 0 ? 'high' : 'normal'} cachePolicy="memory-disk" onDisplay={k === 0 ? plateShown : undefined} onError={k === 0 ? plateShown : undefined} accessible={false} /> : (
               <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: colors.ink, padding: size * 0.055 }}>
                 <RecipePhoto recipe={recipe} iconSize={size * 0.6} style={{ flex: 1, borderRadius: size / 2 }} />
               </View>

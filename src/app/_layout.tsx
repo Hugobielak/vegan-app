@@ -16,6 +16,7 @@ import { AppText, Button } from '@/components/ui';
 import { BadgeMoment } from '@/components/BadgeMoment';
 import { useHabits } from '@/lib/habits';
 import { watchPremium } from '@/lib/premium';
+import { LONGEST_WAIT, plateShown, usePlateShown } from '@/lib/ouverture';
 import { syncReminders } from '@/lib/reminders';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,9 +36,17 @@ function RootStack() {
   // Une police qui ne charge pas ne doit pas bloquer l'app : on affiche alors la police du téléphone.
   const loaded = fontsLoaded || !!fontError;
 
+  // L'écran de lancement attend la première assiette de l'accueil : elle est là dès qu'il part.
+  const shown = usePlateShown();
+  const open = loaded && (shown || !onboarded);
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
-  }, [loaded]);
+    if (open) SplashScreen.hideAsync();
+  }, [open]);
+  useEffect(() => {
+    if (!loaded || !onboarded) return;
+    const limit = setTimeout(plateShown, LONGEST_WAIT);
+    return () => clearTimeout(limit);
+  }, [loaded, onboarded]);
 
   useEffect(() => {
     void watchPremium();

@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/auth';
 import { isFresh, useCooking } from '@/lib/cooking';
 import { useNow } from '@/lib/now';
 import { useTastes } from '@/lib/gouts';
+import { usePlateShown } from '@/lib/ouverture';
 import { streakOf, useHabits } from '@/lib/habits';
 import { usePremium } from '@/lib/premium';
 import { findRecipe, useCarnet, type Recipe } from '@/lib/recipes';
@@ -70,17 +71,20 @@ export default function Home() {
   const served = lead && recipes[0]?.id === lead.id;
   const name = profile.first_name;
 
-  // À l'ouverture, la table arrive en tournant.
+  // À l'ouverture, la table arrive en tournant, une fois la première assiette affichée.
+  const shown = usePlateShown();
   const pos = useSharedValue(reduced ? 0 : -0.8);
   const intro = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
+    if (!shown) return;
     intro.set(withTiming(1, { duration: 1150, easing: Easing.out(Easing.cubic) }));
-  }, [intro]);
+  }, [shown, intro]);
   const table = recipes.map((r) => r.id).join();
   useEffect(() => {
     // La table a changé (nouveau jour, plat prévu) : on repart du premier plat.
+    if (!shown) return;
     pos.set(withSpring(0, { stiffness: 46, damping: 12.5, mass: 1 }));
-  }, [pos, table]);
+  }, [shown, pos, table]);
 
   const n = recipes.length;
   const steps = Array.from({ length: n + 1 }, (_, k) => k);
