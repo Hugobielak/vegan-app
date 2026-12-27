@@ -201,10 +201,23 @@ S.regime = {
 /* ===== Le vrai tri, montré ===== */
 /** La place de chaque dîner choisi, trois puis deux, chacun entier, mesurée depuis sa place dans l'écran suivant : les cartes y passent sans coupure. */
 let places = null;
+const COLONNES = 6;
 const pose = ({ x, y, r, s }) => `translate(-50%,0) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
-const auMur = () => { rep.menu = semaine(); let trop = app.plats.length - 70; return app.plats.slice().reverse().filter((p) => rep.menu.includes(p) || trop-- <= 0); };
+/** Un mur de carrés entiers : aucun n'est coupé par un bord, ni caché par l'encoche ou par le compte, qui a sa fenêtre au milieu. */
+function mur() {
+  const L = tel.clientWidth, H = tel.clientHeight, G = 7, B = 12, haut = app.marges.haut + 8, h = H - haut - Math.max(app.marges.bas, 12), c = (L - 2 * B + G) / COLONNES - G, pas_ = c + G,
+    n = Math.floor((h + G) / pas_), y0 = haut + (h - n * pas_ + G) / 2, vide = Math.ceil((190 / pas_ - (n % 2)) / 2) * 2 + (n % 2), places_ = [];
+  for (let l = 0; l < n; l++) for (let k = 0; k < COLONNES; k++) if (Math.abs(l - (n - 1) / 2) > vide / 2 || k < 1 || k > COLONNES - 2) places_.push([B + k * pas_, y0 + l * pas_]);
+  rep.menu = semaine();
+  let trop = Math.max(0, app.plats.length - places_.length);
+  const l = app.plats.slice().reverse().filter((p) => rep.menu.includes(p) || trop-- <= 0).slice(0, places_.length).sort((x, y) => (app.plats.indexOf(x) * 37) % 70 - (app.plats.indexOf(y) * 37) % 70);
+  return { c, milieu: y0 + (n * pas_ - G) / 2, tuiles: l.map((p, i) => `<img data-i="${p.id}" src="${image(vignettes[p.id])}" alt="" style="left:${places_[i][0]}px;top:${places_[i][1]}px;width:${c}px;height:${c}px">`).join('') };
+}
 S.tri = {
-  html: () => `<div class="mur">${auMur().sort((a, b) => (app.plats.indexOf(a) * 37) % 70 - (app.plats.indexOf(b) * 37) % 70).map((p) => `<img data-i="${p.id}" src="${image(vignettes[p.id])}" alt="">`).join('')}</div><div class="file elus">${rep.menu.map((p) => `<article><img src="${ph(p.id)}" alt=""></article>`).join('')}</div><div class="centre"><strong id="tot"></strong><p id="etape" aria-live="polite"></p></div>`,
+  html: () => {
+    const m = mur();
+    return `<div class="mur">${m.tuiles}</div><div class="file elus">${rep.menu.map((p) => `<article><img src="${ph(p.id)}" alt=""></article>`).join('')}</div><div class="centre" style="bottom:auto;height:${2 * m.milieu}px"><strong id="tot"></strong><p id="etape" aria-live="polite"></p></div>`;
+  },
   entre() {
     fond(null);
     bouton('');
@@ -212,10 +225,10 @@ S.tri = {
     const elus = qa('.elus article');
     elus.forEach((e) => e.firstChild.decode().catch(() => {}));
     const im = qa('.mur img'), tot = q('#tot'), dit = (n0, n, t) => { compte(tot, n0, n, 0.5); q('#etape').textContent = t; monte(q('#etape'), 0, 14, 0.4); };
-    im.forEach((x, i) => anime(x, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], 0.5, 0.05 + ((i * 7) % 40) * 0.012));
-    const tombe = (f) => im.filter((x) => !x.dataset.x && !f(plat(x.dataset.i))).forEach((x, i) => { x.dataset.x = 1; anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(90px) rotate(${i % 2 ? 20 : -20}deg) scale(.6)` }], 0.55, (i % 12) * 0.025, 'cubic-bezier(.5,0,.9,.5)'); });
+    im.forEach((x, i) => anime(x, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], 0.45, 0.2 + Math.floor(i / COLONNES) * 0.035 + (i % COLONNES) * 0.02));
+    const tombe = (f) => im.filter((x) => !x.dataset.x && !f(plat(x.dataset.i))).forEach((x, i) => { x.dataset.x = 1; anime(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.55)' }], 0.4, (i % 12) * 0.022, 'cubic-bezier(.4,0,.8,.6)'); });
     const r = app.plats.filter((p) => passe(p)).length, m = bons().length;
-    let t = 1.1;
+    let t = 1.3;
     const tout = recettesPour();
     dit(0, tout, rep.regime.length ? 'recettes pour ton régime' : 'recettes dans l’app');
     apres(t, () => { tombe((p) => passe(p)); app.vibre('doux'); dit(tout, r, 'sont des dîners'); });
@@ -231,9 +244,11 @@ S.tri = {
       places = elus.map((_, i) => ({ x: (i < 3 ? i - 1 : i - 3.5) * (L * s + G), y: t.top + haut0 + H * s * (i < 3 ? 0.5 : 1.5) + (i < 3 ? 0 : G) - f.top - H / 2, r: [-2, 1, 2, 1.5, -1.5][i], s }));
       elus.forEach((e, i) => {
         const v = im.find((x) => x.dataset.i === rep.menu[i].id), r = cadre(v), but = places[i], r0 = 0.12 + i * 0.09;
-        const de = { x: r.left + r.width / 2 - t.left - t.width / 2, y: r.top + r.height / 2 - f.top - H / 2, r: 0, s: r.width / L };
+        const de = { x: r.left + r.width / 2 - t.left - t.width / 2, y: r.top + r.height / 2 - f.top - H / 2, r: 0, s: r.width / Math.min(L, H) };
         const haut = { x: lerp(de.x, but.x, 0.55), y: lerp(de.y, but.y, 0.45) - 30, r: but.r * 0.4, s: s * 1.1 };
         anime(e, [{ transform: pose(de), easing: 'cubic-bezier(.4,0,.7,.8)' }, { transform: pose(haut), offset: 0.5, easing: 'cubic-bezier(.2,.6,.3,1)' }, { transform: pose(but) }], 0.8, r0, 'linear');
+        const cx = (L - Math.min(L, H)) / 2, cy = (H - Math.min(L, H)) / 2;
+        anime(e, [{ clipPath: `inset(${cy}px ${cx}px round 56px)` }, { clipPath: 'inset(0px 0px round 34px)' }], 0.5, r0 + 0.05, 'ease-in-out').onfinish = (f) => f.target.cancel();
         apres(r0, () => { e.style.visibility = 'visible'; v.style.visibility = 'hidden'; });
         apres(r0 + 0.7, () => app.vibre('doux'));
       });
@@ -310,6 +325,12 @@ const paquet = () => {
   // Trop peu de plats dans le temps voulu : on complète avec ceux qui respectent au moins le régime.
   for (const [ok, max] of [[tri(bons()), 1], [tri(bons()), 2], [tri(bons()), 6], [tri(permis), 6]]) for (const p of ok) if (l.length < 6 && !l.includes(p) && l.filter((x) => x.c === p.c).length < max) l.push(p);
   return l.map((p) => p.id);
+};
+/** Les six grandes photos de l'écran suivant se préparent pendant qu'on lit celui d'avant, une par une. */
+let avance = [];
+const prepare = async () => {
+  avance = paquet().map((id) => Object.assign(new Image(), { src: ph(id) }));
+  for (const i of avance) await i.decode().catch(() => {});
 };
 S.swipe = {
   html: () => `${tete(`Ça te fait envie${NB}?`)}<div class="paquet">${paquet().reverse().map((id) => { const p = plat(id); return `<div class="carte" data-i="${id}"><img src="${ph(id)}" alt=""><b class="oui">MIAM</b><b class="non">BOF</b><div><h2>${p.t}</h2><p>${p.m}${NB}min, ${eur(p.p)} par personne</p></div></div>`; }).join('')}</div><div class="votes"><button id="non" aria-label="Pas envie">✕</button><span id="reste"></span><button id="oui" aria-label="J’aime">♥</button></div>`,
@@ -504,6 +525,7 @@ S.compare = {
     anime(q('.toi strong'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'none' }], 0.36, 0.5, 'cubic-bezier(.5,0,.2,1)');
     apres(0.84, () => app.vibre('fort'));
     bouton('');
+    apres(2.6, prepare);
     // La butte monte, le plat se pose dessus, et le prix descend jusqu'au nôtre.
     anime(q('.butte'), [{ transform: 'translate(-50%,75cqh)' }, { transform: 'translate(-50%,0)' }], 1, 1.25, 'cubic-bezier(.2,1,.3,1)');
     anime(q('.soleil'), [{ opacity: 0, transform: 'translate(-50%,-30cqh) rotate(-60deg) scale(1.5)' }, { opacity: 1, transform: 'translate(-50%,0)' }], 0.75, 1.75, 'cubic-bezier(.3,1.3,.5,1)');

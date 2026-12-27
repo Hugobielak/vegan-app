@@ -17,4 +17,4 @@ for n,(i,cx,cy,rx,ry,fixe) in P.items():
     if not fixe: v,q=cale(im,v); print(n,np.round(v),round(q,1))
     cx,cy,rx,ry=v; rx-=4; ry-=4
     b=[int(cx-rx)-2,int(cy-ry)-2,int(cx+rx)+3,int(cy+ry)+3]; o=im.crop(b).convert('RGBA'); m=Image.new('L',(o.width*2,o.height*2),0)
-    ImageDraw.Draw(m).ellipse([2*(cx-rx-b[0]),2*(cy-ry-b[1]),2*(cx+rx-b[0]),2*(cy+ry-b[1])],fill=255); o.putalpha(m.resize(o.size,Image.LANCZOS)); o=o.resize((640,640),Image.LANCZOS); o.save(f'{D}/{n}.webp',quality=86)
+    ImageDraw.Draw(m).ellipse([2*(cx-rx-b[0]),2*(cy-ry-b[1]),2*(cx+rx-b[0]),2*(cy+ry-b[1])],fill=255); o.putalpha(m.resize(o.size,Image.LANCZOS)); w=min(1160,o.width); o=o.resize((w,w),Image.LANCZOS); o.save(f'{D}/{n}.webp',quality=86)
