@@ -15,6 +15,7 @@ import { HomeTile, type TilePhoto } from '@/components/HomeTile';
 import { MotionContext } from '@/components/motion';
 import { PlateTable, useTableSize } from '@/components/PlateTable';
 import { ProductShelf } from '@/components/ProductShelf';
+import { RecipePhoto } from '@/components/recettes/RecipePhoto';
 import { TAB_BAR_HEIGHT } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
 import { isFresh, useCooking } from '@/lib/cooking';
@@ -22,7 +23,7 @@ import { useNow } from '@/lib/now';
 import { useTastes } from '@/lib/gouts';
 import { streakOf, useHabits } from '@/lib/habits';
 import { usePremium } from '@/lib/premium';
-import { findRecipe, useCarnet } from '@/lib/recipes';
+import { findRecipe, useCarnet, type Recipe } from '@/lib/recipes';
 import { uniqueByProduct, useScans, useScanSync } from '@/lib/scans';
 import { useSemaine, weekAhead } from '@/lib/semaine';
 import { clothOf, tableOfTheDay } from '@/lib/table';
@@ -64,7 +65,9 @@ export default function Home() {
   const streak = streakOf(days, now);
   const inProgress = cooking && isFresh(cooking) ? findRecipe(carnet, cooking.recipeId) : undefined;
   const planned = premium ? weekAhead(menu, carnet, now)[0].recipe : undefined;
-  const recipes = tableOfTheDay(now, inProgress ?? planned, opens);
+  const lead = inProgress ?? planned;
+  const recipes = tableOfTheDay(now, lead, opens);
+  const served = lead && recipes[0]?.id === lead.id;
   const name = profile.first_name;
 
   // À l'ouverture, la table arrive en tournant.
@@ -101,7 +104,7 @@ export default function Home() {
           <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 12 }}>
             <Image source={STONE} style={{ position: 'absolute', top: -ABOVE, left: 0, width, height: Math.max(width * 2.17, 980), pointerEvents: 'none' }} contentFit="fill" accessible={false} />
             <View style={{ marginTop: 12 }}>
-              <PlateTable recipes={recipes} pos={pos} intro={intro} first={inProgress ? 'en cours' : planned ? 'prévu' : undefined} evening={evening} />
+              <PlateTable recipes={recipes} pos={pos} intro={intro} first={!served ? undefined : inProgress ? 'en cours' : 'prévu'} evening={evening} />
             </View>
             {/* Au-dessus de l'assiette, dans les deux coins qu'elle laisse libres. */}
             <Animated.View entering={FadeIn.delay(300).duration(420)} style={{ position: 'absolute', top: insets.top + 6, left: 22, right: 22, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' }}>
@@ -118,6 +121,7 @@ export default function Home() {
             </Animated.View>
             <View style={{ paddingHorizontal: 16 }}>
               <Appear index={2} style={{ marginTop: compact ? 6 : 12, marginBottom: 12 }}><ScanBar /></Appear>
+              {lead && !served ? <Appear index={3} style={{ marginBottom: 12 }}><Tonight recipe={lead} cooking={!!inProgress} evening={evening} /></Appear> : null}
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <HomeTile title="Mélanger" text="Tes aliments deviennent un plat." label="Mélanger mes aliments pour trouver une recette" photos={BLEND} onPress={() => router.push('/melange')} />
                 <DailyQuiz />
@@ -141,6 +145,23 @@ function Me({ streak, name, fresh }: { streak: number; name: string | null; fres
       style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bar, alignItems: 'center', justifyContent: 'center' }}>
       {name ? <AppText maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.black, fontSize: 17, lineHeight: 23 }}>{name.charAt(0).toUpperCase()}</AppText> : <User size={19} color={colors.ink} strokeWidth={2.2} />}
       {fresh ? <Animated.View entering={ZoomIn.delay(500).duration(260)} style={{ position: 'absolute', top: -1, right: -1, width: 13, height: 13, borderRadius: 7, backgroundColor: colors.strong }} /> : null}
+    </PressableScale>
+  );
+}
+
+/** Le plat en cours ou prévu, quand il n'a pas d'assiette vue du dessus : sa photo garde sa vraie forme. */
+function Tonight({ recipe, cooking, evening }: { recipe: Recipe; cooking: boolean; evening: boolean }) {
+  const line = cooking ? 'Tu en étais là' : `Prévu ${evening ? 'ce soir' : 'aujourd’hui'}`;
+  return (
+    <PressableScale accessibilityLabel={`${cooking ? 'Reprendre' : line}, ${recipe.title}`} scaleTo={0.975}
+      onPress={() => router.push(cooking ? { pathname: '/cuisine/[id]', params: { id: recipe.id } } : { pathname: '/recette/[id]', params: { id: recipe.id } })}
+      style={{ borderRadius: radius.lg, backgroundColor: colors.tile, padding: 10, paddingRight: 18, gap: 14, flexDirection: 'row', alignItems: 'center' }}>
+      <RecipePhoto recipe={recipe} iconSize={48} style={{ width: 64, height: 64, borderRadius: radius.md }} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="caption" numberOfLines={1} style={{ color: colors.strong }}>{line}</AppText>
+        <AppText variant="h2" numberOfLines={2} maxFontSizeMultiplier={1.15} style={{ fontSize: 17, lineHeight: 22 }}>{recipe.title}</AppText>
+      </View>
+      <ArrowRight size={20} color={colors.ink} strokeWidth={2.4} />
     </PressableScale>
   );
 }

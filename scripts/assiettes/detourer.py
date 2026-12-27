@@ -14,20 +14,23 @@ SIZE = 1120
 MARGE = 1.08
 # Les plats qui débordent de leur bol : le vrai contour est cherché dans la photo.
 DEBORDE = ('bowl-proteine', 'bowl-avocat-orange')
-P = {
-    'bouillon-champignons': (459, 450, 432, 432),
-    'dal-courge': (491, 620, 335, 317),
-}
+# Le bord qui sort de la photo est repris d'abord sur le bas de l'assiette, plus vide que le côté opposé.
+PAR_LE_BAS = ('falafels',)
 # Photos entières (images.unsplash.com/photo-<id>, largeur 2400) : l'app n'en montre qu'un morceau, trop serré pour l'assiette.
 U = {
+    'dal-courge': ('1596560314766-08c0c6890024', 1310, 1953, 894, 846),
+    'bouillon-champignons': ('1588566565463-180a5b2090d2', 1216, 800, 768, 768),
+    'risotto-champignons': ('1680420574628-225def8eea0a', 1231, 2049, 1062, 1063),
+    'curry-pois-chiches': ('1609595781576-1580ff3ee291', 1245, 1700, 1320, 1320),
+    'veloute-poivron': ('1620791144170-8a443bf37a33', 1219, 1513, 889, 889),
+    'veloute-fenouil': ('1642463002619-f6e168821c56', 1228, 1880, 761, 768),
+    'falafels': ('1568588849986-44e45a5bb5f2', 1402, 1726, 1233, 1224),
     'veloute-tomate': ('1547592166-23ac45744acd', 1247, 896, 536, 538),
     'veloute-carotte': ('1764015939059-2c5dee249315', 1230, 866, 552, 542),
     'bowl-proteine': ('1512621776951-a57141f2eefd', 1312, 786, 762, 748),
     'bowl-quinoa-avocat': ('1631311695255-8dde6bf96cb5', 1176, 1922, 1237, 1249),
     'nouilles-tofu': ('1655427221151-870cc71a63c2', 1177, 1038, 1008, 987),
-    'veloute-petits-pois': ('1613478881379-175a54184a27', 1204, 747, 858, 775),
     'penne-lentilles': ('1788599760197-81e54ec9c36a', 1210, 1810, 1290, 1390),
-    'borsch': ('1526401363794-c96708fb8089', 1464, 2263, 830, 832),
     'veloute-courge': ('1476718406336-bb5a9690ee2a', 1327, 1934, 786, 790),
     'houmous': ('1637949385162-e416fb15b2ce', 1207, 809, 655, 655),
     'penne-courge': ('1709201417401-5c72ed84f191', 1163, 1126, 972, 973),
@@ -35,19 +38,18 @@ U = {
     'bowl-avocat-orange': ('1675092789086-4bd2b93ffc69', 1169, 879, 622, 645),
     'riz-saute': ('1664717698774-84f62382613b', 1214, 794, 837, 758),
     'veloute-brocoli': ('1594756202469-9ff9799b2e4e', 1321, 2439, 1024, 1034),
-    'artichauts-rotis': ('1519077336050-4ca5cac9d64f', 1194, 804, 569, 569),
-    'artichauts-vapeur': ('1615421461965-64d52bc8399f', 1188, 1792, 1134, 1144),
 }
 # Lumière de chaque assiette, réglée à l'œil : clarté (moins de 1 éclaircit), contraste, couleur.
 REGLAGE = {
-    'aloo-gobi': (0.92, 1.06, 1.12), 'artichauts-rotis': (0.92, 1.22, 1.2), 'artichauts-vapeur': (0.84, 1.04, 1.06), 'bouillon-champignons': (0.96, 1.06, 1.08),
-    'borsch': (0.86, 1.04, 1.02), 'bowl-proteine': (0.94, 1.05, 1.1), 'houmous': (0.82, 1.06, 1.16), 'penne-lentilles': (0.62, 1.08, 1.05),
+    'risotto-champignons': (0.5, 1.12, 1.16), 'curry-pois-chiches': (0.8, 1.1, 1.14), 'veloute-poivron': (0.82, 1.05, 1.08), 'falafels': (0.92, 1.06, 1.08),
+    'aloo-gobi': (0.92, 1.06, 1.12), 'bouillon-champignons': (0.96, 1.06, 1.08),
+    'bowl-proteine': (0.94, 1.05, 1.1), 'houmous': (0.82, 1.06, 1.16), 'penne-lentilles': (0.62, 1.08, 1.05),
     'riz-saute': (0.9, 1.05, 1.12),
-    'veloute-carotte': (0.8, 1.1, 1.12), 'veloute-petits-pois': (1.08, 1.06, 0.84), 'nouilles-tofu': (0.86, 1.03, 1.02),
+    'veloute-carotte': (0.8, 1.1, 1.12), 'nouilles-tofu': (0.86, 1.03, 1.02),
 }
 
 
-def redresse(photo, x, y, a, b):
+def redresse(photo, x, y, a, b, bas=False):
     """L'assiette vue de face, en cercle. Le bord qui sort de la photo est repris sur l'assiette elle-même, tournée d'un demi-tour ou d'un quart de tour."""
     v, u = (np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) + 0.5) / SIZE * 2 - 1
     u, v = u * MARGE, v * MARGE
@@ -56,7 +58,8 @@ def redresse(photo, x, y, a, b):
     small = cv2.resize(photo, None, fx=min(1, SIZE / a / 1.6), fy=min(1, SIZE / a / 1.6), interpolation=cv2.INTER_AREA)
     k = small.shape[1] / w
     out, weight = np.zeros((SIZE, SIZE, 3), np.float32), np.zeros((SIZE, SIZE), np.float32)
-    for c, s, last in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (1, 0, 1)):
+    tours = ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (1, 0, 1)) if bas else ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (1, 0, 1))
+    for c, s, last in tours:
         px, py = x + (u * c - v * s) * a, y + (u * s + v * c) * b
         inside = np.clip(np.minimum(np.minimum(px, w - px), np.minimum(py, h - py)) / soft, 0, 1)
         if not (inside < 1)[np.hypot(u, v) < 1].any() or last:
@@ -92,14 +95,14 @@ if __name__ == '__main__':
     cache = Path(sys.argv[1])
     model = onnxruntime.InferenceSession(sys.argv[2], providers=['CPUExecutionProvider'])
     cache.mkdir(exist_ok=True)
-    photos = {name: (R / f'recettes/{name}.jpg', box) for name, box in P.items()}
+    photos = {}
     for name, (id, *box) in U.items():
         photos[name] = (cache / f'{id}.jpg', box)
         if not photos[name][0].exists():
             urlretrieve(f'https://images.unsplash.com/photo-{id}?w=2400&q=90&fm=jpg', photos[name][0])
     for name, (path, (x, y, a, b)) in photos.items():
         # Un peu à l'intérieur du bord, pour ne garder aucun liseré de la table.
-        plate = redresse(np.asarray(Image.open(path).convert('RGB')), x, y, a * 0.988, b * 0.988)
+        plate = redresse(np.asarray(Image.open(path).convert('RGB')), x, y, a * 0.988, b * 0.988, name in PAR_LE_BAS)
         shape = contour(model, plate, mask) if name in DEBORDE else mask
         plate = plate.filter(ImageFilter.UnsharpMask(2.2, 55, 2))
         clair, contraste, couleur = REGLAGE.get(name, (0.95, 1.04, 1.06))
