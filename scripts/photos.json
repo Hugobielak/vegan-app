@@ -1,0 +1,217 @@
+{
+ "originales": {
+  "aloo-gobi": "1695720247911-817755ad7d02",
+  "ananas-coco-citron": "1635005017470-e3a0c4cfe86d",
+  "artichauts-ail": "1615368255396-752c69784041",
+  "artichauts-rotis": "1519077336050-4ca5cac9d64f",
+  "artichauts-vapeur": "1615421461965-64d52bc8399f",
+  "asperges-petits-pois": "1769816042376-e7b16f728013",
+  "banana-bread": "1632931057819-4eefffa8e007",
+  "biscuits-myrtilles": "1558303420-f814d8a590f5",
+  "bol-avoine-fraise": "1497888329096-51c27beff665",
+  "bol-fruits": "1490474418585-ba9bad8fd0ea",
+  "bol-quinoa-haricots": "1615865417491-9941019fbc00",
+  "bolo-soja-olives": "1598504775866-e842291dbe10",
+  "borsch": "1526401363794-c96708fb8089",
+  "bouillon-champignons": "1588566565463-180a5b2090d2",
+  "bowl-avocat-orange": "1675092789086-4bd2b93ffc69",
+  "bowl-banane-cacahuete": "1757592797141-d41e1bfe6b0e",
+  "bowl-quinoa-avocat": "1631311695255-8dde6bf96cb5",
+  "brochettes-tempeh": "1570145820386-15a56730192c",
+  "brownie": "1606313564200-e75d5e30476c",
+  "burger-pois-chiches": "1520073201527-6b044ba2ca9f",
+  "cake-orange": "1603455907761-b11099c592d4",
+  "carottes-roties": "1644704402990-7e7f929bce17",
+  "carrot-cake": "1676300186098-9b5ae9916e3c",
+  "chia-chocolat-banane": "1541809570-cce873416d94",
+  "chili-patate-douce": "1658308766948-01c85ade2737",
+  "chou-fleur-roti": "1669544695328-c2a61f9382e8",
+  "chou-fleur-tikka": "1627906296851-6d9c5e4db592",
+  "coleslaw": "1537784969314-05a37106f68e",
+  "concombre-ecrase": "1791321827485-c8ccab1baf72",
+  "cookies": "1767339300211-00be83435c63",
+  "courgettes-dorees": "1546637637-b7bf7831cade",
+  "couronne-orange": "1626238015170-608e4a4c6ff8",
+  "couscous-legumes": "1541518763669-27fef04b14ea",
+  "creme-chocolat": "1673551494277-92204546b504",
+  "crumble-pommes": "1589462286900-15610446ff76",
+  "curry-aubergine": "1596797038530-2c107229654b",
+  "curry-chou-fleur": "1585937421612-70a008356fbe",
+  "curry-lentilles-aubergine": "1788604619692-120407b7207c",
+  "curry-pois-chiches": "1609595781576-1580ff3ee291",
+  "dal-courge": "1596560314766-08c0c6890024",
+  "farfalles-pesto": "1473093295043-cdd812d0e601",
+  "frites-patate-douce": "1745792714512-77cffdb16020",
+  "gateau-poires": "1512398050999-49576a8dac80",
+  "guacamole": "1680992071073-cb1696ba8d3e",
+  "haricots-blancs-kale": "1659603646708-2e6db467b5e4",
+  "haricots-verts-pimentes": "1788603913464-cc204d311c13",
+  "houmous": "1637949385162-e416fb15b2ce",
+  "houmous-betterave": "1626804475869-a37b5db095e2",
+  "korma-legumes": "1755090154755-006e02ea26b9",
+  "lassi-mangue": "1623065422902-30a2d299bbe4",
+  "legumes-rotis": "1606791422814-b32c705e3e2f",
+  "makis-avocat": "1648146298796-2d4ab2f380d2",
+  "milkshake-fraise": "1579954115545-a95591f28bfc",
+  "mousse-chocolat": "1602513902411-40bc2cf5044a",
+  "muffins-myrtilles": "1722251172860-39856cdd3bcd",
+  "nouilles-coco": "1718065598390-f2a855355ea9",
+  "nouilles-piment": "1612929633738-8fe44f7ec841",
+  "nouilles-tofu": "1655427221151-870cc71a63c2",
+  "overnight-carotte": "1681150405668-cd5b2a37195d",
+  "pancakes": "1528207776546-365bb710ee93",
+  "pates-olives": "1597131628347-c769fc631754",
+  "penne-champignons-epinards": "1585672840829-d4ed3abbfb27",
+  "penne-courge": "1709201417401-5c72ed84f191",
+  "pizza-rossa": "1602104980741-b87a33837f9f",
+  "pois-chiches-tomate": "1543338861-24992308962f",
+  "pommes-de-terre-aneth": "1593895648796-9139c6bee45c",
+  "pommes-de-terre-persillees": "1633959639799-6d3f66e05710",
+  "pommes-hasselback": "1552845683-cfefc701e423",
+  "porridge-noix": "1583687463124-ff2aa00b1160",
+  "pot-au-feu": "1612108438004-257c47560118",
+  "pot-mangue-granola": "1601045108758-eaa0444f68fc",
+  "potatoes-four": "1641898378503-327316fdde77",
+  "pudding-chia": "1490474504059-bf2db5ab2348",
+  "quinoa-cajou": "1759922222212-3657d43bd5b5",
+  "risotto-champignons": "1680420574628-225def8eea0a",
+  "riz-gluant-mangue": "1582801205465-c0d029e85a1c",
+  "riz-saute": "1664717698774-84f62382613b",
+  "salade": "1540420773420-3366772f4999",
+  "salade-bocal": "1505576399279-565b52d4ac71",
+  "salade-chou-kale": "1515543237350-b3eea1ec8082",
+  "salade-fenouil-orange": "1691749123977-0701680083b8",
+  "salade-fruits-raisin": "1760881592698-abbf44a47872",
+  "salade-grenade-avocat": "1511690743698-d9d85f2fbf38",
+  "salade-lentilles": "1702650657375-934239d8b472",
+  "salade-peche-polenta": "1596053635282-a05f9349e9fc",
+  "salade-pommes-de-terre": "1757715375767-35ddb5ca9118",
+  "sandwich-arc-en-ciel": "1532768641073-503a250f9754",
+  "semoule-poivrons": "1626901148200-0e934140a02b",
+  "smoothie-ananas": "1666181767084-91e0cd358adf",
+  "smoothie-betterave": "1757597738356-11d378869593",
+  "smoothie-bowl": "1627308594190-a057cd4bfac8",
+  "smoothie-bowl-fraise": "1621797350488-fb28c9217e3b",
+  "smoothie-bowl-kiwi": "1650562081163-a8e820a7f1aa",
+  "smoothie-fraise-chia": "1502741224143-90386d7f8c82",
+  "smoothie-vert-kiwi": "1610970881699-44a5587cabec",
+  "soupe-miso": "1684866907269-2248f7334a09",
+  "soupe-petits-pois-brocoli": "1643786661490-966f1877effa",
+  "soupe-tomate-champignons": "1603105037880-880cd4edfb0d",
+  "spaghettis-courgette": "1649952399680-21b9f6aceec7",
+  "spaghettis-pesto-petits-pois": "1645775372267-c0299feab469",
+  "taboule": "1786174044919-c2119725afa1",
+  "taboule-quinoa": "1656853834420-51980b12a920",
+  "tacos": "1565299585323-38d6b0865b47",
+  "tarte-peches": "1772064945158-1644b7f880f9",
+  "tartine-figues": "1663138023714-19be2f2defe2",
+  "tartines-avocat": "1603046891726-36bfd957e0bf",
+  "tempeh-citronnelle": "1716801564904-5605f562b664",
+  "tempeh-mais": "1690194617777-afd8ffd35b05",
+  "tian-aubergine": "1652622550740-f90d03edfbf0",
+  "toast-figue-banane": "1569943913378-0b084be6e43f",
+  "tofu-croustillant": "1762305194201-077e7e23ccf2",
+  "tofu-pak-choi": "1788535284819-87436fcaef2f",
+  "veloute-betterave": "1611601575810-434066e7bcd5",
+  "veloute-brocoli": "1594756202469-9ff9799b2e4e",
+  "veloute-carotte": "1764015939059-2c5dee249315",
+  "veloute-champignons": "1659603851579-17755833517e",
+  "veloute-courge": "1476718406336-bb5a9690ee2a",
+  "veloute-petits-pois": "1613478881379-175a54184a27",
+  "veloute-poireau-tofu": "1708436477930-7ab5c26cff39",
+  "veloute-tomate": "1547592166-23ac45744acd",
+  "wok-chou-fleur": "1652282565076-d0c3eec834e7"
+ },
+ "remplacees": {
+  "veloute-poivron": {
+   "photo": "1620791144170-8a443bf37a33",
+   "cadre": [
+    0.06,
+    0.08,
+    0.9
+   ]
+  },
+  "veloute-fenouil": {
+   "photo": "1642463002619-f6e168821c56",
+   "cadre": [
+    0.1,
+    0.2,
+    0.8
+   ]
+  },
+  "veloute-blanc": {
+   "photo": "1616501268209-edfff098fdd2",
+   "cadre": [
+    0.02,
+    0.08,
+    0.96
+   ]
+  },
+  "asperges-roties": {
+   "photo": "1606791510628-fc86850630bf",
+   "cadre": [
+    0.06,
+    0.06,
+    0.9
+   ]
+  },
+  "bowl": {
+   "photo": "1512621776951-a57141f2eefd",
+   "cadre": [
+    0.205,
+    0,
+    0.667
+   ]
+  },
+  "spaghettis-tomate": {
+   "photo": "1516100882582-96c3a05fe590",
+   "cadre": [
+    0.03,
+    0.214,
+    0.94
+   ]
+  },
+  "penne-lentilles": {
+   "photo": "1788599760197-81e54ec9c36a",
+   "cadre": [
+    0,
+    0.055,
+    1
+   ]
+  },
+  "spaghettis-aubergine": {
+   "photo": "1627286400579-027de47e9e73",
+   "cadre": [
+    0.04,
+    0.17,
+    0.94
+   ]
+  },
+  "gratin-haricots-verts": {
+   "photo": "1764756994789-ca8a2b4c99a1",
+   "cadre": [
+    0.1699,
+    0.1968,
+    0.8302
+   ]
+  },
+  "falafels": {
+   "photo": "1568588849986-44e45a5bb5f2",
+   "cadre": [
+    0,
+    0.045,
+    1
+   ]
+  }
+ },
+ "eclaircies": {
+  "couscous-legumes": 0.48,
+  "risotto-champignons": 0.5,
+  "veloute-champignons": 0.8,
+  "veloute-betterave": 0.8,
+  "salade-pommes-de-terre": 0.62,
+  "artichauts-vapeur": 0.75,
+  "penne-lentilles": 0.62
+ },
+ "recadrees": {}
+}

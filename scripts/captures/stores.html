@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  @font-face { font-family: Nunito; font-weight: 900; src: url(/node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+  @font-face { font-family: Nunito; font-weight: 800; src: url(/node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+  @font-face { font-family: Gabarito; font-weight: 900; src: url(polices/gabarito-latin-900-normal.woff2); }
+  @font-face { font-family: Gabarito; font-weight: 700; src: url(polices/gabarito-latin-700-normal.woff2); }
+  @font-face { font-family: Caprasimo; src: url(polices/caprasimo-latin-400-normal.woff2); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1320px; height: 2868px; position: relative; overflow: hidden; font-family: Nunito; }
+  body.android { width: 1434px; }
+  body.banniere { width: 2048px; height: 1000px; }
+  #cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #cadre > * { position: absolute; }
+  #decor, #masque { inset: 0; width: 100%; height: 100%; }
+  #masque { mask-mode: luminance; mask-size: 100% 100%; }
+  #ecran { position: absolute; left: 0; top: 0; width: 1320px; height: 2868px; transform-origin: 0 0; overflow: hidden; }
+  #ecran > img { width: 100%; height: 100%; display: block; }
+  #reflet { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, .13) 0 22%, rgba(255, 255, 255, 0) 38%); }
+  .ile { position: absolute; top: 40px; left: 472px; width: 376px; height: 110px; border-radius: 55px; background: #000; }
+  .android .ile { left: 623px; width: 74px; height: 74px; top: 58px; }
+  .heure { position: absolute; top: 58px; left: 140px; font-weight: 800; font-size: 58px; }
+  .etat { position: absolute; top: 72px; right: 120px; display: flex; gap: 18px; zoom: 1.35; }
+  .etat, .heure { color: #2A2633; } .clair .etat, .clair .heure { color: #fff; }
+  .etat { top: 54px; right: 88px; }
+  h1 { left: 0; width: 100%; top: 116px; text-align: center; font-family: Gabarito; font-weight: 900; font-size: 250px; line-height: .9; letter-spacing: -5px; white-space: nowrap; color: #fff; }
+  h1 small { display: block; font-size: 84px; letter-spacing: -.5px; line-height: 1.1; margin-top: 44px; font-weight: 700; }
+  /* Police de titre choisie par Hugo. L'autre reste disponible : ?police=gabarito. */
+  .caprasimo h1 { font-family: Caprasimo; font-weight: 400; letter-spacing: -.02em; zoom: .9; }
+  .caprasimo h1 small { font-family: Nunito; font-weight: 800; }
+  .banniere h1 { left: 110px; top: 262px; width: auto; text-align: left; font-size: 172px; }
+  .encre h1 { color: #2A2633; }
+</style>
+<div id="cadre"><img id="decor"><div id="masque"><div id="ecran"><img><div class="heure">19:41</div>
+  <div class="etat"><svg width="62" height="42" viewBox="0 0 62 42" fill="currentColor"><rect y="26" width="11" height="14" rx="3"/><rect x="16" y="18" width="11" height="22" rx="3"/><rect x="32" y="10" width="11" height="30" rx="3"/><rect x="48" y="1" width="11" height="39" rx="3"/></svg><svg width="78" height="42" viewBox="0 0 78 42" fill="none" stroke="currentColor"><rect x="2" y="4" width="66" height="34" rx="11" stroke-width="3" opacity=".5"/><rect x="8" y="10" width="54" height="22" rx="6" fill="currentColor" stroke="none"/><path d="M73 16v10" stroke-width="5" stroke-linecap="round"/></svg></div>
+  <div class="ile"></div><div id="reflet"></div></div></div><h1></h1></div>
+<script>
+  // Une capture : ?scene=scan&format=ios|android. Le décor vient de decors.py, l'écran de ecrans.js.
+  const SCENES = {
+    scan: { ecran: 'verdict', titre: 'Vegan<br>ou pas ?', sous: 'La réponse en un scan' },
+    melange: { ecran: 'melange', titre: 'Vide<br>ton frigo', sous: 'Et trouve quoi cuisiner' },
+    recettes: { ecran: 'recette', titre: '155 recettes<br>vegan', sous: 'Avec le prix et les protéines', taille: 232, clair: true },
+    idees: { ecran: 'idees', titre: 'On mange<br>quoi ce soir ?', sous: 'Balaye et garde tes envies', taille: 214 },
+    cuisine: { ecran: 'cuisine', titre: 'Cuisine<br>pas à pas', sous: 'Une étape à la fois', encre: true },
+    courses: { ecran: 'courses', titre: 'Ta liste<br>est prête', sous: 'Rangée rayon par rayon' },
+    banniere: { ecran: 'verdict', titre: 'Scanne.<br>Mélange.<br>Régale-toi.', sous: '' },
+  };
+  const q = new URLSearchParams(location.search), nom = q.get('scene'), sc = SCENES[nom], $ = (s) => document.querySelector(s);
+  if (q.get('format') === 'android') document.body.classList.add('android');
+  if (nom === 'banniere') document.body.classList.add('banniere');
+  document.body.classList.add(q.get('police') || 'caprasimo');
+  if (sc.clair) $('#ecran').classList.add('clair');
+  if (sc.encre) document.body.classList.add('encre');
+  $('h1').innerHTML = `${sc.titre}<small>${sc.sous}</small>`;
+  if (sc.taille) $('h1').style.fontSize = `${sc.taille}px`;
+  $('#decor').src = `/decors/${nom}.png`;
+  $('#ecran > img').src = `/ecrans/${sc.ecran}.png`;
+  $('#masque').style.maskImage = `url(/decors/${nom}-masque.png)`;
+  /** Homographie qui pose le rectangle 1320 × 2868 sur les quatre coins de l'écran 3D. */
+  const poser = (p) => {
+    const src = [[0, 0], [1320, 0], [1320, 2868], [0, 2868]], M = [];
+    src.forEach(([x, y], i) => { const [u, v] = p[i]; M.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); });
+    for (let c = 0; c < 8; c++) {
+      let k = c; for (let r = c; r < 8; r++) if (Math.abs(M[r][c]) > Math.abs(M[k][c])) k = r;
+      [M[c], M[k]] = [M[k], M[c]];
+      for (let r = 0; r < 8; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let j = c; j < 9; j++) M[r][j] -= f * M[c][j]; }
+    }
+    const [a, b, c, d, e, f, g, h] = M.map((l, i) => l[8] / l[i]);
+    $('#ecran').style.transform = `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1]})`;
+  };
+  const masque = new Image(); masque.src = `/decors/${nom}-masque.png`;
+  Promise.all([fetch(`/decors/${nom}.json`).then((r) => r.json()).then((c) => poser(c.map(([x, y]) => [x * $('#cadre').clientWidth, y * $('#cadre').clientHeight]))), document.fonts.ready, masque.decode(), ...[...document.images].map((i) => i.decode())])
+    .then(() => { document.title = 'pret'; }, (e) => { document.title = 'erreur ' + e; });
+</script>

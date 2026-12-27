@@ -1,0 +1,50 @@
+diff --git a/node_modules/@expo/dom-webview/build/DomWebView.js b/node_modules/@expo/dom-webview/build/DomWebView.js
+index 9c61f83..c23080f 100644
+--- a/node_modules/@expo/dom-webview/build/DomWebView.js
++++ b/node_modules/@expo/dom-webview/build/DomWebView.js
+@@ -4,12 +4,18 @@ import * as React from 'react';
+ import { Image, View } from 'react-native';
+ import { webviewStyles } from './styles';
+ const { resolveAssetSource } = Image;
++// La vue native n'est pas encore (ou plus) là : le message se perd sans gravité, Expo renvoie les props quand la page est prête.
++function ignoreMissingView(sent) {
++  return sent?.catch?.((error) => {
++    if (!/Unable to find the '\w+' view/.test(String(error?.message))) throw error;
++  });
++}
+ const NativeWebView = requireNativeViewManager('ExpoDomWebViewModule');
+ const WebView = /*#__PURE__*/ React.forwardRef(({ containerStyle, style, injectedJavaScriptObject, ...props }, ref)=>{
+     const viewRef = React.useRef(null);
+     React.useImperativeHandle(ref, ()=>({
+             scrollTo: (params)=>viewRef.current?.scrollTo(params),
+-            injectJavaScript: (script)=>viewRef.current?.injectJavaScript(script),
++            injectJavaScript: (script) => ignoreMissingView(viewRef.current?.injectJavaScript(script)),
+             reload: ()=>viewRef.current?.reload()
+         }), []);
+     const webViewStyles = [
+diff --git a/node_modules/@expo/dom-webview/src/DomWebView.tsx b/node_modules/@expo/dom-webview/src/DomWebView.tsx
+index 3a07ac9..f3e7b49 100644
+--- a/node_modules/@expo/dom-webview/src/DomWebView.tsx
++++ b/node_modules/@expo/dom-webview/src/DomWebView.tsx
+@@ -11,6 +11,12 @@ type NativeWebViewProps = Omit<DomWebViewProps, 'containerStyle' | 'injectedJava
+   injectedJavaScriptObject: string;
+ };
+ 
++// La vue native n'est pas encore (ou plus) là : le message se perd sans gravité, Expo renvoie les props quand la page est prête.
++function ignoreMissingView(sent: any) {
++  return sent?.catch?.((error: any) => {
++    if (!/Unable to find the '\w+' view/.test(String(error?.message))) throw error;
++  });
++}
+ const NativeWebView: React.ComponentType<
+   React.PropsWithoutRef<NativeWebViewProps> & React.RefAttributes<DomWebViewRef>
+ > = requireNativeViewManager('ExpoDomWebViewModule');
+@@ -23,7 +29,7 @@ const WebView = React.forwardRef<DomWebViewRef, DomWebViewProps>(
+       ref,
+       () => ({
+         scrollTo: (params) => viewRef.current?.scrollTo(params),
+-        injectJavaScript: (script: string) => viewRef.current?.injectJavaScript(script),
++        injectJavaScript: (script: string) => ignoreMissingView(viewRef.current?.injectJavaScript(script)),
+         reload: () => viewRef.current?.reload(),
+       }),
+       []

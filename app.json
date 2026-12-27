@@ -1,18 +1,31 @@
 {
   "expo": {
-    "name": "vegan-app",
+    "name": "Vegato",
     "slug": "vegan-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "veganapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0C1712",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.vegato.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr"
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.vegato.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#36A860",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -28,24 +41,47 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0C1712",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 170
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits pour savoir s’ils sont vegan.",
+          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits et à photographier tes recettes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
-      "expo-sqlite"
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tes photos servent à illustrer les recettes que tu ajoutes.",
+          "cameraPermission": "L’appareil photo sert à scanner le code-barres des produits et à photographier tes recettes.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#2F6B45",
+          "defaultChannel": "defi"
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "hugoblk",
+    "extra": {
+      "eas": {
+        "projectId": "96162f52-e026-403a-b892-deef58a51947"
+      }
     }
   }
 }
