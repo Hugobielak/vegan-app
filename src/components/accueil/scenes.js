@@ -319,12 +319,11 @@ S.fin = {
 };
 
 /* ===== Le jeu des envies ===== */
-/** Six plats qui respectent déjà le régime et le temps, les plus beaux d'abord. */
+/** Les six plus belles photos de l'accueil, puis les remplaçantes si le régime en écarte une. Le temps ne compte pas ici : on demande une envie. */
+const ENVIES = ['tacos-pois-chiches', 'pizza-rossa', 'bowl-proteine', 'burger-pois-chiches', 'nouilles-tofu', 'chili-patate-douce', 'semoule-poivrons', 'veloute-tomate', 'brochettes-tempeh', 'falafels', 'dal-courge', 'penne-lentilles'];
 const paquet = () => {
-  const tri = (x) => x.sort((a, b) => beau(a) - beau(b)), permis = app.plats.filter((p) => passe(p)), l = [];
-  // Trop peu de plats dans le temps voulu : on complète avec ceux qui respectent au moins le régime.
-  for (const [ok, max] of [[tri(bons()), 1], [tri(bons()), 2], [tri(bons()), 6], [tri(permis), 6]]) for (const p of ok) if (l.length < 6 && !l.includes(p) && l.filter((x) => x.c === p.c).length < max) l.push(p);
-  return l.map((p) => p.id);
+  const rang = (p) => { const i = ENVIES.indexOf(p.id); return i < 0 ? 100 + beau(p) : i; };
+  return app.plats.filter((p) => passe(p)).sort((a, b) => rang(a) - rang(b)).slice(0, 6).map((p) => p.id);
 };
 /** Les six grandes photos de l'écran suivant se préparent pendant qu'on lit celui d'avant, une par une. */
 let avance = [];
