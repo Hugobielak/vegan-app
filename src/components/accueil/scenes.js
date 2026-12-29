@@ -847,7 +847,7 @@ S.essayer = {
   },
 };
 
-/** Apple n'offre l'essai qu'une fois par personne : ensuite, on ne le promet plus. */
+/** Le store n'offre l'essai qu'une fois par personne : ensuite, on ne le promet plus. */
 const sansEssai = () => app.essai === false;
 
 /* Le prix au choix : trois marches, et Brocco saute sur celle qu'on choisit. */

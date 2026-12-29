@@ -26,6 +26,10 @@
         "appName": "Vegato : Recette Vegan & Scan",
         "language": "fr-FR",
         "ascAppId": "6851613705"
+      },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     }
   }
