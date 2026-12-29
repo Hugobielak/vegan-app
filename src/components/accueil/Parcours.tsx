@@ -22,12 +22,13 @@ const PATIENCE_MS = 12000;
 /** Le choix « Libre » : assez pour toutes les recettes. */
 export const NO_LIMIT = 90;
 type Notice = { title: string; text: string };
+const [STORE, ACCOUNT] = Platform.OS === 'android' ? ['Google Play', 'Google'] : ['L’App Store', 'Apple'];
 const NOTICES = {
   pending: { title: 'Achat en attente', text: 'Il doit encore être approuvé. Premium s’ouvrira tout seul ensuite.' },
   failed: { title: 'L’achat n’a pas abouti', text: 'Vérifie ta connexion, puis réessaie. Si tu as déjà payé, touche Restaurer.' },
-  unavailable: { title: 'Abonnement indisponible', text: 'L’App Store ne le propose pas pour le moment. Réessaie plus tard.' },
+  unavailable: { title: 'Abonnement indisponible', text: `${STORE} ne le propose pas pour le moment. Réessaie plus tard.` },
   restored: { title: 'Premium est de retour', text: 'Ton abonnement est actif sur ce téléphone.' },
-  nothing: { title: 'Rien à restaurer', text: 'Aucun abonnement en cours avec ce compte Apple.' },
+  nothing: { title: 'Rien à restaurer', text: `Aucun abonnement en cours avec ce compte ${ACCOUNT}.` },
   unknown: { title: 'Vérification impossible', text: 'Vérifie ta connexion, puis réessaie.' },
   simulated: { title: 'Restaurer un achat', text: 'Dans cette version de test, il n’y a rien à restaurer.' },
 } satisfies Record<string, Notice>;

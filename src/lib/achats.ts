@@ -1,12 +1,16 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { CustomerInfo } from 'react-native-purchases';
 
-/** Clé publique de l'app iOS dans RevenueCat (elle commence par « appl_ »). Elle est faite pour être dans l'app. */
-const REVENUECAT_IOS_KEY = 'appl_HwUfqtcUJqboxjzNfEdtfQQTAhY';
+/** Clés publiques de l'app dans RevenueCat, une par store. Elles sont faites pour être dans l'app. */
+const REVENUECAT_KEYS: Partial<Record<typeof Platform.OS, string>> = {
+  ios: 'appl_HwUfqtcUJqboxjzNfEdtfQQTAhY',
+  android: 'goog_zbcnUFaDFVZKuGnyRQhxwkQSYXy',
+};
+const API_KEY = REVENUECAT_KEYS[Platform.OS];
 /** Le droit d'accès créé dans RevenueCat, donné par les quatre abonnements. */
 const ENTITLEMENT = 'premium';
-/** Identifiants des abonnements dans App Store Connect, selon leur prix. Ils ne se changent plus une fois créés. */
+/** Identifiants des abonnements chez Apple et Google, selon leur prix. Ils ne se changent plus une fois créés. */
 const PRODUCTS: Record<number, string> = {
   19.99: 'vegato_premium_an_1999',
   29.99: 'vegato_premium_an_2999',
@@ -14,10 +18,15 @@ const PRODUCTS: Record<number, string> = {
   6.99: 'vegato_premium_mois_699',
 };
 const TRIAL_CHECK_MS = 3000;
+const ANDROID = Platform.OS === 'android';
+/** Chez Google, le prix est dans le « forfait de base » de l'abonnement, à créer dans Play Console avec ces noms. */
+const BASE_PLANS: Record<number, string> = { 19.99: 'annuel', 29.99: 'annuel', 39.99: 'annuel', 6.99: 'mensuel' };
+/** L'identifiant que rend RevenueCat : « abonnement » chez Apple, « abonnement:forfait » chez Google. */
+const storeId = (price: number) => (ANDROID ? `${PRODUCTS[price]}:${BASE_PLANS[price]}` : PRODUCTS[price]);
 
-/** Expo Go et le navigateur n'ont pas les achats d'Apple : on les simule. L'app installée, elle, ne simule jamais. */
+/** Expo Go et le navigateur n'ont pas les achats du store : on les simule. L'app installée, elle, ne simule jamais. */
 export const SIMULATED_PURCHASE = Platform.OS === 'web' || Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-const available = !SIMULATED_PURCHASE && Platform.OS === 'ios' && !!REVENUECAT_IOS_KEY;
+const available = !SIMULATED_PURCHASE && !!API_KEY;
 
 export type Access = { active: boolean; trial: boolean; renews: boolean };
 export type Outcome = { status: 'paid'; access: Access } | { status: 'cancelled' | 'pending' | 'failed' | 'unavailable' };
@@ -31,8 +40,10 @@ type Sdk = typeof import('react-native-purchases');
 let ready: Promise<Sdk> | null = null;
 /** Le module n'est chargé que là où il existe, et réglé une seule fois. */
 function sdk() {
+  if (!API_KEY) throw new Error('Pas de clé RevenueCat pour cette plateforme');
+  const apiKey = API_KEY;
   ready ??= import('react-native-purchases').then((m) => {
-    m.default.configure({ apiKey: REVENUECAT_IOS_KEY });
+    m.default.configure({ apiKey });
     return m;
   });
   return ready;
@@ -55,8 +66,7 @@ export async function purchase(price: number): Promise<Outcome> {
   if (!available) return { status: 'unavailable' };
   try {
     const { default: Purchases } = await sdk();
-    const id = PRODUCTS[price];
-    const product = (await Purchases.getProducts([id])).find((p) => p.identifier === id);
+    const product = (await Purchases.getProducts([PRODUCTS[price]])).find((p) => p.identifier === storeId(price));
     if (!product) return { status: 'unavailable' };
     const access = accessOf((await Purchases.purchaseStoreProduct(product)).customerInfo);
     return access.active ? { status: 'paid', access } : { status: 'failed' };
@@ -70,7 +80,7 @@ export async function purchase(price: number): Promise<Outcome> {
   }
 }
 
-/** Rend l'abonnement déjà payé avec ce compte Apple. Rien si la vérification échoue. */
+/** Rend l'abonnement déjà payé avec ce compte Apple ou Google. Rien si la vérification échoue. */
 export async function restore(): Promise<Access | null> {
   if (!available) return null;
   try {
@@ -81,13 +91,18 @@ export async function restore(): Promise<Access | null> {
   }
 }
 
-/** Apple n'offre l'essai qu'une fois par personne. Dans le doute, on répond non : ne rien promettre de faux. */
+/** Les stores n'offrent l'essai qu'une fois par personne. Dans le doute, on répond non : ne rien promettre de faux. */
 export async function trialOffered(): Promise<boolean> {
   if (SIMULATED_PURCHASE) return true;
   if (!available) return false;
   const check = async () => {
     const { default: Purchases, INTRO_ELIGIBILITY_STATUS: status } = await sdk();
     const ids = Object.values(PRODUCTS);
+    if (ANDROID) {
+      // Google ne rend l'offre d'essai que si la personne y a droit.
+      const products = await Purchases.getProducts(ids);
+      return Object.keys(PRODUCTS).every((price) => !!products.find((p) => p.identifier === storeId(Number(price)))?.defaultOption?.freePhase);
+    }
     const found = await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
     return ids.every((id) => found[id]?.status === status.INTRO_ELIGIBILITY_STATUS_ELIGIBLE);
   };
@@ -95,7 +110,10 @@ export async function trialOffered(): Promise<boolean> {
   return Promise.race([check().catch(() => false), late]);
 }
 
-/** La page d'Apple où l'on arrête ou change son abonnement. */
+const PLAY_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions?package=com.vegato.app';
+/** La page du store où l'on arrête ou change son abonnement. */
 export const manageSubscription = async () => {
-  if (available) await (await sdk()).default.showManageSubscriptions();
+  if (!available) return;
+  if (ANDROID) await Linking.openURL(PLAY_SUBSCRIPTIONS_URL).catch(() => {});
+  else await (await sdk()).default.showManageSubscriptions();
 };
